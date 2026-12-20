@@ -1,6 +1,6 @@
 {
   "schema": "multi-version/v1",
-  "defaultMinecraftVersion": "1.21.1",
+  "defaultMinecraftVersion": "26.3",
   "mod": {
     "id": "rtx-remix-renderer",
     "group": "com.nvidia.rtxremix",
