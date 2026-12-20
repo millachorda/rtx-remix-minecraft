@@ -11,7 +11,7 @@ world, built for this project by [BlockWorks](https://www.blockworks.uk/) (see
 [Showcase World And Materials Pack](#showcase-world-and-materials-pack)), and the places
 that world visits are where it looks and runs best. We have worked hard to fix
 as many issues as we could, but it ships with
-[known issues](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues),
+[known issues](https://github.com/millachorda/rtx-remix-minecraft/issues),
 and there are certainly bugs yet to be discovered.
 
 Three areas have had less attention than the rest:
@@ -35,7 +35,7 @@ We hope the community helps fill it out. If something breaks,
 Download the installer bundle,
 `rtx-remix-renderer-mc<minecraft-version>-<mod-version>-installer.zip`,
 from the
-[Releases page](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/latest).
+[Releases page](https://github.com/millachorda/rtx-remix-minecraft/releases/latest).
 It holds one self-contained JAR for each loader declared by the release
 (currently Fabric, Forge, and NeoForge), the
 [RTX Remix Materials pack and the RTX Remix Showcase World](#showcase-world-and-materials-pack),
@@ -160,7 +160,7 @@ To add either by hand, take `RTX-Remix-Materials-<version>.zip` or
 | You want to | Read |
 |---|---|
 | Play with path tracing | [Playing](docs/PLAYING.md) |
-| Check the known issues | [Issue tracker](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues) |
+| Check the known issues | [Issue tracker](https://github.com/millachorda/rtx-remix-minecraft/issues) |
 | Play on a server | [Multiplayer](docs/PLAYING.md#multiplayer) |
 | Configure the renderer | [Settings](docs/SETTINGS.md) |
 | Look up a command, a key, or a mod-added block | [In-Game Guide](docs/IN_GAME_GUIDE.md) |
@@ -175,7 +175,7 @@ To add either by hand, take `RTX-Remix-Materials-<version>.zip` or
 | Contribute a change | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Report a bug | [Reporting a Bug](docs/PLAYING.md#reporting-a-bug) |
 | Report a security vulnerability | [SECURITY.md](SECURITY.md) |
-| See what changed | [Releases](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases) |
+| See what changed | [Releases](https://github.com/millachorda/rtx-remix-minecraft/releases) |
 
 ## Source And Tooling Layout
 
