@@ -1,0 +1,84 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+plugins {
+    id 'net.neoforged.moddev'
+    id 'java'
+}
+
+apply from: rootProject.file('gradle/loader-module.gradle')
+
+// --- Build target architectures ------------------------------------------
+// Gradle -Parch flag controls which platforms are included in the JAR and
+// which native bridges are compiled. Omit for the default dual-arch fat JAR;
+// pass -Parch=win64 or -Parch=arm64 for a single-arch dev JAR.
+def isSingleArchJar = archProperty != null
+logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
+        (isSingleArchJar ? " (single-arch JAR mode)" : " (fat JAR)"))
+
+def benchmarkJfrPath = providers.gradleProperty("benchmarkJfrPath")
+def benchmarkQuickPlayWorld = providers.gradleProperty("benchmarkQuickPlayWorld")
+def benchmarkTracyJavaMaxDepth = providers.gradleProperty("benchmarkTracyJavaMaxDepth").orElse("6")
+def benchmarkJfrThrowables = providers.gradleProperty("benchmarkJfrThrowables")
+        .orElse(providers.environmentVariable("RTX_BENCHMARK_JFR_THROWABLES"))
+        .orElse("false")
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'NeoForge'
+        url = 'https://plugins.gradle.org/m2/'
+    }
+}
+
+neoForge {
+    // NeoForge configuration
+    version = '21.1.265'
+}
+
+dependencies {
+    // Minecraft and NeoForge
+    minecraft 'net.neoforged:neoforge:21.1.265'
+
+    // Testing
+    testImplementation 'net.neoforged:neoforge:21.1.265'
+
+    // Fabric API equivalent for NeoForge - loader
+    modImplementation 'net.fabricmc:fabric-loader:0.16.5'
+}
+
+// Testing
+task neoForgeTest(type: Test) {
+    group = 'verification'
+    description = 'Runs renderer integration tests under NeoForge Loader.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'neoforge'
+    }
+    systemProperty 'neoForge.side', 'client'
+    workingDir = repoRoot
+}
+
+test {
+    dependsOn neoForgeTest
+    useJUnitPlatform {
+        excludeTags 'neoforge'
+    }
+}
+
+processResources {
+    inputs.property 'neoforgeVersion', project.hasProperty('mcVersion') ? project.property('mcVersion') : 'unknown'
+}
+
+// A development launcher instance loads mods as a player's install does, so it
+// needs the published intermediary jar.
+tasks.register('stageNeoForgeApi', Copy) {
+    description = 'Copies the pinned NeoForge API jar to build/dev/ for development launcher instances'
+    group = 'build'
+    from configurations.detachedConfiguration(dependencies.create('net.neoforged:neoforge:21.1.265')).tap { transitive = false }
+    into layout.buildDirectory.dir('dev')
+    rename { 'neoforge.jar' }
+}
