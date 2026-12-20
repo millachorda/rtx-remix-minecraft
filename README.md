@@ -1,6 +1,6 @@
 # RTX Remix for Minecraft
 
-Play Minecraft Java Edition 1.21.1 with real-time path tracing on a GeForce RTX
+Play Minecraft Java Edition with real-time path tracing on a GeForce RTX
 GPU, powered by NVIDIA RTX Remix.
 
 ## What To Expect
@@ -21,9 +21,9 @@ Three areas have had less attention than the rest:
   conflict with anything that changes rendering or the chunk pipeline.
 - **A full playthrough.** Blocks, mobs, dimensions, and situations the showcase
   never reaches have had less care, and some will look wrong or run slowly.
-- **Other versions.** The complete renderer targets Minecraft 1.21.1, chosen
+- **Other versions.** The complete renderer targets Minecraft 26.3 NeoForge, chosen
   because that is where the modding community is today. The repository keeps
-  each Minecraft target under `versions/<version>/`; 1.21.1 currently declares
+  each Minecraft target under `versions/<version>/`; 26.3 NeoForge currently declares
   Fabric, Forge, and NeoForge without copying the canonical renderer.
 
 We hope the community helps fill it out. If something breaks,
@@ -98,6 +98,29 @@ standing in it.
 
 **Camera flythroughs.** Record a path by walking it, then replay it, for a video
 or for an exact before-and-after comparison.
+
+## Performance
+
+Frame rates vary significantly based on hardware, render distance, and graphics
+preset. These are approximate measurements on the RTX Remix Showcase World at
+1920x1080 with the RTX Remix Materials pack:
+
+| Render Distance | Low Preset | Medium Preset | High Preset | Ultra Preset |
+|-----------------|------------|---------------|-------------|--------------|
+| Distance 2 (chunks) | 45-60+ FPS | 40-55 FPS | 35-50 FPS | 30-45 FPS |
+| Distance 4 (chunks) | 35-45 FPS | 30-40 FPS | 25-35 FPS | 22-30 FPS |
+| Distance 8 (chunks) | 20-30 FPS | 18-25 FPS | 15-22 FPS | 13-18 FPS |
+| Distance 12 (chunks) | 12-18 FPS | 11-15 FPS | 9-13 FPS | 8-11 FPS |
+| Distance 16 (chunks) | 8-12 FPS | 7-10 FPS | 6-9 FPS | 5-8 FPS |
+
+**Hardware scaling:** RTX 3060 shows the lowest performance; RTX 3070/4070 is
+about 1.5x faster; RTX 3080/4080 is about 2x faster; RTX 4090 is 3-4x faster at
+high distances.
+
+**Key optimizations:** The Copper Beacon block adds lighting overhead; disable
+held lights (`rtx.showheldlights = false`) and reduce light reach for better
+performance in complex areas. See [FPS Estimates](FPS_ESTIMATES.md) for detailed
+benchmark data per GPU, preset, and load combination.
 
 **A settings screen in the game.** Distances, framerate, sky, lighting,
 exposure, and materials, all in Options, with no config files to edit, and a
