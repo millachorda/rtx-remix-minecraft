@@ -6,7 +6,7 @@
 ## Comando
 ```bash
 # Desde el directorio raíz del proyecto
-rmdir /s /q "C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\tools\tests"
+rmdir /s /q "tools\tests"
 ```
 
 ## Razon

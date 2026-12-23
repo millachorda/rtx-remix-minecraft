@@ -1,0 +1,403 @@
+﻿
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:64: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:66: error: package net.minecraft.client.renderer.state.level does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:67: error: package net.minecraft.client.renderer.state.level does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:22: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:23: error: package net.minecraft.client.renderer.state.level does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:24: error: package net.minecraft.client.renderer.state.level does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:25: error: package net.minecraft.client.renderer.state.level does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:1815: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:1818: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:1819: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:25: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:26: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1557: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:83: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:86: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:167: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:170: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:171: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:173: error: package FirstPersonHandsAndItemsRenderState does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:318: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlockEntity.java:28: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlockEntity.java:29: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlockEntity.java:390: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlockEntity.java:409: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geContent.java:80: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconUpdatePayload.java:11: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geNetworking.java:12: error: package net.neoforged.neoforge.client.network does not exist
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+gePlatformServices.java:17: error: package net.neoforged.fml.jarcontents does not exist
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geRemixTexturePack.java:19: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:11: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:12: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:13: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:14: error: package net.minecraft.client.renderer.block.dispatch does not exist
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:15: error: package net.minecraft.client.renderer.block.dispatch does not exist
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:24: error: package net.neoforged.neoforge.client.fluid does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:11: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:12: error: package net.minecraft.client.renderer.block.dispatch does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:13: error: package net.minecraft.client.renderer.block.dispatch does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:14: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:31: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:32: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:36: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:45: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:53: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:68: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:74: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:79: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:87: error: cannot find symbol
+.\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoFor
+geTerrainHooks.java:87: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:112: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:113: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:117: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:128: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:136: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:148: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:158: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:57: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:58: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:62: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:71: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:79: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:85: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecraf
+tTerrainHooks.java:92: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlock.java:13: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlock.java:23: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlock.java:38: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlock.java:147: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconBlock.java:167: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconState.java:9: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\Co
+pperBeaconState.java:49: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:18: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:21: error: package net.minecraft.client.renderer.blockentity.state does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:22: error: package net.minecraft.client.renderer.feature does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:23: error: package net.minecraft.client.renderer.rendertype does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:24: error: package net.minecraft.client.renderer.state.level does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:28: error: package net.minecraft.client.resources.model.sprite does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:29: error: package net.minecraft.client.resources.model.sprite does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:31: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:39: error: package org.jspecify.annotations does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:239: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:52: error: wrong number of type arguments; required 1
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:58: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:61: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:63: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:65: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:68: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:249: error: type Model does not take parameters
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:75: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:145: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:145: error: package ModelFeatureRenderer does not exist
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:166: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:167: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:228: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\C
+opperBeaconBlockEntityRenderer.java:241: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\E
+ndPortalSurface.java:8: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\E
+ndPortalSurface.java:50: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\E
+ndPortalSurface.java:52: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\E
+ndPortalSurface.java:54: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\E
+ndPortalSurface.java:55: error: cannot find symbol
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\E
+ndPortalSurface.java:109: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:249: error: type Model does not take parameters
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:52: error: wrong number of type arguments; required 1
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:64: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:22: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:1815: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:1818: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:1819: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:25: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:26: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1557: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:83: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:86: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:167: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:170: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:171: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:318: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlockEntity.java:28: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlockEntity.java:29: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlockEntity.java:390: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlockEntity.java:409: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeContent.java:80: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconUpdatePayload.java:11: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeRemixTexturePack.java:19: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:11: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:12: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:13: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:11: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:14: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:31: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:32: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:36: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:45: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:53: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:68: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:74: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:79: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:87: error: cannot find symbol
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:87: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:112: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:113: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:117: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:128: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:136: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:148: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:158: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:57: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:58: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:62: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:71: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:79: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:85: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:92: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlock.java:13: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlock.java:23: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlock.java:38: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlock.java:147: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconBlock.java:167: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconState.java:9: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\block\
+CopperBeaconState.java:49: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:18: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:31: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:239: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:58: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:61: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:63: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:65: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:68: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:75: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:145: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:166: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:167: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:228: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:241: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\EndPortalSurface.java:8: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\EndPortalSurface.java:50: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\EndPortalSurface.java:52: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\EndPortalSurface.java:54: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\EndPortalSurface.java:55: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\EndPortalSurface.java:109: error: cannot find symbol
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:66: error: package net.minecraft.client.renderer.state.level does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:67: error: package net.minecraft.client.renderer.state.level does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:23: error: package net.minecraft.client.renderer.state.level does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:24: error: package net.minecraft.client.renderer.state.level does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:25: error: package net.minecraft.client.renderer.state.level does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:173: error: package FirstPersonHandsAndItemsRenderState does not exist
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeNetworking.java:12: error: package net.neoforged.neoforge.client.network does not exist
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgePlatformServices.java:17: error: package net.neoforged.fml.jarcontents does not exist
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:14: error: package net.minecraft.client.renderer.block.dispatch does not exist
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:15: error: package net.minecraft.client.renderer.block.dispatch does not exist
+  .\versions\26.3\neoforge\src\main\java\com\nvidia\rtxremix\neoforge\NeoF
+orgeTerrainHooks.java:24: error: package net.neoforged.neoforge.client.fluid does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:12: error: package net.minecraft.client.renderer.block.dispatch does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\Minecr
+aftTerrainHooks.java:13: error: package net.minecraft.client.renderer.block.dispatch does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:21: error: package net.minecraft.client.renderer.blockentity.state does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:22: error: package net.minecraft.client.renderer.feature does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:23: error: package net.minecraft.client.renderer.rendertype does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:24: error: package net.minecraft.client.renderer.state.level does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:28: error: package net.minecraft.client.resources.model.sprite does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:29: error: package net.minecraft.client.resources.model.sprite does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:39: error: package org.jspecify.annotations does not exist
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\CopperBeaconBlockEntityRenderer.java:145: error: package ModelFeatureRenderer does not exist
+
+

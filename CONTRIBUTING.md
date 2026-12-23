@@ -9,7 +9,7 @@ The renderer spans three layers across two repositories, so the first question
 for any change is which repository it belongs in.
 
 - Path tracing, denoising, upscaling, and the Remix C API itself live in
-  [dxvk-remix](https://github.com/NVIDIAGameWorks/dxvk-remix).
+  [dxvk-remix](https://github.com/rtx-remix-minecraft/dxvk-remix).
 - The Minecraft-agnostic Java facade, API types, marshalling, and JNI bridge
   are tracked here under `rtxremix-java/`. Gradle acquires missing runtimes
   from the package pins in `packman/remix-sdk.packman.xml`.
@@ -31,7 +31,7 @@ while continuing to use the canonical renderer.
 Wrapper and mod changes belong in the same pull request. The pinned runtime is
 built from an NVIDIA branch of dxvk-remix whose source is not public yet, so
 runtime changes are made by the maintainers: propose one on the
-[RTX Remix tracker](https://github.com/NVIDIAGameWorks/rtx-remix/issues), or as
+[RTX Remix tracker](https://github.com/rtx-remix-minecraft/rtx-remix/issues), or as
 a pull request to dxvk-remix where it applies there too. Once a matching
 runtime is published, the SDK manifest, the copied header, the JNI bridge, the
 Java facade, and the mod callers are updated together here. The copied header at
@@ -579,7 +579,7 @@ By making a contribution to this project, I certify that:
 ## Reporting Bugs
 
 A bug report is not a contribution you have to build: open an issue on the
-project's [issue tracker](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues),
+project's [issue tracker](https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/issues),
 and include everything listed in
 [Reporting a Bug](docs/PLAYING.md#reporting-a-bug).
 For wrapper failures, include the JDK version and failing Java stack trace or
@@ -589,7 +589,7 @@ only thousands of blocks from the world origin.
 
 [Reporting a Bug](docs/PLAYING.md#reporting-a-bug) also says which problems
 belong to the runtime and go to the
-[RTX Remix tracker](https://github.com/NVIDIAGameWorks/rtx-remix/issues)
+[RTX Remix tracker](https://github.com/rtx-remix-minecraft/rtx-remix/issues)
 instead; dxvk-remix itself takes no issues.
 
 ## Licensing Of Contributions

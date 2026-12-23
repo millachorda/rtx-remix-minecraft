@@ -1,0 +1,90 @@
+
+> Configure project :versions:26.3:neoforge
+Build target arches: win64, arm64 (fat JAR)
+
+> Task :packaging:installer-java:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :copyRuntimeConfig UP-TO-DATE
+> Task :tools:installer:compileJava UP-TO-DATE
+> Task :syncRuntimeRemixMods UP-TO-DATE
+> Task :packaging:installer-java:compileKotlin NO-SOURCE
+> Task :compileNativeWin64 UP-TO-DATE
+> Task :tools:installer:processResources UP-TO-DATE
+> Task :tools:installer:classes UP-TO-DATE
+> Task :fetchRuntimeSdkWin64 SKIPPED
+> Task :syncRuntimeSdk UP-TO-DATE
+> Task :tools:installer:jar UP-TO-DATE
+> Task :tools:installer:assemble UP-TO-DATE
+> Task :packaging:installer-java:compileJava UP-TO-DATE
+> Task :tools:installer:compileTestJava NO-SOURCE
+> Task :tools:installer:processTestResources NO-SOURCE
+> Task :tools:installer:testClasses UP-TO-DATE
+> Task :packaging:installer-java:processResources UP-TO-DATE
+> Task :packaging:installer-java:classes UP-TO-DATE
+> Task :tools:installer:test NO-SOURCE
+> Task :tools:installer:check UP-TO-DATE
+> Task :tools:installer:build UP-TO-DATE
+> Task :packaging:installer-java:jar UP-TO-DATE
+> Task :packaging:installer-java:startScripts UP-TO-DATE
+> Task :packaging:installer-java:distTar UP-TO-DATE
+> Task :packaging:installer-java:distZip UP-TO-DATE
+> Task :packaging:installer-java:shadowJar FAILED
+> Task :versions:26.3:neoforge:createMinecraftArtifacts UP-TO-DATE
+> Task :fetchRuntimeTextures
+
+[Incubating] Problems report is available at: file:///C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Some problems were found with the configuration of task ':packaging:installer-java:shadowJar' (type 'ShadowJar').
+  - Gradle detected a problem with the following location: 'C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\packaging\installer-java\build\libs\installer-java-1.0.0.jar'.
+    
+    Reason: Task ':packaging:installer-java:distZip' uses this output of task ':packaging:installer-java:shadowJar' without declaring an explicit or implicit dependency. This can lead to incorrect results being produced, depending on what order the tasks are executed.
+    
+    Possible solutions:
+      1. Declare task ':packaging:installer-java:shadowJar' as an input of ':packaging:installer-java:distZip'.
+      2. Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distZip' using Task#dependsOn.
+      3. Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distZip' using Task#mustRunAfter.
+    
+    For more information, please refer to https://docs.gradle.org/8.14/userguide/validation_problems.html#implicit_dependency in the Gradle documentation.
+  - Gradle detected a problem with the following location: 'C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\packaging\installer-java\build\libs\installer-java-1.0.0.jar'.
+    
+    Reason: Task ':packaging:installer-java:distTar' uses this output of task ':packaging:installer-java:shadowJar' without declaring an explicit or implicit dependency. This can lead to incorrect results being produced, depending on what order the tasks are executed.
+    
+    Possible solutions:
+      1. Declare task ':packaging:installer-java:shadowJar' as an input of ':packaging:installer-java:distTar'.
+      2. Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distTar' using Task#dependsOn.
+      3. Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distTar' using Task#mustRunAfter.
+    
+    For more information, please refer to https://docs.gradle.org/8.14/userguide/validation_problems.html#implicit_dependency in the Gradle documentation.
+  - Gradle detected a problem with the following location: 'C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\packaging\installer-java\build\libs\installer-java-1.0.0.jar'.
+    
+    Reason: Task ':packaging:installer-java:startScripts' uses this output of task ':packaging:installer-java:shadowJar' without declaring an explicit or implicit dependency. This can lead to incorrect results being produced, depending on what order the tasks are executed.
+    
+    Possible solutions:
+      1. Declare task ':packaging:installer-java:shadowJar' as an input of ':packaging:installer-java:startScripts'.
+      2. Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:startScripts' using Task#dependsOn.
+      3. Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:startScripts' using Task#mustRunAfter.
+    
+    For more information, please refer to https://docs.gradle.org/8.14/userguide/validation_problems.html#implicit_dependency in the Gradle documentation.
+
+* Try:
+> Declare task ':packaging:installer-java:shadowJar' as an input of ':packaging:installer-java:distZip'
+> Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distZip' using Task#dependsOn
+> Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distZip' using Task#mustRunAfter
+> Declare task ':packaging:installer-java:shadowJar' as an input of ':packaging:installer-java:distTar'
+> Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distTar' using Task#dependsOn
+> Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:distTar' using Task#mustRunAfter
+> Declare task ':packaging:installer-java:shadowJar' as an input of ':packaging:installer-java:startScripts'
+> Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:startScripts' using Task#dependsOn
+> Declare an explicit dependency on ':packaging:installer-java:shadowJar' from ':packaging:installer-java:startScripts' using Task#mustRunAfter
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 1s
+16 actionable tasks: 2 executed, 14 up-to-date

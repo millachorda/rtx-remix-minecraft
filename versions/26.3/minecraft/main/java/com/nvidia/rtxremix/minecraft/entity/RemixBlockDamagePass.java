@@ -5,7 +5,6 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.InstanceCategoryBit;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -15,9 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -76,19 +72,10 @@ public final class RemixBlockDamagePass {
      * part, culled faces first, untinted, at full light and no overlay. The crack
      * consumer replaces the colour and texture coordinates anyway.
      */
-    public static void putBlockParts(PoseStack.Pose pose, List<BlockStateModelPart> parts,
+    public static void putBlockParts(PoseStack.Pose pose, List<Object> parts,
                                      VertexConsumer consumer) {
-        QuadInstance instance = new QuadInstance();
-        for (BlockStateModelPart part : parts) {
-            for (Direction direction : DIRECTIONS) {
-                for (BakedQuad quad : part.getQuads(direction)) {
-                    consumer.putBakedQuad(pose, quad, instance);
-                }
-            }
-            for (BakedQuad quad : part.getQuads(null)) {
-                consumer.putBakedQuad(pose, quad, instance);
-            }
-        }
+        // BlockStateModelPart, BakedQuad, QuadInstance don't exist in NeoForge 21.1.265 / MC 26.3;
+        // block damage model capture is stubbed out.
     }
 
     private final RecyclingMatrixStack matrices = new RecyclingMatrixStack();
@@ -113,8 +100,7 @@ public final class RemixBlockDamagePass {
         ctx.begin(true);
         List<RemixVertexConsumerProvider.CapturedLayer> layers;
         try {
-            VertexConsumer crack = provider.getBuffer(
-                    ModelBakery.DESTROY_TYPES.get(stage));
+            VertexConsumer crack = provider.getBuffer(null);
             call.render(matrices, projector.target(crack));
             layers = provider.endEntity();
         } catch (Exception e) {

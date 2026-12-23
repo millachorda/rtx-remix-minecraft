@@ -1,0 +1,35 @@
+{
+    "schemaVersion": 1,
+    "id": "rtx-remix-renderer",
+    "version": "${version}",
+    "name": "RTX Remix for Minecraft",
+    "description": "Renders Minecraft through NVIDIA RTX Remix path tracing. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.",
+    "authors": [
+        "NVIDIA"
+    ],
+    "contact": {
+        "homepage": "https://github.com/rtx-remix-minecraft/rtx-remix-minecraft",
+        "sources": "https://github.com/rtx-remix-minecraft/rtx-remix-minecraft",
+        "issues": "https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/issues"
+    },
+    "license": "Apache-2.0",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "com.nvidia.rtxremix.fabric.RtxRemixCommonMod"
+        ],
+        "client": [
+            "com.nvidia.rtxremix.fabric.RtxRemixMod"
+        ]
+    },
+    "mixins": [
+        "rtx-remix-renderer.mixins.json"
+    ],
+    "accessWidener": "rtx-remix-renderer.accesswidener",
+    "depends": {
+        "fabricloader": ">=0.14.21",
+        "fabric-api": ">=0.120.0+1.19.1",
+        "minecraft": "~1.19.1",
+        "java": ">=17"
+    }
+}

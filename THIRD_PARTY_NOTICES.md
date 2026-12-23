@@ -22,7 +22,7 @@ The Forge release JAR embeds MixinExtras 0.4.1:
 
 Packaged release JARs bundle the NVIDIA RTX Remix runtime (staged under
 `native/` inside the JAR). The runtime is built from
-[dxvk-remix](https://github.com/NVIDIAGameWorks/dxvk-remix) and carries the
+[dxvk-remix](https://github.com/rtx-remix-minecraft/dxvk-remix) and carries the
 third-party components that project redistributes. For the pinned runtime
 version those are:
 
@@ -166,7 +166,7 @@ their own licenses; it does not redistribute them.
 
 `rtxremix-java/native/include/remix_c.h` is the C API header of the RTX
 Remix runtime build pinned in `packman/remix-sdk.packman.xml`, from
-[dxvk-remix](https://github.com/NVIDIAGameWorks/dxvk-remix); it can be ahead of
+[dxvk-remix](https://github.com/rtx-remix-minecraft/dxvk-remix); it can be ahead of
 the header on dxvk-remix `main`. Copyright (c) 2023-2026, NVIDIA CORPORATION,
 under the MIT License, whose text is embedded in the file header. The JNI
 bridge compiles its inline helpers into

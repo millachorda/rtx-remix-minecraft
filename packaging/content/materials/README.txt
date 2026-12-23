@@ -12,7 +12,7 @@ other renderers and shader packs that read LabPBR may be able to use it too,
 but it has only been tested with RTX Remix for Minecraft. Its _sss subsurface
 maps are that mod's own addition.
 
-RTX Remix for Minecraft: https://github.com/NVIDIAGameWorks/rtx-remix-minecraft
+RTX Remix for Minecraft: https://github.com/rtx-remix-minecraft/rtx-remix-minecraft
 
 
 Install

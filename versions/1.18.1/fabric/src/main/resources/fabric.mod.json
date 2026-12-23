@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "rtx-remix-renderer",
+  "version": "${version}",
+  "name": "RTX Remix Renderer",
+  "description": "RTX Remix path-traced rendering for Minecraft",
+  "environment": "star",
+  "entrypoints": {
+    "main": [
+      "com.nvidia.rtxremix.fabric.RtxRemixCommonMod"
+    ],
+    "client": [
+      "com.nvidia.rtxremix.fabric.RtxRemixMod"
+    ]
+  },
+  "mixins": [
+    "rtx-remix-renderer.fabric.mixins.json"
+  ],
+  "accessWidener": "rtx-remix-renderer.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "fabric-api": "*",
+    "minecraft": "~1.18",
+    "java": ">=17"
+  }
+}

@@ -57,7 +57,7 @@ This is a beta. The mod began as a technology showcase and was tuned against
 one showcase world, built for this project by BlockWorks
 (<https://www.blockworks.uk/>), so the places that world visits are where it
 looks and runs best. It ships with known issues, tracked at
-<https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues>, and there are
+<https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/issues>, and there are
 bugs yet to be found. It has had limited testing alongside other
 mods, it targets Minecraft 1.21.1 only, and blocks, mobs, dimensions, and
 situations the showcase never reaches have had less care. When something
@@ -147,7 +147,7 @@ provider declaration is a packaging error and stops before installation.
 `INSTALLER_REFERENCE.md` covers the rest: the modes, every flag, headless and
 CI use, and what the installer verifies before it downloads anything. To add
 the mod, pack, or world to an existing Fabric, Forge, or NeoForge instance instead, see
-<https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/blob/main/docs/PLAYING.md#installing-without-the-installer>.
+<https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/blob/main/docs/PLAYING.md#installing-without-the-installer>.
 
 ## First Launch
 
@@ -166,7 +166,7 @@ and crash reports. Both boxes start checked, and closing the guide keeps them as
 they are. The mod itself collects no data. You can change both later in the
 Permissions tab of the RTX Remix Graphics Settings menu. What is sent is listed
 at
-<https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/blob/main/docs/PLAYING.md#crash-reports-and-privacy>.
+<https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/blob/main/docs/PLAYING.md#crash-reports-and-privacy>.
 
 Once you are in a world, the renderer compiles shaders and draws nothing until
 it finishes. A dark, flat, or half-built scene right after is expected. Let it
@@ -194,7 +194,7 @@ enabled. For a direct comparison, type `/rtx off`, look around, then `/rtx on`.
 
 Download the new installer bundle,
 `rtx-remix-renderer-<version>-installer.zip`, from
-<https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/latest>,
+<https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/releases/latest>,
 extract it, and run `install.bat` again. It
 preselects Upgrade and replaces the mod and its supporting files in the
 launcher that already has them. Launcher, Minecraft, and other options are
@@ -309,7 +309,7 @@ if you are wiping it anyway.
 
 Problems inside the game rather than inside the installer, such as a black
 screen or a flat-looking world, are covered by the player guide at
-<https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/blob/main/docs/PLAYING.md#troubleshooting>.
+<https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/blob/main/docs/PLAYING.md#troubleshooting>.
 One case worth checking first: with other mods installed, a crash,
 a black screen, or wrong rendering is most often a conflict with a mod that
 changes rendering or chunk loading. Remove the other mods and try again, and
@@ -317,14 +317,14 @@ say which mod was involved in your report.
 
 ## Reporting A Bug
 
-Open an issue at <https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues>
+Open an issue at <https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/issues>
 for anything about the mod: what
 is in the world and how it looks, the settings screen, `/rtx` commands and
 keys, lighting profiles, the installer, and crashes. Denoiser, DLSS, or
 frame-generation artifacts, Remix's own menus (Alt+X and RTX Remix Graphics
 Settings), and anything that also happens in another RTX Remix game belong to
 the runtime. Report those at
-<https://github.com/NVIDIAGameWorks/rtx-remix/issues/new?template=runtime_bug_report.yml>,
+<https://github.com/rtx-remix-minecraft/rtx-remix/issues/new?template=runtime_bug_report.yml>,
 say you are playing RTX Remix for Minecraft, and give the `DXVK_Remix:` line
 from the top of `rtx-remix\logs\remix-dxvk.log` as the version. If you are not
 sure which it is, report it on this project and it will be moved.
@@ -354,7 +354,7 @@ the following:
 
 The full guides, covering the settings screen, the commands, camera paths, and
 how to give a map its own lighting, live with the project's source at
-<https://github.com/NVIDIAGameWorks/rtx-remix-minecraft>.
+<https://github.com/rtx-remix-minecraft/rtx-remix-minecraft>.
 
 ## License
 

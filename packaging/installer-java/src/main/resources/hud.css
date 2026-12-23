@@ -1,0 +1,47 @@
+.root {
+    -fx-background-color: #0a0a0a;
+}
+
+.text-area {
+    -fx-background-color: #0a0a0a;
+    -fx-text-fill: #00ff88;
+    -fx-font-family: "Consolas", "Monaco", monospace;
+    -fx-font-size: 12;
+}
+
+.text-area .content {
+    -fx-background-color: #0a0a0a;
+}
+
+.progress-bar {
+    -fx-accent: #00d4ff;
+}
+
+.progress-bar .track {
+    -fx-background-color: #1a1a1a;
+}
+
+.progress-bar .bar {
+    -fx-background-color: #00d4ff;
+}
+
+.combo-box {
+    -fx-background-color: #1a1a1a;
+    -fx-text-fill: #e0e0e0;
+    -fx-border-color: #333333;
+    -fx-border-width: 1;
+}
+
+.combo-box .list-cell {
+    -fx-background-color: #1a1a1a;
+    -fx-text-fill: #e0e0e0;
+}
+
+.text-field {
+    -fx-background-color: #1a1a1a;
+    -fx-text-fill: #e0e0e0;
+    -fx-border-color: #333333;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}

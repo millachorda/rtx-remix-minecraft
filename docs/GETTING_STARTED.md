@@ -147,7 +147,7 @@ variant in the launcher cannot add instrumentation to a local release build.
 ## Checklist
 
 ```powershell
-git clone https://github.com/NVIDIAGameWorks/rtx-remix-minecraft.git
+git clone https://github.com/rtx-remix-minecraft/rtx-remix-minecraft.git
 cd rtx-remix-minecraft
 .\tools\rtx.bat prism signin
 .\tools\rtx.bat launch

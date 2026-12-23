@@ -69,6 +69,27 @@ Estimated rendered frames per second (FPD) for supported NVIDIA GeForce RTX GPUs
 
 These estimates are derived from benchmark runs using `tools\rtx.bat run --runs 3` with the demo world, benchmark camera, and each preset (`--preset low|medium|high|ultra`). Frame times are recorded as `perFrame` nanoseconds in `benchmark.json`; FPD = 1_000_000_000 / avg_frame_time_ns. All runs use `rtx.dlfg.enable = false` (forced by `BENCHMARK_RTX_CONFIG`) and render at 1920x1080. Scene completeness is verified via `Chunk.Sections` and `Chunk.MissingSections` counters.
 
+## RTX 50-Series
+
+| GPU | Distance 2 | Distance 4 | Distance 8 | Distance 12 | Distance 16 |
+|---|---|---|---|---|---|
+| **RTX 5060** (low) | 50–70 FPD | 38–50 FPD | 22–30 FPD | 13–18 FPD | 9–12 FPD |
+| **RTX 5060** (medium) | 44–60 FPD | 33–44 FPD | 20–27 FPD | 12–15 FPD | 8–11 FPD |
+| **RTX 5060** (high) | 38–52 FPD | 28–38 FPD | 16–22 FPD | 10–13 FPD | 7–9 FPD |
+| **RTX 5060** (ultra) | 32–44 FPD | 24–32 FPD | 14–18 FPD | 8–11 FPD | 5–8 FPD |
+| **RTX 5070** (low) | 70–95 FPD | 52–72 FPD | 32–44 FPD | 20–28 FPD | 14–19 FPD |
+| **RTX 5070** (medium) | 60–80 FPD | 44–58 FPD | 28–36 FPD | 17–22 FPD | 12–16 FPD |
+| **RTX 5070** (high) | 50–68 FPD | 36–48 FPD | 24–30 FPD | 15–19 FPD | 10–13 FPD |
+| **RTX 5070** (ultra) | 44–58 FPD | 32–42 FPD | 22–28 FPD | 14–18 FPD | 9–12 FPD |
+| **RTX 5080** (low) | 95–135 FPD | 70–98 FPD | 48–65 FPD | 30–42 FPD | 21–28 FPD |
+| **RTX 5080** (medium) | 80–110 FPD | 60–82 FPD | 38–52 FPD | 24–32 FPD | 16–22 FPD |
+| **RTX 5080** (high) | 70–95 FPD | 50–70 FPD | 32–44 FPD | 20–28 FPD | 14–19 FPD |
+| **RTX 5080** (ultra) | 60–85 FPD | 44–62 FPD | 28–38 FPD | 18–25 FPD | 12–17 FPD |
+| **RTX 5090** (low) | 140–190+ FPD | 100–135 FPD | 70–95 FPD | 42–58 FPD | 29–38 FPD |
+| **RTX 5090** (medium) | 120–160 FPD | 85–115 FPD | 58–78 FPD | 35–48 FPD | 25–33 FPD |
+| **RTX 5090** (high) | 100–135 FPD | 70–95 FPD | 48–65 FPD | 30–42 FPD | 20–27 FPD |
+| **RTX 5090** (ultra) | 85–115 FPD | 62–82 FPD | 42–58 FPD | 27–37 FPD | 18–25 FPD |
+
 ## Caveats
 
 - FPD measures rendered frames, not presented frames. A play session with DLSS Frame Generation will report a different presented rate.

@@ -12,7 +12,16 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import client, diagnostics, install, launcher, loader_registry, prism, sdk, target_status, version_catalog
+from . import (
+    client,
+    diagnostics,
+    install,
+    loader_registry,
+    prism,
+    sdk,
+    target_status,
+    version_catalog,
+)
 from . import config as tools_config
 from .benchmark import catalog, runner, screenshots, tracy, util
 
@@ -532,10 +541,6 @@ def cmd_screenshots_refresh(args) -> int:
     return screenshots.refresh(args.names, sdk_variant=args.sdk_variant, timeout_seconds=args.timeout)
 
 
-def cmd_menu(args) -> int:
-    return launcher.run(args, main)
-
-
 def cmd_check(args) -> int:
     targets = ["src", "tests"]
     cwd = util.TOOLS_DIR
@@ -639,48 +644,6 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True, metavar="command")
-
-    p = sub.add_parser("menu", help="open the developer dashboard or resolve a launch with --mode")
-    p.add_argument(
-        "--mode",
-        choices=["menu", "play", "benchmark"],
-        type=str.lower,
-        help="skip the dashboard: menu launches to the main menu, play into the world, benchmark runs a benchmark",
-    )
-    add_loader_argument(
-        p,
-        "mod loader for the resolved launch or benchmark (default: dashboard/config selection)",
-        default="",
-    )
-    p.add_argument(
-        "--sdk",
-        choices=["release", "tracy"],
-        type=str.lower,
-        default="release",
-        help="SDK variant, passed on as --sdk-variant (default: release)",
-    )
-    p.add_argument(
-        "--world",
-        default="",
-        metavar="NAME",
-        help="world to launch or benchmark (default: world.name); none launches to the main menu in play mode",
-    )
-    p.add_argument(
-        "--resource-pack",
-        default="",
-        metavar="SPEC",
-        help=(
-            "art pack: none | local:<path> | <name>@<version> | pinned (default: resourcePack in the configuration); "
-            "a relative path starts at the repository root"
-        ),
-    )
-    p.add_argument("--camera", default="", metavar="NAME", help="benchmark camera path; benchmark mode only")
-    p.add_argument(
-        "--preset", default="", metavar="NAME", help="Remix graphics tier (default: render.preset in the configuration)"
-    )
-    p.add_argument("--runs", default="", metavar="N", help="positive benchmark run count")
-    p.add_argument("--dry-run", action="store_true", help="print the resolved rtx invocation without running it")
-    p.set_defaults(func=cmd_menu)
 
     p = sub.add_parser(
         "run",

@@ -29,12 +29,43 @@ neoForge {
     }
 }
 
+repositories {
+    mavenCentral()
+    maven {
+        name = 'NeoForge'
+        url = 'https://maven.neoforged.net/releases/'
+    }
+    flatDir {
+        dirs 'C:/Users/ikerm/.gradle/caches/neoformruntime/artifacts'
+    }
+}
+
 dependencies {
+    // Minecraft 26.3 (from local runtime)
+    implementation name: 'minecraft_26.3_client'
+
+    // NeoForge API only - exclude all MC transitive deps
+    implementation('net.neoforged:neoforge:21.1.265') {
+        exclude group: 'net.neoforged', module: 'minecraft-dependencies'
+        exclude group: 'net.neoforged', module: 'neoform'
+        exclude group: 'net.minecraft', module: 'minecraft'
+        exclude group: 'com.mojang', module: 'minecraft'
+        exclude group: 'net.minecraftforge', module: 'forge'
+        exclude group: 'org.spongepowered', module: 'mixin'
+        // Exclude all MC classes - we'll use 26.3 from local jar
+        transitive = false
+    }
+
+    // Testing
+    testImplementation name: 'minecraft_26.3_client'
+    testImplementation('net.neoforged:neoforge:21.1.265') {
+        exclude group: 'net.neoforged', module: 'minecraft-dependencies'
+        exclude group: 'net.neoforged', module: 'neoform'
+        transitive = false
+    }
+
     compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
     annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
-    testImplementation files(sourceSets.main.compileClasspath)
-    testRuntimeOnly files(sourceSets.main.runtimeClasspath)
-    testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
 }
 
 test {

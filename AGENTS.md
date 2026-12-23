@@ -6,7 +6,8 @@ Context for AI coding agents working in this repository.
 
 `rtx-remix-minecraft` renders Minecraft through NVIDIA RTX Remix. One checkout
 contains every supported Minecraft target. The current catalog declares
-Minecraft 1.21.1 with Fabric, Forge, and NeoForge. It captures terrain,
+Minecraft 26.3 (primary), 1.21.1 (active), and 1.20.1 (active), each with
+Fabric, Forge, and NeoForge. It captures terrain,
 entities, particles, sky, and clouds
 from the client and submits them to the Remix runtime as a path-traced scene. The
 Java facade and JNI bridge are tracked under `rtxremix-java/`; the native
@@ -39,11 +40,11 @@ Java 21, Windows, and the C++ toolchain are required. Gradle fetches a missing
 Remix runtime automatically. [Getting Started](docs/GETTING_STARTED.md) covers local overrides.
 
 ```powershell
-.\gradlew.bat build "-PmcVersion=1.21.1" "-Ploader=fabric"
+.\gradlew.bat build "-PmcVersion=26.3" "-Ploader=fabric"
 .\tools\rtx.bat launch
-.\gradlew.bat test "-PmcVersion=1.21.1" "-Ploader=neoforge"
-.\gradlew.bat package "-PmcVersion=1.21.1" "-Ploader=forge" -Parch=win64
-.\gradlew.bat releaseArchive "-PmcVersion=1.21.1" -Parch=win64
+.\gradlew.bat test "-PmcVersion=26.3" "-Ploader=neoforge"
+.\gradlew.bat package "-PmcVersion=26.3" "-Ploader=forge" -Parch=win64
+.\gradlew.bat releaseArchive "-PmcVersion=26.3" -Parch=win64
 ```
 
 `tools\rtx.bat launch` builds the mod, installs it into a checkout-specific

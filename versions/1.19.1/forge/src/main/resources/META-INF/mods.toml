@@ -1,0 +1,19 @@
+modLoader "javafml"
+version {
+    major "43"
+    minor "2"
+    incremental "0"
+    build ""
+    tyoe "release"
+    logo ""
+    license ""
+    credentials ""
+}
+versionType "custom"
+group "com.nvidia.rtxremix"
+archiveId "rtx_remix_renderer"
+class "com.nvidia.rtxremix.forge.RtxRemixForge"
+mainClass "com.nvidia.rtxremix.forge.RtxRemixForge"
+metadata {
+    "version sort fix"
+}

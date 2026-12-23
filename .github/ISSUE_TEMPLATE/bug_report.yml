@@ -12,7 +12,7 @@ body:
         Denoiser, DLSS, or frame-generation artifacts, Remix's own menus
         (Alt+X and RTX Remix Graphics Settings), and anything that also
         happens in another RTX Remix game go to the
-        [RTX Remix runtime tracker](https://github.com/NVIDIAGameWorks/rtx-remix/issues/new?template=runtime_bug_report.yml).
+        [RTX Remix runtime tracker](https://github.com/rtx-remix-minecraft/rtx-remix/issues/new?template=runtime_bug_report.yml).
         There, say you are playing RTX Remix for Minecraft and give the
         `DXVK_Remix:` line from the top of `rtx-remix\logs\remix-dxvk.log` as
         the version. Not sure which it is? File it here, and we will move it.

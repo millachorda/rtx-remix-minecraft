@@ -1,0 +1,1092 @@
+﻿
+> Configure project :versions:26.3:neoforge
+Build target arches: win64, arm64 (fat JAR)
+
+> Task :packaging:installer-java:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :packaging:installer-java:compileKotlin NO-SOURCE
+> Task :tools:installer:compileJava UP-TO-DATE
+> Task :packaging:installer-java:compileJava UP-TO-DATE
+> Task :versions:26.3:neoforge:createMinecraftArtifacts UP-TO-DATE
+
+> Task :versions:26.3:neoforge:compileJava FAILED
+./gradlew.bat : .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\mi
+necraft\RemixRenderer.java:64: error: cannot find symbol
+En línea: 1 Carácter: 638
++ ... -minecraft; ./gradlew.bat compileJava "-PmcVersion=26.3" "-Ploader=ne ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (....not find symbol:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+                                    ^
+  symbol:   class FirstPersonHandsAndItemsRenderer
+  location: package net.minecraft.client.renderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:66: error: package net.minecraft.client.renderer.entity.state does not exist
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+                                                 ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:67: error: package net.minecraft.client.renderer.state.level does not exist
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+                                                ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:68: error: package net.minecraft.client.renderer.state.level does not exist
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
+                                                ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixFirstPersonPass.java:22: error: cannot find symbol
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+                                    ^
+  symbol:   class FirstPersonHandsAndItemsRenderer
+  location: package net.minecraft.client.renderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:709: error: cannot find symbol
+    private final Set<EntityRenderState> entitiesCapturedInPlace =
+                      ^
+  symbol:   class EntityRenderState
+  location: class RemixRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:724: error: cannot find symbol
+    public boolean renderEntityInPlace(Entity entity, EntityRenderState state, float tickDelta) {
+                                                      ^
+  symbol:   class EntityRenderState
+  location: class RemixRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixRen
+derer.java:743: error: cannot find symbol
+    public boolean isEntityCapturedInPlace(EntityRenderState state) {
+                                           ^
+  symbol:   class EntityRenderState
+  location: class RemixRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixBlockEntityPass.java:63: error: cannot find symbol
+        void render(PoseStack matrices, SubmitNodeCollector collector);
+                                        ^
+  symbol:   class SubmitNodeCollector
+  location: interface BlockEntityRenderCall
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weather\
+RemixWeatherRenderer.java:64: error: cannot find symbol
+    private static final VertexFormat VERTEX_FORMAT = DefaultVertexFormat.PARTICLE;
+                         ^
+  symbol:   class VertexFormat
+  location: class RemixWeatherRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weather\
+RemixWeatherRenderer.java:420: error: cannot find symbol
+    private static void bindWeatherTexture(Minecraft client, Identifier id) {
+                                                             ^
+  symbol:   class Identifier
+  location: class RemixWeatherRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weather\
+RemixWeatherRenderer.java:581: error: cannot find symbol
+    private static int glTextureId(GpuTexture texture, String name) {
+                                   ^
+  symbol:   class GpuTexture
+  location: class RemixWeatherRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weather\
+RemixWeatherRenderer.java:588: error: cannot find symbol
+    private static int glTextureId(GpuTextureView view, String name) {
+                                   ^
+  symbol:   class GpuTextureView
+  location: class RemixWeatherRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weather\
+RemixWeatherRenderer.java:595: error: cannot find symbol
+    private static int glSamplerId(GpuSampler sampler) {
+                                   ^
+  symbol:   class GpuSampler
+  location: class RemixWeatherRenderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:8: error: cannot find symbol
+import com.mojang.blaze3d.vertex.QuadInstance;
+                                ^
+  symbol:   class QuadInstance
+  location: package com.mojang.blaze3d.vertex
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:25: error: package net.minecraft.client.resources.model.geometry does not exist
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+                                                    ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixVertexConsumerProvider.java:224: error: cannot find symbol
+    private RemixCapturingConsumer acquireConsumer(Identifier textureId, EntityTopology topology,
+                                                   ^
+  symbol:   class Identifier
+  location: class RemixVertexConsumerProvider
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:56: error: cannot find symbol
+    private Identifier textureId;
+            ^
+  symbol:   class Identifier
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:13: error: cannot find symbol
+import net.minecraft.client.renderer.RenderPipelines;
+                                    ^
+  symbol:   class RenderPipelines
+  location: package net.minecraft.client.renderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:14: error: package net.minecraft.client.renderer.rendertype does not exist
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+                                               ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:15: error: package net.minecraft.client.renderer.rendertype does not exist
+import net.minecraft.client.renderer.rendertype.RenderType;
+                                               ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:16: error: package net.minecraft.client.renderer.rendertype does not exist
+import net.minecraft.client.renderer.rendertype.TextureTransform;
+                                               ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:17: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:264: error: cannot find symbol
+    record GlintLayer(Identifier glintTexture, float scale, boolean overlayOnly, boolean projected) {}
+                      ^
+  symbol:   class Identifier
+  location: class GlintLayer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:185: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+    private final ModelPart.Polygon[][] partSides = new ModelPart.Polygon[MAX_PARTS][];
+                           ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:193: error: cannot find symbol
+    private final UvMapping[] partSprite = new UvMapping[MAX_PARTS];
+                  ^
+  symbol:   class UvMapping
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:217: error: cannot find symbol
+    public RemixCapturingConsumer(Identifier textureId, boolean recordParts) {
+                                  ^
+  symbol:   class Identifier
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:221: error: cannot find symbol
+    public RemixCapturingConsumer(Identifier textureId, boolean recordParts,
+                                  ^
+  symbol:   class Identifier
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:231: error: cannot find symbol
+    public void reinit(Identifier textureId, boolean recordParts,
+                       ^
+  symbol:   class Identifier
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:794: error: cannot find symbol
+    public void putBakedQuad(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance) {
+                                                  ^
+  symbol:   class BakedQuad
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:794: error: cannot find symbol
+    public void putBakedQuad(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance) {
+                                                                  ^
+  symbol:   class QuadInstance
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:812: error: cannot find symbol
+    public void putBakedQuadWithGlint(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance,
+                                                           ^
+  symbol:   class BakedQuad
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:812: error: cannot find symbol
+    public void putBakedQuadWithGlint(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance,
+                                                                           ^
+  symbol:   class QuadInstance
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:822: error: cannot find symbol
+    private void captureBakedQuad(PoseStack.Pose pose, BakedQuad quad) {
+                                                       ^
+  symbol:   class BakedQuad
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:895: error: cannot find symbol
+    static int[] unpackBakedQuad(BakedQuad quad, int[] out) {
+                                 ^
+  symbol:   class BakedQuad
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1294: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+    public ModelPart.Polygon[] getPartSides(int part) { return partSides[part]; }
+                    ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1297: error: cannot find symbol
+    public UvMapping getPartSprite(int part) { return partSprite[part]; }
+           ^
+  symbol:   class UvMapping
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1335: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+    public void acceptCuboid(ModelPart.Polygon[] sides, int color, Matrix4f pose, UvMapping sprite) {
+                                      ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1335: error: cannot find symbol
+    public void acceptCuboid(ModelPart.Polygon[] sides, int color, Matrix4f pose, UvMapping sprite) {
+                                                                                  ^
+  symbol:   class UvMapping
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1363: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+    public void replayCuboidPart(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                          ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1363: error: cannot find symbol
+    public void replayCuboidPart(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                                                                      ^
+  symbol:   class UvMapping
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1391: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1391: error: cannot find symbol
+    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                                                                        ^
+  symbol:   class UvMapping
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1400: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite,
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1400: error: cannot find symbol
+    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite,
+                                                                                        ^
+  symbol:   class UvMapping
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixCapturingConsumer.java:1683: error: cannot find symbol
+    public Identifier getTextureId() { return textureId; }
+           ^
+  symbol:   class Identifier
+  location: class RemixCapturingConsumer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:41: error: cannot find symbol
+    static final Identifier UNTEXTURED_LAYER_ID =
+                 ^
+  symbol:   class Identifier
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:48: error: cannot find symbol
+    private static final Optional<BlendFunction> CRUMBLING_BLEND = colorBlend(RenderPipelines.CRUMBLING);
+                                  ^
+  symbol:   class BlendFunction
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:56: error: cannot find symbol
+    private static final Map<RenderType, Optional<Identifier>> capturableTextureCache =
+                                                  ^
+  symbol:   class Identifier
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:77: error: cannot find symbol
+    static Optional<Identifier> capturableTexture(RenderType layer) {
+                    ^
+  symbol:   class Identifier
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:81: error: cannot find symbol
+    private static Optional<Identifier> capturableTextureUncached(RenderType layer) {
+                            ^
+  symbol:   class Identifier
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:92: error: cannot find symbol
+    private static boolean ignoresDepth(RenderPipeline pipeline) {
+                                        ^
+  symbol:   class RenderPipeline
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:97: error: cannot find symbol
+    private static Optional<Identifier> extractTexture(RenderType layer) {
+                            ^
+  symbol:   class Identifier
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:117: error: cannot find symbol
+    private static boolean usesProgramOf(RenderPipeline pipeline, RenderPipeline reference) {
+                                         ^
+  symbol:   class RenderPipeline
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:117: error: cannot find symbol
+    private static boolean usesProgramOf(RenderPipeline pipeline, RenderPipeline reference) {
+                                                                  ^
+  symbol:   class RenderPipeline
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:124: error: cannot find symbol
+    private static Optional<BlendFunction> colorBlend(RenderPipeline pipeline) {
+                                                      ^
+  symbol:   class RenderPipeline
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:124: error: cannot find symbol
+    private static Optional<BlendFunction> colorBlend(RenderPipeline pipeline) {
+                            ^
+  symbol:   class BlendFunction
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:299: error: cannot find symbol
+    static float glintScale(TextureTransform transform, Identifier glintTexture) {
+                            ^
+  symbol:   class TextureTransform
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+enderLayerUtils.java:299: error: cannot find symbol
+    static float glintScale(TextureTransform transform, Identifier glintTexture) {
+                                                        ^
+  symbol:   class Identifier
+  location: class RenderLayerUtils
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:8: error: cannot find symbol
+import com.mojang.blaze3d.vertex.QuadInstance;
+                                ^
+  symbol:   class QuadInstance
+  location: package com.mojang.blaze3d.vertex
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:11: error: package com.mojang.renderpearl.api.textures does not exist
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+                                          ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:19: error: cannot find symbol
+import net.minecraft.client.renderer.StagedVertexBuffer;
+                                    ^
+  symbol:   class StagedVertexBuffer
+  location: package net.minecraft.client.renderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:20: error: cannot find symbol
+import net.minecraft.client.renderer.block.BlockStateModelSet;
+                                          ^
+  symbol:   class BlockStateModelSet
+  location: package net.minecraft.client.renderer.block
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:21: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.FeatureFrameContext;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:22: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.FeatureRenderer;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:23: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.FeatureRendererType;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:24: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.GizmoFeatureRenderer;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:25: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.QuadParticleFeatureRenderer;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:26: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.ShadowFeatureRenderer;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:27: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.ShapeOutlineFeatureRenderer;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:28: error: package net.neoforged.neoforge.client.submit does not exist
+import net.neoforged.neoforge.client.submit.RenderPhaseKeys;
+                                           ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:33: error: cannot find symbol
+import net.minecraft.client.gui.font.TextRenderable;
+                                    ^
+  symbol:   class TextRenderable
+  location: package net.minecraft.client.gui.font
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:35: error: cannot find symbol
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+                                    ^
+  symbol:   class OrderedSubmitNodeCollector
+  location: package net.minecraft.client.renderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:37: error: cannot find symbol
+import net.minecraft.client.renderer.SubmitNodeCollector;
+                                    ^
+  symbol:   class SubmitNodeCollector
+  location: package net.minecraft.client.renderer
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:38: error: cannot find symbol
+import net.minecraft.client.renderer.block.BlockQuadOutput;
+                                          ^
+  symbol:   class BlockQuadOutput
+  location: package net.minecraft.client.renderer.block
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:40: error: cannot find symbol
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
+                                          ^
+  symbol:   class MovingBlockRenderState
+  location: package net.minecraft.client.renderer.block
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:41: error: package net.minecraft.client.renderer.block.dispatch does not exist
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+                                                   ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:42: error: package net.minecraft.client.renderer.block.dispatch does not exist
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+                                                   ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:43: error: cannot find symbol
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+                                          ^
+  symbol:   class ChunkSectionLayer
+  location: package net.minecraft.client.renderer.chunk
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:44: error: package net.minecraft.client.renderer.entity.state does not exist
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+                                                 ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:45: error: package net.minecraft.client.renderer.feature does not exist
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+                                            ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:46: error: package net.minecraft.client.renderer.feature.submit does not exist
+import net.minecraft.client.renderer.feature.submit.SubmitNode;
+                                                   ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:47: error: package net.minecraft.client.renderer.gizmos does not exist
+import net.minecraft.client.renderer.gizmos.DrawableGizmoPrimitives;
+                                           ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:48: error: cannot find symbol
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+                                         ^
+  symbol:   class ItemStackRenderState
+  location: package net.minecraft.client.renderer.item
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:49: error: package net.minecraft.client.renderer.rendertype does not exist
+import net.minecraft.client.renderer.rendertype.RenderType;
+                                               ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:50: error: package net.minecraft.client.renderer.rendertype does not exist
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+                                               ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:51: error: package net.minecraft.client.renderer.state does not exist
+import net.minecraft.client.renderer.state.OptionsRenderState;
+                                          ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:52: error: package net.minecraft.client.renderer.state.level does not exist
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+                                                ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:53: error: package net.minecraft.client.renderer.state.level does not exist
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+                                                ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:56: error: cannot find symbol
+import net.minecraft.client.renderer.texture.UvMapping;
+                                            ^
+  symbol:   class UvMapping
+  location: package net.minecraft.client.renderer.texture
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:58: error: package net.minecraft.client.resources.model.geometry does not exist
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+                                                    ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:59: error: package net.minecraft.client.resources.model.geometry does not exist
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+                                                    ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:62: error: cannot find symbol
+import net.minecraft.util.ARGB;
+                         ^
+  symbol:   class ARGB
+  location: package net.minecraft.util
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:64: error: cannot find symbol
+import net.minecraft.util.LightCoordsUtil;
+                         ^
+  symbol:   class LightCoordsUtil
+  location: package net.minecraft.util
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:73: error: package net.neoforged.neoforge.client.submit does not exist
+import net.neoforged.neoforge.client.submit.RenderPhaseKey;
+                                           ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:77: error: package org.jspecify.annotations does not exist
+import org.jspecify.annotations.Nullable;
+                               ^
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:122: error: cannot find symbol
+public final class RemixSubmitNodeCollector implements SubmitNodeCollector {
+                                                       ^
+  symbol: class SubmitNodeCollector
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:127: error: cannot find symbol
+    private final QuadInstance quadInstance = new QuadInstance();
+                  ^
+  symbol:   class QuadInstance
+  location: class RemixSubmitNodeCollector
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:679: error: cannot find symbol
+    private final class CapturingGlyphVisitor implements Font.GlyphVisitor {
+                                                             ^
+  symbol:   class GlyphVisitor
+  location: class Font
+.\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity\R
+emixSubmitNodeCollector.java:136: error: cannot find symbol
+    private final List<SubmitNode> specialNodes = new ArrayList<>(1);
+                       ^
+  symbol:   class SubmitNode
+  location: class RemixSubmitNodeCollector
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+100 errors
+
+[Incubating] Problems report is available at: file:///.//build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':versions:26.3:neoforge:compileJava'.
+> Compilation failed; see the compiler output below.
+  Note: Recompile with -Xlint:deprecation for details.
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:64: error: cannot find symbol
+  import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+                                      ^
+    symbol:   class FirstPersonHandsAndItemsRenderer
+    location: package net.minecraft.client.renderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixFirstPersonPass.java:22: error: cannot find symbol
+  import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+                                      ^
+    symbol:   class FirstPersonHandsAndItemsRenderer
+    location: package net.minecraft.client.renderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:709: error: cannot find symbol
+      private final Set<EntityRenderState> entitiesCapturedInPlace =
+                        ^
+    symbol:   class EntityRenderState
+    location: class RemixRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:724: error: cannot find symbol
+      public boolean renderEntityInPlace(Entity entity, EntityRenderState state, float tickDelta) {
+                                                        ^
+    symbol:   class EntityRenderState
+    location: class RemixRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:743: error: cannot find symbol
+      public boolean isEntityCapturedInPlace(EntityRenderState state) {
+                                             ^
+    symbol:   class EntityRenderState
+    location: class RemixRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixBlockEntityPass.java:63: error: cannot find symbol
+          void render(PoseStack matrices, SubmitNodeCollector collector);
+                                          ^
+    symbol:   class SubmitNodeCollector
+    location: interface BlockEntityRenderCall
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weathe
+r\RemixWeatherRenderer.java:64: error: cannot find symbol
+      private static final VertexFormat VERTEX_FORMAT = DefaultVertexFormat.PARTICLE;
+                           ^
+    symbol:   class VertexFormat
+    location: class RemixWeatherRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weathe
+r\RemixWeatherRenderer.java:420: error: cannot find symbol
+      private static void bindWeatherTexture(Minecraft client, Identifier id) {
+                                                               ^
+    symbol:   class Identifier
+    location: class RemixWeatherRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weathe
+r\RemixWeatherRenderer.java:581: error: cannot find symbol
+      private static int glTextureId(GpuTexture texture, String name) {
+                                     ^
+    symbol:   class GpuTexture
+    location: class RemixWeatherRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weathe
+r\RemixWeatherRenderer.java:588: error: cannot find symbol
+      private static int glTextureId(GpuTextureView view, String name) {
+                                     ^
+    symbol:   class GpuTextureView
+    location: class RemixWeatherRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\weathe
+r\RemixWeatherRenderer.java:595: error: cannot find symbol
+      private static int glSamplerId(GpuSampler sampler) {
+                                     ^
+    symbol:   class GpuSampler
+    location: class RemixWeatherRenderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:8: error: cannot find symbol
+  import com.mojang.blaze3d.vertex.QuadInstance;
+                                  ^
+    symbol:   class QuadInstance
+    location: package com.mojang.blaze3d.vertex
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixVertexConsumerProvider.java:224: error: cannot find symbol
+      private RemixCapturingConsumer acquireConsumer(Identifier textureId, EntityTopology topology,
+                                                     ^
+    symbol:   class Identifier
+    location: class RemixVertexConsumerProvider
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:56: error: cannot find symbol
+      private Identifier textureId;
+              ^
+    symbol:   class Identifier
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:13: error: cannot find symbol
+  import net.minecraft.client.renderer.RenderPipelines;
+                                      ^
+    symbol:   class RenderPipelines
+    location: package net.minecraft.client.renderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:264: error: cannot find symbol
+      record GlintLayer(Identifier glintTexture, float scale, boolean overlayOnly, boolean projected) {}
+                        ^
+    symbol:   class Identifier
+    location: class GlintLayer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:193: error: cannot find symbol
+      private final UvMapping[] partSprite = new UvMapping[MAX_PARTS];
+                    ^
+    symbol:   class UvMapping
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:217: error: cannot find symbol
+      public RemixCapturingConsumer(Identifier textureId, boolean recordParts) {
+                                    ^
+    symbol:   class Identifier
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:221: error: cannot find symbol
+      public RemixCapturingConsumer(Identifier textureId, boolean recordParts,
+                                    ^
+    symbol:   class Identifier
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:231: error: cannot find symbol
+      public void reinit(Identifier textureId, boolean recordParts,
+                         ^
+    symbol:   class Identifier
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:794: error: cannot find symbol
+      public void putBakedQuad(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance) {
+                                                    ^
+    symbol:   class BakedQuad
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:794: error: cannot find symbol
+      public void putBakedQuad(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance) {
+                                                                    ^
+    symbol:   class QuadInstance
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:812: error: cannot find symbol
+      public void putBakedQuadWithGlint(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance,
+                                                             ^
+    symbol:   class BakedQuad
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:812: error: cannot find symbol
+      public void putBakedQuadWithGlint(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance,
+                                                                             ^
+    symbol:   class QuadInstance
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:822: error: cannot find symbol
+      private void captureBakedQuad(PoseStack.Pose pose, BakedQuad quad) {
+                                                         ^
+    symbol:   class BakedQuad
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:895: error: cannot find symbol
+      static int[] unpackBakedQuad(BakedQuad quad, int[] out) {
+                                   ^
+    symbol:   class BakedQuad
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1297: error: cannot find symbol
+      public UvMapping getPartSprite(int part) { return partSprite[part]; }
+             ^
+    symbol:   class UvMapping
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1335: error: cannot find symbol
+      public void acceptCuboid(ModelPart.Polygon[] sides, int color, Matrix4f pose, UvMapping sprite) {
+                                                                                    ^
+    symbol:   class UvMapping
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1363: error: cannot find symbol
+      public void replayCuboidPart(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                                                                        ^
+    symbol:   class UvMapping
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1391: error: cannot find symbol
+      public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                                                                          ^
+    symbol:   class UvMapping
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1400: error: cannot find symbol
+      public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite,
+                                                                                          ^
+    symbol:   class UvMapping
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1683: error: cannot find symbol
+      public Identifier getTextureId() { return textureId; }
+             ^
+    symbol:   class Identifier
+    location: class RemixCapturingConsumer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:41: error: cannot find symbol
+      static final Identifier UNTEXTURED_LAYER_ID =
+                   ^
+    symbol:   class Identifier
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:48: error: cannot find symbol
+      private static final Optional<BlendFunction> CRUMBLING_BLEND = colorBlend(RenderPipelines.CRUMBLING);
+                                    ^
+    symbol:   class BlendFunction
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:56: error: cannot find symbol
+      private static final Map<RenderType, Optional<Identifier>> capturableTextureCache =
+                                                    ^
+    symbol:   class Identifier
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:77: error: cannot find symbol
+      static Optional<Identifier> capturableTexture(RenderType layer) {
+                      ^
+    symbol:   class Identifier
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:81: error: cannot find symbol
+      private static Optional<Identifier> capturableTextureUncached(RenderType layer) {
+                              ^
+    symbol:   class Identifier
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:92: error: cannot find symbol
+      private static boolean ignoresDepth(RenderPipeline pipeline) {
+                                          ^
+    symbol:   class RenderPipeline
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:97: error: cannot find symbol
+      private static Optional<Identifier> extractTexture(RenderType layer) {
+                              ^
+    symbol:   class Identifier
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:117: error: cannot find symbol
+      private static boolean usesProgramOf(RenderPipeline pipeline, RenderPipeline reference) {
+                                           ^
+    symbol:   class RenderPipeline
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:117: error: cannot find symbol
+      private static boolean usesProgramOf(RenderPipeline pipeline, RenderPipeline reference) {
+                                                                    ^
+    symbol:   class RenderPipeline
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:124: error: cannot find symbol
+      private static Optional<BlendFunction> colorBlend(RenderPipeline pipeline) {
+                                                        ^
+    symbol:   class RenderPipeline
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:124: error: cannot find symbol
+      private static Optional<BlendFunction> colorBlend(RenderPipeline pipeline) {
+                              ^
+    symbol:   class BlendFunction
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:299: error: cannot find symbol
+      static float glintScale(TextureTransform transform, Identifier glintTexture) {
+                              ^
+    symbol:   class TextureTransform
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:299: error: cannot find symbol
+      static float glintScale(TextureTransform transform, Identifier glintTexture) {
+                                                          ^
+    symbol:   class Identifier
+    location: class RenderLayerUtils
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:8: error: cannot find symbol
+  import com.mojang.blaze3d.vertex.QuadInstance;
+                                  ^
+    symbol:   class QuadInstance
+    location: package com.mojang.blaze3d.vertex
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:19: error: cannot find symbol
+  import net.minecraft.client.renderer.StagedVertexBuffer;
+                                      ^
+    symbol:   class StagedVertexBuffer
+    location: package net.minecraft.client.renderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:20: error: cannot find symbol
+  import net.minecraft.client.renderer.block.BlockStateModelSet;
+                                            ^
+    symbol:   class BlockStateModelSet
+    location: package net.minecraft.client.renderer.block
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:33: error: cannot find symbol
+  import net.minecraft.client.gui.font.TextRenderable;
+                                      ^
+    symbol:   class TextRenderable
+    location: package net.minecraft.client.gui.font
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:35: error: cannot find symbol
+  import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+                                      ^
+    symbol:   class OrderedSubmitNodeCollector
+    location: package net.minecraft.client.renderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:37: error: cannot find symbol
+  import net.minecraft.client.renderer.SubmitNodeCollector;
+                                      ^
+    symbol:   class SubmitNodeCollector
+    location: package net.minecraft.client.renderer
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:38: error: cannot find symbol
+  import net.minecraft.client.renderer.block.BlockQuadOutput;
+                                            ^
+    symbol:   class BlockQuadOutput
+    location: package net.minecraft.client.renderer.block
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:40: error: cannot find symbol
+  import net.minecraft.client.renderer.block.MovingBlockRenderState;
+                                            ^
+    symbol:   class MovingBlockRenderState
+    location: package net.minecraft.client.renderer.block
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:43: error: cannot find symbol
+  import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+                                            ^
+    symbol:   class ChunkSectionLayer
+    location: package net.minecraft.client.renderer.chunk
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:48: error: cannot find symbol
+  import net.minecraft.client.renderer.item.ItemStackRenderState;
+                                           ^
+    symbol:   class ItemStackRenderState
+    location: package net.minecraft.client.renderer.item
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:56: error: cannot find symbol
+  import net.minecraft.client.renderer.texture.UvMapping;
+                                              ^
+    symbol:   class UvMapping
+    location: package net.minecraft.client.renderer.texture
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:62: error: cannot find symbol
+  import net.minecraft.util.ARGB;
+                           ^
+    symbol:   class ARGB
+    location: package net.minecraft.util
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:64: error: cannot find symbol
+  import net.minecraft.util.LightCoordsUtil;
+                           ^
+    symbol:   class LightCoordsUtil
+    location: package net.minecraft.util
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:127: error: cannot find symbol
+      private final QuadInstance quadInstance = new QuadInstance();
+                    ^
+    symbol:   class QuadInstance
+    location: class RemixSubmitNodeCollector
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:679: error: cannot find symbol
+      private final class CapturingGlyphVisitor implements Font.GlyphVisitor {
+                                                               ^
+    symbol:   class GlyphVisitor
+    location: class Font
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:136: error: cannot find symbol
+      private final List<SubmitNode> specialNodes = new ArrayList<>(1);
+                         ^
+    symbol:   class SubmitNode
+    location: class RemixSubmitNodeCollector
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:185: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+      private final ModelPart.Polygon[][] partSides = new ModelPart.Polygon[MAX_PARTS][];
+                             ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1294: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+      public ModelPart.Polygon[] getPartSides(int part) { return partSides[part]; }
+                      ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1335: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+      public void acceptCuboid(ModelPart.Polygon[] sides, int color, Matrix4f pose, UvMapping sprite) {
+                                        ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1363: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+      public void replayCuboidPart(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                            ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1391: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+      public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:1400: error: Polygon is not public in ModelPart; cannot be accessed from outside package
+      public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite,
+                                              ^
+  Note: Some input files use or override a deprecated API.
+  Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:122: error: cannot find symbol
+  public final class RemixSubmitNodeCollector implements SubmitNodeCollector {
+                                                         ^
+    symbol: class SubmitNodeCollector
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:66: error: package net.minecraft.client.renderer.entity.state does not exist
+  import net.minecraft.client.renderer.entity.state.EntityRenderState;
+                                                   ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:67: error: package net.minecraft.client.renderer.state.level does not exist
+  import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+                                                  ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\RemixR
+enderer.java:68: error: package net.minecraft.client.renderer.state.level does not exist
+  import net.minecraft.client.renderer.state.level.PlayerRenderState;
+                                                  ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixCapturingConsumer.java:25: error: package net.minecraft.client.resources.model.geometry does not exist
+  import net.minecraft.client.resources.model.geometry.BakedQuad;
+                                                      ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:14: error: package net.minecraft.client.renderer.rendertype does not exist
+  import net.minecraft.client.renderer.rendertype.RenderSetup;
+                                                 ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:15: error: package net.minecraft.client.renderer.rendertype does not exist
+  import net.minecraft.client.renderer.rendertype.RenderType;
+                                                 ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:16: error: package net.minecraft.client.renderer.rendertype does not exist
+  import net.minecraft.client.renderer.rendertype.TextureTransform;
+                                                 ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RenderLayerUtils.java:17: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:11: error: package com.mojang.renderpearl.api.textures does not exist
+  import com.mojang.renderpearl.api.textures.GpuTextureView;
+                                            ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:21: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.FeatureFrameContext;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:22: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.FeatureRenderer;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:23: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.FeatureRendererType;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:24: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.GizmoFeatureRenderer;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:25: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.QuadParticleFeatureRenderer;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:26: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.ShadowFeatureRenderer;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:27: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.ShapeOutlineFeatureRenderer;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:28: error: package net.neoforged.neoforge.client.submit does not exist
+  import net.neoforged.neoforge.client.submit.RenderPhaseKeys;
+                                             ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:41: error: package net.minecraft.client.renderer.block.dispatch does not exist
+  import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+                                                     ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:42: error: package net.minecraft.client.renderer.block.dispatch does not exist
+  import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+                                                     ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:44: error: package net.minecraft.client.renderer.entity.state does not exist
+  import net.minecraft.client.renderer.entity.state.EntityRenderState;
+                                                   ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:45: error: package net.minecraft.client.renderer.feature does not exist
+  import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+                                              ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:46: error: package net.minecraft.client.renderer.feature.submit does not exist
+  import net.minecraft.client.renderer.feature.submit.SubmitNode;
+                                                     ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:47: error: package net.minecraft.client.renderer.gizmos does not exist
+  import net.minecraft.client.renderer.gizmos.DrawableGizmoPrimitives;
+                                             ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:49: error: package net.minecraft.client.renderer.rendertype does not exist
+  import net.minecraft.client.renderer.rendertype.RenderType;
+                                                 ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:50: error: package net.minecraft.client.renderer.rendertype does not exist
+  import net.minecraft.client.renderer.rendertype.RenderTypes;
+                                                 ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:51: error: package net.minecraft.client.renderer.state does not exist
+  import net.minecraft.client.renderer.state.OptionsRenderState;
+                                            ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:52: error: package net.minecraft.client.renderer.state.level does not exist
+  import net.minecraft.client.renderer.state.level.CameraRenderState;
+                                                  ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:53: error: package net.minecraft.client.renderer.state.level does not exist
+  import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+                                                  ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:58: error: package net.minecraft.client.resources.model.geometry does not exist
+  import net.minecraft.client.resources.model.geometry.BakedQuad;
+                                                      ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:59: error: package net.minecraft.client.resources.model.geometry does not exist
+  import net.minecraft.client.resources.model.geometry.ItemQuads;
+                                                      ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:73: error: package net.neoforged.neoforge.client.submit does not exist
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+4 actionable tasks: 1 executed, 3 up-to-date
+  import net.neoforged.neoforge.client.submit.RenderPhaseKey;
+                                             ^
+  .\versions\26.3\minecraft\main\java\com\nvidia\rtxremix\minecraft\entity
+\RemixSubmitNodeCollector.java:77: error: package org.jspecify.annotations does not exist
+  import org.jspecify.annotations.Nullable;
+                                 ^
+  100 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights.
+
+BUILD FAILED in 1s

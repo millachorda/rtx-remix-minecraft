@@ -9,6 +9,15 @@ import org.gradle.process.ExecOperations
 
 apply from: 'packaging/runtime-payload.gradle'
 
+// Version and loader are selected via Gradle properties:
+//   -PmcVersion=<minecraft-version>  sets targetState.mod.version & targetState.minecraft.version
+//   -Ploader=<loader-id>             selects which loader module to build/task
+
+// Example invocations (from AGENTS.md):
+//   .\gradlew.bat build "-PmcVersion=26.3" "-Ploader=fabric"
+//   .\gradlew.bat package "-PmcVersion=26.3" "-Ploader=forge" -Parch=win64
+//   .\tools\rtx.bat launch                                   // builds + launches via Prism
+
 interface RuntimeFetchServices {
     @Inject
     ExecOperations getExecOperations()

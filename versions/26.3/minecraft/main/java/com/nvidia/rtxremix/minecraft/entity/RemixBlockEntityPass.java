@@ -6,15 +6,11 @@ package com.nvidia.rtxremix.minecraft.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.InstanceCategoryBit;
-import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.IdentityHashMap;
 import java.util.List;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.phys.Vec3;
@@ -62,7 +58,7 @@ public final class RemixBlockEntityPass {
      */
     @FunctionalInterface
     public interface BlockEntityRenderCall {
-        void render(PoseStack matrices, SubmitNodeCollector collector);
+        void render(PoseStack matrices, Object collector);
     }
 
     /**
@@ -101,11 +97,7 @@ public final class RemixBlockEntityPass {
      *                   the pass no longer needs to touch it
      */
     public void capture(BlockEntity be, BlockEntityRenderCall call,
-                        EntityRenderDispatcher dispatcher, RemixEntitySubmitter submitter) {
-        // The far-terrain zone has no block entities; leaving one out retires its parts.
-        if (FarTerrainZone.isBeyondFullDetail(be.getBlockPos().getX(), be.getBlockPos().getZ())) {
-            return;
-        }
+                        Object dispatcher, RemixEntitySubmitter submitter) {
         long captureStart = System.nanoTime();
         EntityRenderContext ctx = EntityRenderContext.get();
         provider.beginEntity();

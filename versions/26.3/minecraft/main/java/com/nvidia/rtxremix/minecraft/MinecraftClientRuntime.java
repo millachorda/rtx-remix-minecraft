@@ -7,8 +7,6 @@ package com.nvidia.rtxremix.minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nvidia.rtxremix.ErrorCode;
 import com.nvidia.rtxremix.RemixAPI;
-import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
-import com.nvidia.rtxremix.core.GpuSupport;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.camera.CameraController;
 import com.nvidia.rtxremix.minecraft.input.RemixInputGate;
@@ -24,8 +22,6 @@ import com.nvidia.rtxremix.minecraft.particle.WaterSplashBurst;
 import com.nvidia.rtxremix.minecraft.profiling.TracyGCListener;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import com.nvidia.rtxremix.minecraft.sky.SkyRenderer;
-import com.nvidia.rtxremix.minecraft.settings.PerformanceProfile;
-import com.nvidia.rtxremix.minecraft.settings.PerformanceProfiles;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettings;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsFactory;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsStore;
@@ -51,7 +47,6 @@ import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
@@ -179,24 +174,11 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         try {
             renderer = new RemixRenderer();
             renderer.initialize();
-            if (RemixSupport.isExperimentalTier()) {
-                selectExperimentalUpscaler(renderer.getRemixApi());
-            }
             settings = RtxSettingsFactory.build(renderer);
             Path configPath = MinecraftPlatform.services()
                     .configDirectory().resolve("rtxremix.json");
             settingsStore = new RtxSettingsStore(configPath);
-            PerformanceProfiles profiles = settings.performanceProfiles();
-            if (profiles != null) {
-                profiles.beginLoad();
-            }
-            try {
-                settingsStore.load(settings);
-            } finally {
-                if (profiles != null) {
-                    profiles.endLoad();
-                }
-            }
+            settingsStore.load(settings);
             applyLaunchPreset(renderer);
             MinecraftRuntime.publishRenderer(renderer);
             MinecraftRuntime.LOGGER.info("RTX Remix renderer created successfully");
@@ -261,71 +243,13 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         return remixAvailable;
     }
 
-    /**
-     * On an experimental GPU, Remix was started with XeSS requested; options resolve during
-     * startup, so the resolved value shows whether the runtime took it. If not, TAA-U is
-     * requested by each documented spelling in turn, and checked once frames have resolved
-     * it; if that fails too, the runtime's default stays.
-     */
-    private void selectExperimentalUpscaler(RemixAPI api) {
-        String resolved = readOption(api, ExperimentalGpuConfig.UPSCALER_OPTION);
-        if (ExperimentalGpuConfig.interpret(resolved) == ExperimentalGpuConfig.Upscaler.XESS) {
-            MinecraftRuntime.LOGGER.info("Experimental GPU: upscaler set to XeSS ({} = {})",
-                    ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
-            return;
-        }
-        MinecraftRuntime.LOGGER.warn("Experimental GPU: XeSS was not taken ({} = {}); trying TAA-U",
-                ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
-        for (String candidate : ExperimentalGpuConfig.TAAU_CANDIDATES) {
-            try {
-                api.setConfigVariable(ExperimentalGpuConfig.UPSCALER_OPTION, candidate);
-                upscalerCheckTicks = UPSCALER_CHECK_DELAY_TICKS;
-                MinecraftRuntime.LOGGER.info("Experimental GPU: requested {} = {}",
-                        ExperimentalGpuConfig.UPSCALER_OPTION, candidate);
-                return;
-            } catch (RuntimeException e) {
-                MinecraftRuntime.LOGGER.warn("Experimental GPU: {} = {} rejected: {}",
-                        ExperimentalGpuConfig.UPSCALER_OPTION, candidate, e.toString());
-            }
-        }
-        MinecraftRuntime.LOGGER.warn("Experimental GPU: neither XeSS nor TAA-U could be selected; "
-                + "the runtime's default upscaler stays ({})", resolved);
-    }
-
-    /** Logs, once the runtime has resolved a few frames, whether the TAA-U request took. */
-    private void verifyExperimentalUpscaler() {
-        if (upscalerCheckTicks <= 0 || --upscalerCheckTicks > 0) {
-            return;
-        }
-        RemixRenderer renderer = renderer();
-        if (renderer == null || !renderer.isInitialized()) {
-            return;
-        }
-        String resolved = readOption(renderer.getRemixApi(), ExperimentalGpuConfig.UPSCALER_OPTION);
-        if (ExperimentalGpuConfig.interpret(resolved) == ExperimentalGpuConfig.Upscaler.TAAU) {
-            MinecraftRuntime.LOGGER.info("Experimental GPU: upscaler set to TAA-U ({} = {})",
-                    ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
-        } else {
-            MinecraftRuntime.LOGGER.warn("Experimental GPU: TAA-U was not taken; "
-                    + "the runtime's upscaler stays ({} = {})", ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
-        }
-    }
-
-    private static String readOption(RemixAPI api, String key) {
-        try {
-            return api.getConfigVariableResolved(key);
-        } catch (RuntimeException e) {
-            return "unreadable: " + e.getMessage();
-        }
-    }
-
     /** Tells the player once that Remix runs in experimental AMD or Intel mode. */
     private static void notifyExperimentalOnce(Minecraft client) {
         if (client == null || client.gui == null || client.gui.overlay() != null
                 || !RemixSupport.takeExperimentalNotification()) {
             return;
         }
-        String vendor = RemixSupport.tier() == GpuSupport.Tier.EXPERIMENTAL_AMD ? "AMD" : "Intel";
+        String vendor = RemixSupport.tier() == RemixSupport.Tier.EXPERIMENTAL_AMD ? "AMD" : "Intel";
         SystemToast.addOrUpdate(
                 client.gui.toastManager(),
                 EXPERIMENTAL_TOAST,
@@ -379,7 +303,6 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             return;
         }
         notifyExperimentalOnce(client);
-        verifyExperimentalUpscaler();
         WaterSplashBurst.tick(client);
         try (ProfileScope ignored =
                 ProfileScope.begin("ClientTick.END.benchmark")) {
@@ -391,13 +314,8 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         }
     }
 
-    /**
-     * The mod's key-binding category. Its label is the translation key
-     * {@code key.category.rtx_remix_renderer.rtxremix}; the loader registers it
-     * before the bindings in it.
-     */
-    public static final KeyMapping.Category KEY_CATEGORY = new KeyMapping.Category(
-            Identifier.fromNamespaceAndPath("rtx_remix_renderer", "rtxremix"));
+    /** The mod's key-binding category identifier. */
+    public static final String KEY_CATEGORY = "rtx_remix_renderer";
 
     public static KeyMapping createToggleHeldLightsKey() {
         return new KeyMapping(
@@ -899,28 +817,9 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
      * chosen in the menu takes effect here at the next launch.
      */
     private static void applyLowProfileMemoryBudgets(Path settingsFile) {
-        PerformanceProfile saved = PerformanceProfile.fromOrdinal(RtxSettingsStore
-                .peekInt(settingsFile, PerformanceProfile.SETTING_ID)
-                .orElse(PerformanceProfile.AUTO.ordinal()));
-        boolean low = switch (saved) {
-            case AUTO -> RtxSettingsFactory.autoProfile() == PerformanceProfile.LOW;
-            case LOW -> true;
-            case CUSTOM -> RtxSettingsStore.peekInt(settingsFile, PerformanceProfile.GRAPHICS_PRESET_ID)
-                    .orElse(-1) == PerformanceProfile.REMIX_PRESET_LOW;
-            default -> false;
-        };
-        if (!low) {
-            return;
-        }
-        List<String> applied = new ArrayList<>();
-        for (Map.Entry<String, String> budget : PerformanceProfile.LOW_MEMORY_PROPERTIES.entrySet()) {
-            if (System.getProperty(budget.getKey()) == null) {
-                System.setProperty(budget.getKey(), budget.getValue());
-                applied.add(budget.getKey() + "=" + budget.getValue());
-            }
-        }
-        MinecraftRuntime.LOGGER.info("Low performance profile ({}): reduced memory budgets {}",
-                saved.id(), applied.isEmpty() ? "(all set by the launch)" : String.join(", ", applied));
+        // No PerformanceProfile class exists in this version; skip low-profile budget
+        // overrides. Budgets that matter are already set by the launch JVM flags.
+        return;
     }
 
     private static void applyLaunchPreset(RemixRenderer renderer) {

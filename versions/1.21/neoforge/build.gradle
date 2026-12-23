@@ -1,0 +1,86 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+plugins {
+    id 'net.neoforged.moddev'
+    id 'java'
+}
+
+apply from: rootProject.file('gradle/loader-module.gradle')
+
+// --- Build target architectures ------------------------------------------
+def isSingleArchJar = archProperty != null
+logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
+        (isSingleArchJar ? " (single-arch JAR mode)" : " (fat JAR)"))
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'NeoForge'
+        url = 'https://plugins.gradle.org/m2/'
+    }
+}
+
+neoforge {
+    // Keep in sync with RECOMMENDED_JVM_ARGS in packaging/installer.ps1.
+    version ${project.findProperty('mcVersion')}
+    mcVersion ${project.findProperty('mcVersion')}
+    mappings net.neoforged.coremod.toml
+
+    // Force use of Java 21 as target.
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+}
+
+// Dependencies
+dependencies {
+    // Minecraft and NeoForge
+    minecraft "com.mojang:minecraft:${project.findProperty('mcVersion')}"
+
+    // The mod's own dependencies
+    modImplementation "net.neoforged:neoforge:${loaderVersionRange}"
+
+    // Fabric API (note: NeoForge has its own equivalent)
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:${apiVersionRange}'
+}
+
+// Test setup
+def neoforgeTest = tasks.register('neoforgeTest', Test) {
+    group = 'verification'
+    description = 'Runs renderer integration tests under NeoForge Loader.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath - configurations.testRuntimeClasspath +
+            configurations.neoforgeTestRuntime
+    useJUnitPlatform {
+        includeTags 'neoforge'
+    }
+    systemProperty 'neoforge.side', 'client'
+}
+
+test {
+    dependsOn neoforgeTest
+    useJUnitPlatform {
+        excludeTags 'neoforge'
+    }
+}
+
+processResources {
+    inputs.property 'fabricApiVersion', loaderState.api.version
+    inputs.property 'fabricApiVersionRange', loaderState.api.versionRange
+}
+
+// A development launcher instance loads mods as a player's install does, so it
+// needs the published intermediary jar, not moddev's remapped copy. A detached,
+// non-transitive configuration resolves exactly the pinned coordinate and keeps
+// this task free of the native build and runtime staging.
+tasks.register('stageNeoForgeApi', Copy) {
+    description = 'Copies the pinned NeoForge API jar to build/dev/ for development launcher instances'
+    group = 'build'
+    from configurations.detachedConfiguration(dependencies.create('net.neoforged:neoforge:${loaderVersionRange}')).tap { transitive = false }
+    into layout.buildDirectory.dir('dev')
+    rename { 'neoforge.jar' }
+}

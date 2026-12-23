@@ -9,7 +9,7 @@ Minecraft Java Edition 1.21.1 through NVIDIA RTX Remix. BlockWorks built it
 for the project, and the renderer was tuned against it, so the places it
 visits are where the mod looks and runs best.
 
-RTX Remix for Minecraft: https://github.com/NVIDIAGameWorks/rtx-remix-minecraft
+RTX Remix for Minecraft: https://github.com/rtx-remix-minecraft/rtx-remix-minecraft
 
 
 Requirements

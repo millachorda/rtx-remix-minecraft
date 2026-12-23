@@ -2,8 +2,9 @@
 
 This project is one canonical renderer reached through symmetric loader
 adapters. The root `project-state.json` declares every supported Minecraft
-target and its loader catalog. Minecraft 1.21.1 currently contains Fabric,
-Forge, and NeoForge.
+target and its loader catalog. The current catalog contains Minecraft 26.3
+(primary), 1.21.1 (active), and 1.20.1 (active), each with Fabric, Forge,
+and NeoForge.
 
 ## Ownership
 
@@ -45,8 +46,9 @@ declaration and its module fail clearly. Adding a loader therefore means adding
 one declaration, one module, and only the provider behavior that is truly
 different. It does not mean copying the renderer.
 
-Minecraft 1.21.1 and Fabric remain the defaults for compatibility. Fabric,
-Forge, and NeoForge are the loaders declared by that target, not a permanent
+Minecraft 26.3 is the primary target, with 1.21.1 and 1.20.1 also active.
+Default loaders: 26.3→Fabric, 1.21.1→NeoForge, 1.20.1→NeoForge. Fabric,
+Forge, and NeoForge are the loaders declared by each target, not a permanent
 closed list.
 
 ## Build, Tools, And Releases

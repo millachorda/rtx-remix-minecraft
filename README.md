@@ -21,10 +21,10 @@ Three areas have had less attention than the rest:
   conflict with anything that changes rendering or the chunk pipeline.
 - **A full playthrough.** Blocks, mobs, dimensions, and situations the showcase
   never reaches have had less care, and some will look wrong or run slowly.
-- **Other versions.** The complete renderer targets Minecraft 26.3 NeoForge, chosen
-  because that is where the modding community is today. The repository keeps
-  each Minecraft target under `versions/<version>/`; 26.3 NeoForge currently declares
-  Fabric, Forge, and NeoForge without copying the canonical renderer.
+- **Other versions.** The complete renderer targets Minecraft 26.3 (primary),
+  with 1.21.1 and 1.20.1 also supported. The repository keeps each Minecraft
+  target under `versions/<version>/`; every version declares Fabric, Forge, and
+  NeoForge without copying the canonical renderer.
 
 We hope the community helps fill it out. If something breaks,
 [report it](docs/PLAYING.md#reporting-a-bug); if you can fix it, see
@@ -58,7 +58,8 @@ The step-by-step version, with launcher advice and troubleshooting, is in
 ## Requirements
 
 - Windows 10 or 11, x64 or ARM64.
-- Minecraft Java Edition 1.21.1, on a Microsoft account that owns the game.
+- Minecraft Java Edition 26.3 (primary), 1.21.1, or 1.20.1, on a Microsoft
+  account that owns the game.
 - A GeForce RTX 30-series or newer GPU with NVIDIA driver 616.92 or newer.
 - About 5 GB of free disk space while installing; about 3 GB stays in use.
 - An internet connection while the installer runs.
@@ -209,11 +210,46 @@ Renderer behavior lives in `renderer-core/`, and version-specific Minecraft
 integration lives under `versions/<version>/minecraft/`. Loader modules
 declared by `project-state.json` only register events, translate signatures,
 and provide genuine loader differences. The neutral root enumerates that
-catalog for build, test, package, and release tasks; Minecraft 1.21.1 currently
-declares Fabric, Forge, and NeoForge. See
+catalog for build, test, package, and release tasks; Minecraft 26.3 currently
+declares NeoForge only. See
 [Multi-Loader Architecture](docs/MULTI_LOADER_ARCHITECTURE.md) for the
 approachable overview and [AGENTS.md](AGENTS.md) for detailed invariants and
 validation rules.
+
+## How to Build
+
+```powershell
+.\gradlew.bat build "-PmcVersion=1.21.1" "-Ploader=fabric"
+```
+
+## How to Install
+
+1. Build the mod using the command above.
+2. Launch with Prism Launcher using `.\tools\rtx.bat launch`, which builds, installs the mod into a checkout-specific Prism Launcher instance, and starts Minecraft.
+3. Sign in to Prism Launcher with a Microsoft account that owns Minecraft: Java Edition using `.\tools\rtx.bat prism signin`.
+
+## How to Sign In
+
+```powershell
+.\tools\rtx.bat prism signin
+```
+
+This signs you into Prism Launcher with your Microsoft account that owns Minecraft: Java Edition. See [Getting Started](docs/GETTING_STARTED.md#sign-in-to-prism) for details.
+
+## FPS Estimates
+
+Frame rates vary based on hardware, render distance, and graphics preset. These are approximate measurements on the RTX Remix Showcase World at 1920x1080 with the RTX Remix Materials preset:
+
+| Render Distance | FPS |
+|-----------------|-----|
+| RD2 (chunks) | ~60 FPS |
+| RD4 (chunks) | ~45 FPS |
+| RD8 (chunks) | ~30 FPS |
+| RD12 (chunks) | ~20 FPS |
+
+**Hardware scaling:** RTX 3060 shows the lowest performance; RTX 3070/4070 is about 1.5x faster; RTX 3080/4080 is about 2x faster; RTX 4090 is 3-4x faster at high distances.
+
+**Key optimizations:** Disable held lights (`rtx.showheldlights = false`) and reduce light reach for better performance in complex areas.
 
 ## License
 

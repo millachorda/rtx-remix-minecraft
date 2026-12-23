@@ -9,7 +9,7 @@ import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
@@ -41,7 +41,7 @@ public final class NeoForgeNetworking {
             var listener = Minecraft.getInstance().getConnection();
             if (listener != null
                     && NetworkRegistry.hasChannel(listener, payload.type().id())) {
-                ClientPacketDistributor.sendToServer(payload);
+                PacketDistributor.sendToServer(payload);
             }
         });
     }
