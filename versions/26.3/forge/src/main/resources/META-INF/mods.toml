@@ -31,6 +31,6 @@ side="BOTH"
 [[dependencies.rtx_remix_renderer]]
 modId="minecraft"
 mandatory=true
-versionRange="[26.3,27.0)"
+versionRange="${minecraftVersionRange}"
 ordering="NONE"
 side="BOTH"
