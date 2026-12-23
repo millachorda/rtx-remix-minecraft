@@ -43,6 +43,8 @@ dependencies {
     // Minecraft and NeoForge is managed by the plugin via the version property.
     // Testing
     testImplementation "net.neoforged:neoforge:${neoForgeVersion}"
+    testImplementation 'com.google.gson:gson:2.14.0'
+    testImplementation name: 'minecraft_1.21.1_client'
 
     // Mixin extras
     compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
