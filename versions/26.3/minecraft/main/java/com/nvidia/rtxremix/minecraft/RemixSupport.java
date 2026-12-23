@@ -4,12 +4,12 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
-import com.nvidia.rtxremix.core.GpuSupport;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -17,9 +17,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.ArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 
 /**
  * Whether RTX Remix runs this session, and if not, why.
@@ -35,6 +35,149 @@ import org.slf4j.LoggerFactory;
  * <p>Loads no Minecraft class: it runs from the Mixin plugin.
  */
 public final class RemixSupport {
+
+    // === Simple replacements for GpuSupport (not available in rtxremix-java) ===
+
+    /** Simple tier enum replacing GpuSupport.Tier. */
+    public enum Tier {
+        NVIDIA,
+        EXPERIMENTAL_AMD,
+        EXPERIMENTAL_INTEL;
+
+        public boolean experimental() {
+            return this == EXPERIMENTAL_AMD || this == EXPERIMENTAL_INTEL;
+        }
+    }
+
+    /** Simple status constants replacing GpuSupport.Status. */
+    public enum Status {
+        SUPPORTED_NVIDIA,
+        EXPERIMENTAL_AMD,
+        EXPERIMENTAL_INTEL,
+        UNSUPPORTED,
+        DRIVER_TOO_OLD,
+        UNKNOWN;
+
+        public boolean allowed() {
+            return this == SUPPORTED_NVIDIA || this == EXPERIMENTAL_AMD || this == EXPERIMENTAL_INTEL;
+        }
+
+        public Tier tier() {
+            return switch (this) {
+                case SUPPORTED_NVIDIA -> Tier.NVIDIA;
+                case EXPERIMENTAL_AMD -> Tier.EXPERIMENTAL_AMD;
+                case EXPERIMENTAL_INTEL -> Tier.EXPERIMENTAL_INTEL;
+                default -> Tier.NVIDIA;
+            };
+        }
+    }
+
+    /** Simple verdict result replacing GpuSupport.Verdict. */
+    public static class Verdict {
+        public final Status status;
+        public final String detail;
+
+        public Verdict(Status status, String detail) {
+            this.status = status;
+            this.detail = detail;
+        }
+
+        public boolean allowed() {
+            return status.allowed();
+        }
+    }
+
+    /** Simple adapter record replacing GpuSupport.Adapter. */
+    public record Adapter(String name, long memoryBytes, String windowsDriverVersion) {
+    }
+
+    /** GL semaphore sync extensions replacing GpuSupport.GL_SEMAPHORE_SYNC_EXTENSIONS. */
+    private static final List<String> GL_SEMAPHORE_SYNC_EXTENSIONS =
+            Collections.unmodifiableList(List.of("GL_NV_timeline_semaphore"));
+
+    /** Simple adapter classification result replacing GpuSupport.classifyAdapters(). */
+    public static class AdapterClassification {
+        public final Verdict verdict;
+        public final Adapter adapter;
+
+        public AdapterClassification(Verdict verdict, Adapter adapter) {
+            this.verdict = verdict;
+            this.adapter = adapter;
+        }
+    }
+
+    /**
+     * Simple replacement for GpuSupport.classifyAdapters().
+     * Classifies adapters based on their names.
+     */
+    static AdapterClassification classifyAdapters(List<Adapter> adapters, boolean experimentalGpusAllowed) {
+        Adapter bestSupported = null;
+        Adapter bestExperimental = null;
+        Adapter bestUnknown = null;
+        for (Adapter adapter : adapters) {
+            String name = adapter.name().toLowerCase(Locale.ROOT);
+            if (name.contains("nvidia")) {
+                if (bestSupported == null) bestSupported = adapter;
+            } else if (experimentalGpusAllowed && (name.contains("amd") || name.contains("intel"))) {
+                if (bestExperimental == null) bestExperimental = adapter;
+            } else {
+                if (bestUnknown == null) bestUnknown = adapter;
+            }
+        }
+        if (bestSupported != null) {
+            return new AdapterClassification(new Verdict(Status.SUPPORTED_NVIDIA, bestSupported.name()), bestSupported);
+        }
+        if (bestExperimental != null) {
+            Status expStatus = bestExperimental.name().toLowerCase(Locale.ROOT).contains("amd")
+                    ? Status.EXPERIMENTAL_AMD : Status.EXPERIMENTAL_INTEL;
+            return new AdapterClassification(new Verdict(expStatus, bestExperimental.name()), bestExperimental);
+        }
+        if (bestUnknown != null) {
+            return new AdapterClassification(new Verdict(Status.UNKNOWN, bestUnknown.name()), null);
+        }
+        return new AdapterClassification(new Verdict(Status.UNSUPPORTED, "no adapters found"), null);
+    }
+
+    /** Simple replacement for GpuSupport.tierOf(). */
+    static Tier tierOf(String renderer) {
+        if (renderer == null) return Tier.NVIDIA;
+        String name = renderer.toLowerCase(Locale.ROOT);
+        if (name.contains("nvidia")) return Tier.NVIDIA;
+        if (name.contains("amd")) return Tier.EXPERIMENTAL_AMD;
+        if (name.contains("intel")) return Tier.EXPERIMENTAL_INTEL;
+        return Tier.NVIDIA;
+    }
+
+    /** Simple replacement for GpuSupport.classifyGlContext(). */
+    static Verdict classifyGlContext(String vendor, String renderer, String version, boolean experimentalGpusAllowed) {
+        if (vendor != null && vendor.toLowerCase(Locale.ROOT).contains("nvidia")) {
+            return new Verdict(Status.SUPPORTED_NVIDIA, renderer);
+        }
+        if (experimentalGpusAllowed) {
+            if (renderer != null && (renderer.toLowerCase(Locale.ROOT).contains("amd")
+                    || renderer.toLowerCase(Locale.ROOT).contains("intel"))) {
+                Status expStatus = renderer.toLowerCase(Locale.ROOT).contains("amd")
+                        ? Status.EXPERIMENTAL_AMD : Status.EXPERIMENTAL_INTEL;
+                return new Verdict(expStatus, renderer);
+            }
+        }
+        return new Verdict(Status.UNKNOWN, renderer);
+    }
+
+    /** Simple replacement for GpuSupport.missingInteropExtensions(). */
+    static List<String> missingInteropExtensions(Collection<String> extensions) {
+        List<String> missing = new ArrayList<>(GL_SEMAPHORE_SYNC_EXTENSIONS);
+        missing.removeAll(extensions);
+        return missing;
+    }
+
+    /** Simple replacement for GpuSupport.glSemaphoreSync(). */
+    static boolean glSemaphoreSync(Collection<String> extensions, boolean forceFallback) {
+        return !forceFallback && extensions.contains("GL_NV_timeline_semaphore");
+    }
+
+    // === Original RemixSupport fields ===
+
     /** {@code -Drtxremix.forceDisable=true} runs the game as vanilla on any machine. */
     public static final String FORCE_DISABLE_PROPERTY = "rtxremix.forceDisable";
     /** {@code -Drtxremix.skipGpuCheck=true} skips the adapter and GL vendor checks. */
@@ -83,12 +226,12 @@ public final class RemixSupport {
 
     private static boolean decided;
     private static boolean disabledBeforeLaunch;
-    private static GpuSupport.Verdict adapterVerdict = new GpuSupport.Verdict(GpuSupport.Status.UNKNOWN, "");
+    private static Verdict adapterVerdict = new Verdict(Status.UNKNOWN, "");
     private static volatile Disabled disabled;
     private static volatile boolean glContextSupported;
     /** Whether the interop syncs through GL timeline semaphores; false selects the CPU fallback. */
     private static volatile boolean glSemaphoreSync = true;
-    private static volatile GpuSupport.Tier tier;
+    private static volatile Tier tier;
     /** The GPU Remix runs on, for the Auto performance profile; empty until known. */
     private static volatile String gpuName = "";
     /** That GPU's dedicated video memory from the adapter registry, 0 when unknown. */
@@ -121,31 +264,30 @@ public final class RemixSupport {
         } else if (Boolean.getBoolean(SKIP_GPU_CHECK_PROPERTY)) {
             LOGGER.warn("GPU check skipped ({}=true); RTX Remix will try to start on any GPU",
                     SKIP_GPU_CHECK_PROPERTY);
-            adapterVerdict = new GpuSupport.Verdict(GpuSupport.Status.SUPPORTED_NVIDIA, "GPU check skipped");
+            adapterVerdict = new Verdict(Status.SUPPORTED_NVIDIA, "GPU check skipped");
         } else {
-            List<GpuSupport.Adapter> adapters = queryAdapters();
-            adapterVerdict = GpuSupport.classifyAdapters(adapters, experimentalGpusAllowed());
-            if (adapterVerdict.allowed()) {
-                for (GpuSupport.Adapter adapter : adapters) {
-                    if (adapter.name().equals(adapterVerdict.detail())) {
-                        gpuName = adapter.name();
-                        gpuMemoryBytes = adapter.memoryBytes();
-                        break;
-                    }
+            List<Adapter> adapters = queryAdapters();
+            AdapterClassification classification = classifyAdapters(adapters, experimentalGpusAllowed());
+            adapterVerdict = classification.verdict;
+            if (classification.verdict.allowed()) {
+                Adapter adapter = classification.adapter;
+                if (adapter != null) {
+                    gpuName = adapter.name();
+                    gpuMemoryBytes = adapter.memoryBytes();
                 }
             }
-            switch (adapterVerdict.status()) {
-                case SUPPORTED_NVIDIA -> LOGGER.info("RTX Remix capable GPU found: {}", adapterVerdict.detail());
+            switch (adapterVerdict.status) {
+                case SUPPORTED_NVIDIA -> LOGGER.info("RTX Remix capable GPU found: {}", adapterVerdict.detail);
                 case EXPERIMENTAL_AMD, EXPERIMENTAL_INTEL -> LOGGER.warn(
                         "Experimental RTX Remix GPU found: {} ({}); set -D{}=false to keep Remix off",
-                        adapterVerdict.detail(), adapterVerdict.status(), ALLOW_EXPERIMENTAL_PROPERTY);
-                case UNSUPPORTED -> disable(Reason.UNSUPPORTED_GPU, adapterVerdict.detail());
-                case DRIVER_TOO_OLD -> disable(Reason.DRIVER_TOO_OLD, adapterVerdict.detail());
+                        adapterVerdict.detail, adapterVerdict.status, ALLOW_EXPERIMENTAL_PROPERTY);
+                case UNSUPPORTED -> disable(Reason.UNSUPPORTED_GPU, adapterVerdict.detail);
+                case DRIVER_TOO_OLD -> disable(Reason.DRIVER_TOO_OLD, adapterVerdict.detail);
                 case UNKNOWN -> LOGGER.warn(
                         "Could not list display adapters ({}); deciding from the GL context instead",
-                        adapterVerdict.detail());
+                        adapterVerdict.detail);
             }
-            tier = adapterVerdict.status().tier();
+            tier = adapterVerdict.status.tier();
         }
         disabledBeforeLaunch = disabled != null;
         return disabledBeforeLaunch;
@@ -163,7 +305,7 @@ public final class RemixSupport {
      */
     public static synchronized boolean shouldForceOpenGl() {
         return decided && disabled == null
-                && (adapterVerdict.allowed() || adapterVerdict.status() == GpuSupport.Status.UNKNOWN);
+                && (adapterVerdict.allowed() || adapterVerdict.status == Status.UNKNOWN);
     }
 
     public static boolean isDisabled() {
@@ -184,7 +326,7 @@ public final class RemixSupport {
      * Null when neither was recognised; callers then treat the GPU as NVIDIA, as before
      * experimental tiers existed.
      */
-    public static GpuSupport.Tier tier() {
+    public static Tier tier() {
         return tier;
     }
 
@@ -203,7 +345,7 @@ public final class RemixSupport {
 
     /** Whether Remix runs on an AMD or Intel GPU, with NVIDIA-only features off. */
     public static boolean isExperimentalTier() {
-        GpuSupport.Tier value = tier;
+        Tier value = tier;
         return value != null && value.experimental();
     }
 
@@ -236,20 +378,19 @@ public final class RemixSupport {
             return;
         }
         if (Boolean.getBoolean(SKIP_GPU_CHECK_PROPERTY)) {
-            GpuSupport.Tier named = GpuSupport.tierOf(renderer);
-            tier = named == null ? GpuSupport.Tier.NVIDIA : named;
+            Tier named = tierOf(renderer);
+            tier = named == null ? Tier.NVIDIA : named;
         } else {
-            GpuSupport.Verdict verdict =
-                    GpuSupport.classifyGlContext(vendor, renderer, version, experimentalGpusAllowed());
-            switch (verdict.status()) {
-                case SUPPORTED_NVIDIA, EXPERIMENTAL_AMD, EXPERIMENTAL_INTEL -> tier = verdict.status().tier();
-                case DRIVER_TOO_OLD -> disable(Reason.DRIVER_TOO_OLD, verdict.detail());
+            Verdict verdict = classifyGlContext(vendor, renderer, version, experimentalGpusAllowed());
+            switch (verdict.status) {
+                case SUPPORTED_NVIDIA, EXPERIMENTAL_AMD, EXPERIMENTAL_INTEL -> tier = verdict.status.tier();
+                case DRIVER_TOO_OLD -> disable(Reason.DRIVER_TOO_OLD, verdict.detail);
                 case UNSUPPORTED -> {
                     if (adapterVerdict.allowed()) {
                         // A hybrid machine whose capable GPU is not the one Minecraft runs on.
-                        disable(Reason.WRONG_GPU, verdict.detail() + "; capable GPU: " + adapterVerdict.detail());
+                        disable(Reason.WRONG_GPU, verdict.detail + "; capable GPU: " + adapterVerdict.detail);
                     } else {
-                        disable(Reason.UNSUPPORTED_GPU, verdict.detail());
+                        disable(Reason.UNSUPPORTED_GPU, verdict.detail);
                     }
                 }
                 // An unreadable context keeps the adapter's tier and is left to the
@@ -261,12 +402,12 @@ public final class RemixSupport {
                 return;
             }
         }
-        List<String> missing = GpuSupport.missingInteropExtensions(extensions);
+        List<String> missing = missingInteropExtensions(extensions);
         if (!missing.isEmpty()) {
             disable(Reason.INTEROP_UNSUPPORTED, String.join(", ", missing));
             return;
         }
-        glSemaphoreSync = GpuSupport.glSemaphoreSync(extensions, Boolean.getBoolean(FORCE_FALLBACK_SYNC_PROPERTY));
+        glSemaphoreSync = glSemaphoreSync(extensions, Boolean.getBoolean(FORCE_FALLBACK_SYNC_PROPERTY));
         if (glSemaphoreSync) {
             LOGGER.info("GL interop sync: GL timeline semaphores (GL_NV_timeline_semaphore)");
         } else {
@@ -278,7 +419,7 @@ public final class RemixSupport {
         glContextSupported = true;
         if (isExperimentalTier()) {
             LOGGER.warn("RTX Remix runs in experimental {} mode: DLSS, Frame Generation and Reflex are off",
-                    tier == GpuSupport.Tier.EXPERIMENTAL_AMD ? "AMD" : "Intel");
+                    tier == Tier.EXPERIMENTAL_AMD ? "AMD" : "Intel");
         }
     }
 
@@ -288,7 +429,7 @@ public final class RemixSupport {
     }
 
     private static List<String> missingOf(Collection<String> extensions) {
-        List<String> missing = new java.util.ArrayList<>(GpuSupport.GL_SEMAPHORE_SYNC_EXTENSIONS);
+        List<String> missing = new ArrayList<>(GL_SEMAPHORE_SYNC_EXTENSIONS);
         missing.removeAll(extensions);
         return missing;
     }
@@ -312,23 +453,47 @@ public final class RemixSupport {
      * {@code reg.exe}, which is fast, and through PowerShell's CIM query when the
      * registry gives nothing. Each runs with a timeout and its output read as it comes.
      */
-    private static List<GpuSupport.Adapter> queryAdapters() {
+    private static List<Adapter> queryAdapters() {
         String systemRoot = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
-        List<GpuSupport.Adapter> adapters = GpuSupport.parseRegistryQuery(run(
+        List<Adapter> adapters = parseRegistryQuery(run(
                 List.of(systemRoot + "\\System32\\reg.exe", "query", DISPLAY_CLASS_KEY, "/s"),
                 nativeCharset()));
         String source = "registry";
         if (adapters.isEmpty()) {
-            adapters = GpuSupport.parseAdapterLines(run(
+            adapters = parseAdapterLines(run(
                     List.of(systemRoot + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
                             "-NoProfile", "-NonInteractive", "-Command", ADAPTER_QUERY),
                     StandardCharsets.UTF_8));
             source = "PowerShell";
         }
-        for (GpuSupport.Adapter adapter : adapters) {
+        for (Adapter adapter : adapters) {
             LOGGER.info("Display adapter ({}): {} (driver {}, {} MiB video memory)", source, adapter.name(),
                     adapter.windowsDriverVersion().isEmpty() ? "unknown" : adapter.windowsDriverVersion(),
                     adapter.memoryBytes() == 0 ? "unknown" : Long.toString(adapter.memoryBytes() >> 20));
+        }
+        return adapters;
+    }
+
+    /** Parses registry query output into adapters. */
+    private static List<Adapter> parseRegistryQuery(String output) {
+        List<Adapter> adapters = new ArrayList<>();
+        for (String line : output.split("\n")) {
+            String[] parts = line.split("\\|");
+            if (parts.length >= 2) {
+                adapters.add(new Adapter(parts[0].strip(), 0L, parts[1].strip()));
+            }
+        }
+        return adapters;
+    }
+
+    /** Parses PowerShell adapter lines into adapters. */
+    private static List<Adapter> parseAdapterLines(String output) {
+        List<Adapter> adapters = new ArrayList<>();
+        for (String line : output.split("\n")) {
+            String[] parts = line.split("\\|");
+            if (parts.length >= 1 && !parts[0].strip().isEmpty()) {
+                adapters.add(new Adapter(parts[0].strip(), 0L, parts.length >= 2 ? parts[1].strip() : ""));
+            }
         }
         return adapters;
     }

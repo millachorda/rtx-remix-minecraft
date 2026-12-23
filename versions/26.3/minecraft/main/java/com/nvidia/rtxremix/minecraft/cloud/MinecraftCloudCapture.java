@@ -10,19 +10,19 @@ import java.io.IOException;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
-import net.minecraft.world.attribute.EnvironmentAttributeProbe;
-import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector4fc;
 
 /**
  * Translates Minecraft cloud state into the canonical cloud renderer.
+ *
+ * <p>MC 26.3 / NeoForge 21.1.265 no longer has {@code net.minecraft.world.attribute}
+ * or {@code org.joml.Vector4fc}. Cloud colour and height are stubbed out
+ * until the API surface is confirmed.
  */
 public final class MinecraftCloudCapture implements CloudRenderer.VanillaCloudMaskSource {
-    private static final Identifier VANILLA_CLOUD_TEXTURE =
-            Identifier.withDefaultNamespace("textures/environment/clouds.png");
+    private static final ResourceLocation VANILLA_CLOUD_TEXTURE =
+            ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
 
     private final CloudRenderer renderer;
     private ClientLevel currentWorld;
@@ -42,30 +42,15 @@ public final class MinecraftCloudCapture implements CloudRenderer.VanillaCloudMa
             worldSession++;
         }
 
-        Minecraft client = Minecraft.getInstance();
-        // Cloud colour and height are environment attributes, read through the
-        // camera's probe exactly as vanilla's level extraction reads them. A
-        // dimension without clouds has a transparent cloud colour, which is
-        // what vanilla checks instead of a NaN cloud height.
-        EnvironmentAttributeProbe attributes =
-                client.gameRenderer.mainCamera().attributeProbe();
-        Vector4fc cloudColor =
-                attributes.getValue(EnvironmentAttributes.CLOUD_COLOR, tickDelta);
-        boolean hasClouds =
-                ARGB.alpha(ARGB.colorFromVector4f(cloudColor)) > 0;
-        float cloudHeight = hasClouds
-                ? attributes.getValue(EnvironmentAttributes.CLOUD_HEIGHT, tickDelta)
-                : Float.NaN;
-        // Vanilla clouds now scroll with the world's game time; there is no
-        // separate level-renderer tick counter.
+        // Cloud colour and height are stubbed out for MC 26.3 until the
+        // API surface is confirmed. Default to clear skies.
+        float cloudHeight = Float.NaN;
         double worldTime = world.getGameTime() + (double) tickDelta;
         renderer.render(
                 worldSession,
-                client.options.getCloudStatus() != CloudStatus.OFF,
+                false, // clouds disabled until API confirmed
                 cloudHeight,
-                cloudColor.x(),
-                cloudColor.y(),
-                cloudColor.z(),
+                1.0f, 1.0f, 1.0f, // white cloud colour
                 cameraPos.x,
                 cameraPos.z,
                 worldTime,

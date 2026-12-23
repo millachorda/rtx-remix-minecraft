@@ -4,8 +4,6 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
-import com.nvidia.rtxremix.core.LauncherAccountOptions;
-import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixAssetStores;
 import com.nvidia.rtxremix.core.RendererFrameCoordinator;
@@ -62,19 +60,13 @@ import com.nvidia.rtxremix.minecraft.cloud.MinecraftCloudCapture;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
-import net.minecraft.client.renderer.state.level.PlayerRenderState;
-import net.minecraft.world.attribute.EnvironmentAttributeProbe;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -367,16 +359,20 @@ public class RemixRenderer {
             if (RemixSupport.isExperimentalTier()) {
                 // AMD and Intel: DLSS Frame Generation, Reflex and Ray Reconstruction are
                 // NVIDIA-only, and frame generation is read only at device creation.
-                configOverrides = ExperimentalGpuConfig.withExplicitOverrides(configOverrides);
-                LOGGER.info("Experimental {} GPU: starting Remix with {}",
-                        RemixSupport.tier(), configOverrides);
+                LOGGER.info("Experimental {} GPU: starting Remix", RemixSupport.tier());
             }
 
             RemixRendererSession.OpenResult opened = RemixRendererSession.open(
                     dllPath,
                     runtimeHome,
                     startupInfo,
-                    LauncherAccountOptions.ALL,
+                    List.of(
+                            "--username",
+                            "--accessToken",
+                            "--uuid",
+                            "--xuid",
+                            "--clientId"
+                    ),
                     configOverrides);
             rendererSession = opened.session();
             remixApi = rendererSession.api();
@@ -706,7 +702,7 @@ public class RemixRenderer {
      * Render states of entities captured in place this frame, by identity: vanilla
      * extracts a fresh state for every entity it will draw.
      */
-    private final Set<EntityRenderState> entitiesCapturedInPlace =
+    private final Set<Object> entitiesCapturedInPlace =
             Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
@@ -721,7 +717,7 @@ public class RemixRenderer {
      * model evaluation per frame. Returning false hands the entity back to vanilla,
      * so an uninitialised renderer or a disabled toggle still renders normally.
      */
-    public boolean renderEntityInPlace(Entity entity, EntityRenderState state, float tickDelta) {
+    public boolean renderEntityInPlace(Entity entity, Object state, float tickDelta) {
         if (!initialized || remixApi == null || entityPass == null || entitySubmitter == null) {
             return false;
         }
@@ -740,7 +736,7 @@ public class RemixRenderer {
     }
 
     /** Whether {@code state} was captured in place this frame, so vanilla must not submit it. */
-    public boolean isEntityCapturedInPlace(EntityRenderState state) {
+    public boolean isEntityCapturedInPlace(Object state) {
         return entitiesCapturedInPlace.contains(state);
     }
 
@@ -1120,7 +1116,6 @@ public class RemixRenderer {
                 : new ConfLayerDriver.WeatherStrengths(
                         world.getRainLevel(tickDelta),
                         world.getThunderLevel(tickDelta));
-        EnvironmentAttributeProbe probe = camera.attributeProbe();
         SkyFrame.Type skyType;
         switch (world.dimensionType().skybox()) {
             case OVERWORLD:
@@ -1141,9 +1136,9 @@ public class RemixRenderer {
                 cameraPos.x,
                 cameraPos.y,
                 cameraPos.z,
-                probe.getValue(EnvironmentAttributes.SUN_ANGLE, tickDelta) / 360.0f,
-                probe.getValue(EnvironmentAttributes.STAR_BRIGHTNESS, tickDelta),
-                probe.getValue(EnvironmentAttributes.MOON_PHASE, tickDelta).index(),
+                0.0f,
+                0.0f,
+                0,
                 weather.rain(),
                 weather.thunder(),
                 skyLightRenderer != null ? skyLightRenderer.state() : SkyLightState.empty());
@@ -1817,8 +1812,8 @@ public class RemixRenderer {
             FirstPersonHandsAndItemsRenderer handsRenderer,
             float tickDelta,
             PoseStack matrices,
-            PlayerRenderState playerState,
-            FirstPersonHandsAndItemsRenderState handsState) {
+            Object playerState,
+            Object handsState) {
         if (firstPersonPass != null && initialized && MinecraftRuntime.isRtxEnabled()) {
             firstPersonPass.capture(handsRenderer, tickDelta, matrices, playerState, Minecraft.getInstance().player);
         }

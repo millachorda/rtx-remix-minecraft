@@ -9,12 +9,10 @@ import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.gl.MinecraftOpenGlGraphicsIntegration;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.jarcontents.JarContents;
 import net.neoforged.fml.loading.FMLPaths;
 
 /** NeoForge's implementation of the shared loader metadata boundary. */
@@ -42,31 +40,31 @@ public final class NeoForgePlatformServices
         if (modRoot != null) {
             return modRoot;
         }
-        JarContents contents = ModList.get()
-                .getModContainerById(RtxRemixNeoForge.MOD_ID)
-                .orElseThrow()
-                .getModInfo()
-                .getOwningFile()
-                .getFile()
-                .getContents();
-        Path primary = contents.getPrimaryPath();
-        if (Files.isDirectory(primary)) {
-            Path root = primary;
-            for (Path candidate : contents.getContentRoots()) {
-                if (Files.isDirectory(candidate.resolve("native"))) {
-                    root = candidate;
-                    break;
-                }
-            }
-            modRoot = root;
-            return root;
-        }
         try {
-            FileSystem jar = FileSystems.newFileSystem(primary);
-            modRoot = jar.getPath("/");
-            return modRoot;
+            var container = ModList.get()
+                    .getModContainerById(RtxRemixNeoForge.MOD_ID)
+                    .orElseThrow()
+                    .getModInfo()
+                    .getOwningFile()
+                    .getFile();
+            Path primary = container.getFile().toPath();
+            if (Files.isDirectory(primary)) {
+                Path root = primary;
+                for (Path candidate : Files.list(primary).filter(Files::isDirectory).toList()) {
+                    if (Files.isDirectory(candidate.resolve("native"))) {
+                        root = candidate;
+                        break;
+                    }
+                }
+                modRoot = root;
+                return root;
+            }
+            try (var jar = FileSystems.newFileSystem(primary)) {
+                modRoot = jar.getPath("/");
+                return modRoot;
+            }
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to open the mod JAR " + primary, e);
+            throw new UncheckedIOException("Failed to open the mod JAR", e);
         }
     }
 

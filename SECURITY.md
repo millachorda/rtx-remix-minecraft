@@ -36,7 +36,7 @@ This repository is the Minecraft mod: the code that reads Minecraft state and
 hands it to the RTX Remix runtime, the settings screen, the gameplay-driven
 lighting profiles, and the Windows installer under `packaging/`. A crash, a
 driver fault, or a memory-safety problem inside the runtime itself belongs to
-[dxvk-remix](https://github.com/NVIDIAGameWorks/dxvk-remix); if the same
+[dxvk-remix](https://github.com/rtx-remix-minecraft/dxvk-remix); if the same
 problem reproduces in another Remix title, it is a runtime issue. Either way
 the reporting channels above are the same, and a report naming the wrong
 component is routed rather than dropped.

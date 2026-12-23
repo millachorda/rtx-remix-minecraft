@@ -4,7 +4,6 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
-import com.nvidia.rtxremix.core.LauncherAccountOptions;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixAssetStores;
 import com.nvidia.rtxremix.core.RendererFrameCoordinator;
@@ -362,7 +361,13 @@ public class RemixRenderer {
                     dllPath,
                     runtimeHome,
                     startupInfo,
-                    LauncherAccountOptions.ALL,
+                    List.of(
+                            "--username",
+                            "--accessToken",
+                            "--uuid",
+                            "--xuid",
+                            "--clientId"
+                    ),
                     configOverrides);
             rendererSession = opened.session();
             remixApi = rendererSession.api();

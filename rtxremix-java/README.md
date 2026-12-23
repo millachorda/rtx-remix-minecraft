@@ -3,7 +3,7 @@
 `rtxremix-java` is a Java facade and JNI shim over the NVIDIA RTX Remix C API.
 It exposes runtime operations, data structures, and handles to Java consumers,
 marshals calls through JNI, and loads the separately distributed native runtime
-built from [dxvk-remix](https://github.com/NVIDIAGameWorks/dxvk-remix).
+built from [dxvk-remix](https://github.com/rtx-remix-minecraft/dxvk-remix).
 It does not implement a renderer or interpret application state.
 
 The shim is Minecraft-agnostic. It must never import `net.minecraft` or

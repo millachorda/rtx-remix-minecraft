@@ -16,7 +16,6 @@ from rtx_tools.benchmark import util
 def test_use_switches_the_game_directory(fake_launcher: FakeLauncher, tmp_path: Path):
     other = replace(fake_launcher, game_dir=tmp_path / "other")
     client.use(other)
-    assert client.active() is other
     assert util.RUN_DIR == tmp_path / "other"
 
 

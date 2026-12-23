@@ -1,8 +1,8 @@
-# RTX Remix for Minecraft v1.0.0-release
+# RTX Remix for Minecraft v1.0.0-release (NeoForge 26.3)
 
 ## Features Overview
 
-**Full path-traced Minecraft 1.21.1** — Experience Minecraft Java Edition 1.21.1 with real-time path tracing on GeForce RTX GPUs. Every block, mob, and item is lit by a path tracer that computes light bounces, reflections, and color bleeding the way a film renderer does. Shadows, reflections, and indirect lighting are computed rather than painted in, creating film-quality lighting that follows the game's time of day, weather, and underwater conditions.
+**Full path-traced Minecraft 26.3** — Experience Minecraft with real-time path tracing on GeForce RTX GPUs. Every block, mob, and item is lit by a path tracer that computes light bounces, reflections, and color bleeding the way a film renderer does. Shadows, reflections, and indirect lighting are computed rather than painted in, creating film-quality lighting that follows the game's time of day, weather, and underwater conditions.
 
 **The Copper Beacon** — A new directional lamp block that you can place or carry. Its beam is a real path-traced light that picks out walls, rain, and anything standing in it.
 
@@ -12,19 +12,19 @@
 
 ## Multi-Loader Support
 
-The v1.0.0 release includes support for all three major Minecraft loaders:
+The v1.0.0 release includes support for all three major Minecraft loaders, with NeoForge as the primary loader:
 
-- **Fabric** — The default and primary loader. Uses Fabric API for companion dependencies.
+- **NeoForge** — The primary loader. Uses NeoForge module JAR approach.
+- **Fabric** — Full Fabric support with Fabric API for companion dependencies.
 - **Forge** — Full Forge support with JarJar remapping for mod compatibility.
-- **NeoForge** — NeoForge adapter using the standard module JAR approach.
 
-Each loader receives the same path-traced renderer, with loader-specific adapters handling event registration, Mixin signature translation, and resource-pack migration. The installer bundles one self-contained JAR per loader (Fabric, Forge, NeoForge).
+Each loader receives the same path-traced renderer, with loader-specific adapters handling event registration, Mixin signature translation, and resource-pack migration. The installer bundles one self-contained JAR per loader (NeoForge, Fabric, Forge).
 
 ## Installation Steps
 
 ### Using the Installer Bundle
 
-1. Download the installer bundle `rtx-remix-renderer-mc1.21.1-<mod-version>-installer.zip` from the [Releases page](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/latest).
+1. Download the installer bundle `rtx-remix-renderer-mc26.3-neoforge-<mod-version>-installer.zip` from the [Releases page](https://github.com/millachorda/rtx-remix-minecraft/releases/latest).
 2. Extract the archive to a folder.
 3. Double-click `install.bat` and follow the menu.
 4. Choose your loader: **Fabric**, **Forge**, or **NeoForge**.
@@ -46,7 +46,7 @@ Each loader receives the same path-traced renderer, with loader-specific adapter
 
 This initial 1.0.0-release marks the first stable release of RTX Remix for Minecraft, featuring:
 
-- **Path-traced rendering** — Full path tracing of all blocks, mobs, items, and environment effects in Minecraft 1.21.1
+- **Path-traced rendering** — Full path tracing of all blocks, mobs, items, and environment effects in Minecraft 26.3
 - **Multi-loader compatibility** — Fabric, Forge, and NeoForge builds with verified artifacts
 - **RTX Remix Materials** — The NVIDIA-created texture pack that the renderer was tuned against
 - **RTX Remix Showcase World** — The BlockWorks-built showcase world for testing and demonstration
@@ -58,7 +58,7 @@ This initial 1.0.0-release marks the first stable release of RTX Remix for Minec
 ## System Requirements
 
 - Windows 10 or 11, x64 or ARM64
-- Minecraft Java Edition 1.21.1, on a Microsoft account that owns the game
+- Minecraft Java Edition 26.3, on a Microsoft account that owns the game
 - GeForce RTX 30-series or newer GPU with NVIDIA driver 616.92 or newer
 - About 5 GB of free disk space during installation; about 3 GB stays in use
 - 16 GB of system memory recommended
@@ -66,7 +66,7 @@ This initial 1.0.0-release marks the first stable release of RTX Remix for Minec
 
 ## What's Included in the Release Archive
 
-- Self-contained JARs for each loader (Fabric, Forge, NeoForge)
+- Self-contained JARs for each loader (NeoForge, Fabric, Forge)
 - RTX Remix Materials texture pack ZIP
 - RTX Remix Showcase World ZIP (unpacked as **NVIDIA RTX Demo**)
 - Installer (`install.bat` and `installer.ps1`)

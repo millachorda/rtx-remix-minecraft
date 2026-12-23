@@ -1,0 +1,92 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+plugins {
+    id 'net.minecraftforge.gradle'
+    id 'java'
+}
+
+apply from: rootProject.file('gradle/loader-module.gradle')
+
+// --- Build target architectures ------------------------------------------
+// Gradle -Parch flag controls which platforms are included in the JAR and
+// which native bridges are compiled. Omit for the default dual-arch fat JAR;
+// pass -Parch=win64 or -Parch=arm64 for a single-arch dev JAR.
+def isSingleArchJar = archProperty != null
+logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
+        (isSingleArchJar ? " (single-arch JAR mode)" : " (fat JAR)"))
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Forge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+}
+
+forge {
+    // Keep in sync with RECOMMENDED_JVM_ARGS in packaging/installer.ps1.
+    // releaseUniversalSources
+    // releaseUniversalJars
+    // releaseArchives
+    version ${project.findProperty('mcVersion')}
+    mcVersion ${project.findProperty('mcVersion')}
+    mappings net.minecraftforge.coremod.toml
+
+    // Force use of Java 21 as target.
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+}
+
+// Dependencies
+dependencies {
+    // Minecraft and Forge
+    minecraft "com.mojang:minecraft:${project.findProperty('mcVersion')}"
+
+    // The mod's own dependencies
+    modImplementation "net.minecraftforge:forge:${loaderVersionRange}"
+
+    // Fabric API (note: Forge has its own equivalent)
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:${apiVersionRange}'
+}
+
+// Test setup
+def forgeTest = tasks.register('forgeTest', Test) {
+    group = 'verification'
+    description = 'Runs renderer integration tests under Forge Loader.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath - configurations.testRuntimeClasspath +
+            configurations.forgeTestRuntime
+    useJUnitPlatform {
+        includeTags 'forge'
+    }
+    systemProperty 'forge.side', 'client'
+}
+
+test {
+    dependsOn forgeTest
+    useJUnitPlatform {
+        excludeTags 'forge'
+    }
+}
+
+processResources {
+    inputs.property 'fabricApiVersion', loaderState.api.version
+    inputs.property 'fabricApiVersionRange', loaderState.api.versionRange
+}
+
+// A development launcher instance loads mods as a player's install does, so it
+// needs the published intermediary jar, not Loom's remapped copy. A detached,
+// non-transitive configuration resolves exactly the pinned coordinate and keeps
+// this task free of the native build and runtime staging.
+tasks.register('stageForgeApi', Copy) {
+    description = 'Copies the pinned Forge API jar to build/dev/ for development launcher instances'
+    group = 'build'
+    from configurations.detachedConfiguration(dependencies.create('net.minecraftforge:forge:${loaderVersionRange}')).tap { transitive = false }
+    into layout.buildDirectory.dir('dev')
+    rename { 'forge.jar' }
+}

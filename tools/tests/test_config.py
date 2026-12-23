@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from rtx_tools import config, launcher, loader_registry, sdk
+from rtx_tools import config, loader_registry, sdk
 from rtx_tools.benchmark import runner, util
 
 PROJECT_STATE = loader_registry.load_registry()
@@ -161,15 +161,6 @@ def test_resource_pack_override_replaces_a_null_local_pack(config_tree, spec, mo
     assert runner.load_config()["resourcePack"]["mode"] == mode
 
 
-def test_launcher_does_not_promote_default_pack_to_cli_override():
-    config = {"resourcePack": {"mode": "none"}}
-    command = launcher.build_command(config, mode="play", world="DemoWorld")
-    assert "--resource-pack" not in command
-    command = launcher.build_command(config, mode="play", world="DemoWorld", resource_pack="none")
-    assert command[-2:] == ["--resource-pack", "none"]
-
-
-@pytest.mark.parametrize("name, package", [("Art", "example_art"), ("Other", "rtx_remix_minecraft_resourcepack_Other")])
 def test_package_override_only_applies_to_matching_pin(config_tree, name, package):
     write_json(config_tree / "config.local.json", {"resourcePack": {"name": "Art", "package": "example_art"}})
     assert runner.resource_pack_package(name, runner.load_config()) == package

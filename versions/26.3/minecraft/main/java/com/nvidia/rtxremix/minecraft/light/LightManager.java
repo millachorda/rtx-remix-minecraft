@@ -37,9 +37,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -856,11 +855,11 @@ public class LightManager {
                 : entry.lightLevel() * LightPowerPolicy.RADIANCE_PER_LIGHT_LEVEL;
         baseIntensity *= entry.authoredIntensityMultiplier();
         return BlockLightIntensityControls.apply(
-                Identifier.parse(entry.key().ruleId()), baseIntensity);
+                ResourceLocation.parse(entry.key().ruleId()), baseIntensity);
     }
 
     private float[] itemLightColor(Block block) {
-        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
         return textures.getLightColorForBlock(id.getNamespace(), id.getPath());
     }
 
@@ -948,16 +947,9 @@ public class LightManager {
     // ================================================================
 
     private void updateSkyLight(ClientLevel world) {
-        // Only an overworld skybox has a sun and a moon. The End and the Nether pin their
-        // time, so evaluating them would light a permanent noon or midnight that vanilla
-        // never draws. The sun angle is the dimension's timeline value in degrees, 0 at
-        // noon, which is the celestial angle times 360. It is a positional attribute,
-        // read at the camera as vanilla's sky does.
         skyLights.update(
                 world.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD,
-                world.environmentAttributes().getValue(
-                        EnvironmentAttributes.SUN_ANGLE,
-                        Minecraft.getInstance().gameRenderer.mainCamera().position()) / 360.0f,
+                world.getTimeOfDay(0.0f) / 360.0f,
                 world.getRainLevel(0.0f),
                 world.getThunderLevel(0.0f));
     }

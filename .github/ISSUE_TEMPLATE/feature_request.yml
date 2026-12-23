@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Changes to path tracing, denoising, or upscaling themselves belong in
-        the [RTX Remix runtime tracker](https://github.com/NVIDIAGameWorks/rtx-remix/issues/new?template=runtime_feature_report.yml).
+        the [RTX Remix runtime tracker](https://github.com/rtx-remix-minecraft/rtx-remix/issues/new?template=runtime_feature_report.yml).
         This form is for what the mod captures from Minecraft and hands to
         the runtime, its settings screen, its commands, and the lighting
         profiles a map author writes.

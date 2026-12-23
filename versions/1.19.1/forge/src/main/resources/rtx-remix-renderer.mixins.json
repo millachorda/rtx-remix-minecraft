@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.nvidia.rtxremix.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "rtx-remix-renderer-refmap.json",
+  "mixins": [
+    "MinecraftServerForgeMixin",
+    "MultipartBakedModelForgeMixin",
+    "WeightedBakedModelForgeMixin",
+    "WorldRendererForgeMixin"
+  ],
+  "client": [
+    "MinecraftServerForgeMixin",
+    "MultipartBakedModelForgeMixin",
+    "WeightedBakedModelForgeMixin",
+    "WorldRendererForgeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

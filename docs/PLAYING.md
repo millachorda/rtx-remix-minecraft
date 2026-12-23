@@ -23,7 +23,7 @@ This is a beta. The mod began as a technology showcase and was tuned against
 one showcase world, built for this project by
 [BlockWorks](https://www.blockworks.uk/), so the places that world visits are
 where it looks and runs best. It ships with
-[known issues](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues),
+[known issues](https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/issues),
 and there are bugs yet to be found. Two things to know before a long session:
 
 - **Other mods.** It has had limited testing alongside other mods, and mods
@@ -40,7 +40,7 @@ fixed.
 Download the installer bundle,
 `rtx-remix-renderer-mc<minecraft-version>-<mod-version>-installer.zip`,
 from the
-[Releases page](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/latest)
+[Releases page](https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/releases/latest)
 and extract it. It holds the mod, the RTX Remix Materials texture pack, the
 RTX Remix Showcase World, and the installer that sets them up. The release
 also lists the mod, the pack, and the world as separate files, for
@@ -108,7 +108,7 @@ Microsoft account.
 If you already run a Fabric, Forge, or NeoForge instance for Minecraft 1.21.1 in a
 launcher of your choice, you can install by hand from the release's standalone
 files on the
-[Releases page](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/latest)
+[Releases page](https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/releases/latest)
 or from the corresponding JAR, Materials zip, and Showcase World zip inside
 the installer bundle. The instance needs Java 21 and the loader matching the
 JAR. Fabric needs Fabric Loader 0.16.5 or newer and Fabric API
@@ -221,7 +221,7 @@ NVIDIA uses the data
 to find and fix problems and to decide what to work on, under the
 [NVIDIA Privacy Policy](https://www.nvidia.com/en-us/about-nvidia/privacy-policy/).
 The runtime's
-[crash reporting documentation](https://github.com/NVIDIAGameWorks/dxvk-remix/blob/main/documentation/SentryCrashReporting.md)
+[crash reporting documentation](https://github.com/rtx-remix-minecraft/dxvk-remix/blob/main/documentation/SentryCrashReporting.md)
 has the details.
 
 ## Troubleshooting
@@ -255,14 +255,14 @@ Paste either path into the File Explorer address bar to open the folder.
 ## Reporting a Bug
 
 Open an issue on the project's
-[issue tracker](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues)
+[issue tracker](https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/issues)
 for anything about the mod: what
 is in the world and how it looks, the settings screen, `/rtx` commands and
 keys, lighting profiles, the installer, and crashes. Denoiser, DLSS, or
 frame-generation artifacts, Remix's own menus (Alt+X and RTX Remix Graphics
 Settings), and anything that also happens in another RTX Remix game belong to
 the runtime. Report those on the
-[RTX Remix tracker](https://github.com/NVIDIAGameWorks/rtx-remix/issues/new?template=runtime_bug_report.yml),
+[RTX Remix tracker](https://github.com/rtx-remix-minecraft/rtx-remix/issues/new?template=runtime_bug_report.yml),
 say you are playing RTX Remix for Minecraft, and give the `DXVK_Remix:` line
 from the top of `rtx-remix\logs\remix-dxvk.log` as the version. If you are not
 sure which it is, report it here and it will be moved.

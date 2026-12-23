@@ -169,7 +169,7 @@ this mod. Four places to find one:
 - The Alt+X menu. Find the control you want and its tooltip names the `rtx.*`
   option behind it. Copy that name into your file.
 - The runtime itself, developed in the open at
-  <https://github.com/NVIDIAGameWorks/dxvk-remix>, which is the last word on
+  <https://github.com/rtx-remix-minecraft/dxvk-remix>, which is the last word on
   what an option means.
 
 **Naming rules.** A zone file name is one word with no spaces and no leading

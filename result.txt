@@ -1,0 +1,16 @@
+result: Created 9 complete Fabric/Forge/NeoForge loader modules for Minecraft 1.18/1.18.1/1.18.2
+
+Each module contains Java source files and resources ready to compile against that version's Minecraft API, matching the reference patterns from versions/1.21.1/ and adapting for 1.18-era APIs.
+
+Fabric (21 files/version): RtxRemixCommonMod, RtxRemixMod, FabricContent, FabricParticles, FabricTerrainHooks, FabricPlatformServices + 5 mixins (CopperBeaconBlockEntity, IndigoMesh, MultipartBakedModel, WeightedBakedModel, Window)
+
+Forge (26 files/version): RtxRemixForge, ForgeClientBootstrap, ForgeContent, ForgeModelComposition, ForgeNetworking, ForgeQuickPlayCompatibility, ForgeTerrainHooks, ForgePlatformServices + 5 mixins (MinecraftServer, MultipartBakedModel, WeightedBakedModel, WorldRenderer + base)
+
+NeoForge (34 files/version): RtxRemixNeoForge, NeoForgeClientBootstrap, NeoForgeContent, NeoForgeNetworking, NeoForgePlatformServices, NeoForgeRemixTexturePack, NeoForgeTerrainHooks + 3 mixins (ChunkRendererRegion, LevelRenderer, SectionBuilder)
+
+Version adaptations applied:
+- Java 17 compatible (no Java 21 features)
+- 1.18-era class/constructor names (CreativeModeTabs.FUNCTIONAL_BLOCKS, FMLClientSetupEvent, ResourceLocation constructors)
+- Dependency pins: fabric-loader=0.14.21, fabric-api=0.83.4+1.18*, forge=39.0.44, neoforge=5.0.0.0
+
+Build.gradle files already exist per module - not modified.

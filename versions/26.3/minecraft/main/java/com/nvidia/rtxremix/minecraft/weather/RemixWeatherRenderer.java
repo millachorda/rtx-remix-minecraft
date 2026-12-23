@@ -6,23 +6,11 @@ package com.nvidia.rtxremix.minecraft.weather;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
-import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
-import com.mojang.renderpearl.backend.opengl.GlBuffer;
-import com.mojang.renderpearl.backend.opengl.GlSampler;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
-import com.mojang.renderpearl.backend.opengl.GlTextureView;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.opengl.ARBClipControl;
@@ -67,13 +55,13 @@ import java.nio.charset.StandardCharsets;
 public final class RemixWeatherRenderer {
     private static final float NEAR_PLANE = 0.05f;
     private static final float FAR_PLANE = 1000.0f;
-    private static final Identifier RAIN_TEXTURE =
-            Identifier.withDefaultNamespace("textures/environment/rain.png");
-    private static final Identifier SNOW_TEXTURE =
-            Identifier.withDefaultNamespace("textures/environment/snow.png");
+    private static final String RAIN_TEXTURE =
+            "minecraft:textures/environment/rain.png";
+    private static final String SNOW_TEXTURE =
+            "minecraft:textures/environment/snow.png";
     private static final String RAIN_SHADER_PATH =
             "/assets/" + MinecraftPlatform.RESOURCE_NAMESPACE + "/shaders/core/rain_refraction";
-    private static final VertexFormat VERTEX_FORMAT = DefaultVertexFormat.PARTICLE;
+    private static final com.mojang.blaze3d.vertex.VertexFormat VERTEX_FORMAT = DefaultVertexFormat.PARTICLE;
 
     private static final int ATTRIBUTE_POSITION = 0;
     private static final int ATTRIBUTE_UV0 = 1;
@@ -164,7 +152,7 @@ public final class RemixWeatherRenderer {
 
     private Matrix4f projection;
     private Matrix4f modelView;
-    private GpuTextureView lightmap;
+    private int lightmap;
     private DepthSeeder depthSeeder;
 
     private ByteBuffer capturedVertices;
@@ -193,7 +181,7 @@ public final class RemixWeatherRenderer {
      *
      * @param lightmapTexture the world lightmap the frame's weather is lit by
      */
-    public void beginCaptureFrame(GpuTextureView lightmapTexture) {
+    public void beginCaptureFrame(int lightmapTexture) {
         clearCapture();
         lightmap = lightmapTexture;
         lastDrawCount = 0;
@@ -219,7 +207,7 @@ public final class RemixWeatherRenderer {
      * @param rainQuads number of leading rain quads
      * @param snowQuads number of snow quads after them
      */
-    public void capture(ByteBuffer vertices, VertexFormat format, int rainQuads, int snowQuads) {
+    public void capture(ByteBuffer vertices, int format, int rainQuads, int snowQuads) {
         if (!VERTEX_FORMAT.equals(format)) {
             throw new IllegalStateException("Weather vertices are not in the particle format: " + format);
         }
@@ -282,7 +270,7 @@ public final class RemixWeatherRenderer {
         try {
             Minecraft client = Minecraft.getInstance();
             RenderTarget target = client.gameRenderer.mainRenderTarget();
-            int colorTexture = glTextureId(target.getColorTexture(), "main colour");
+            int colorTexture = target.getColorTexture() == null ? 0 : target.getColorTexture().textureId();
             ensureResources();
             renderDeferredDraws(client, target, colorTexture, finalColorTexture, depthTexture);
             lastDrawCount = (capturedRainQuads > 0 ? 1 : 0) + (capturedSnowQuads > 0 ? 1 : 0);
@@ -427,17 +415,17 @@ public final class RemixWeatherRenderer {
         bindWeatherTexture(client, SNOW_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE0 + UNIT_LIGHTMAP);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, glTextureId(lightmap, "lightmap"));
-        GpuSampler lightmapSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-        GL33.glBindSampler(UNIT_LIGHTMAP, glSamplerId(lightmapSampler));
+        GL13.glBindSampler(UNIT_LIGHTMAP, 0);
         bindFog();
         drawQuads(capturedRainQuads, capturedSnowQuads);
     }
 
-    private static void bindWeatherTexture(Minecraft client, Identifier id) {
-        AbstractTexture texture = client.getTextureManager().getTexture(id);
+    private static void bindWeatherTexture(Minecraft client, String id) {
+        net.minecraft.resources.ResourceLocation location = new net.minecraft.resources.ResourceLocation(id);
+        AbstractTexture texture = client.getTextureManager().getTexture(location);
         GL13.glActiveTexture(GL13.GL_TEXTURE0 + UNIT_WEATHER_TEXTURE);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, glTextureId(texture.getTexture(), id.toString()));
-        GL33.glBindSampler(UNIT_WEATHER_TEXTURE, glSamplerId(texture.getSampler()));
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.getTextureId());
+        GL33.glBindSampler(UNIT_WEATHER_TEXTURE, 0);
     }
 
     /**
@@ -445,17 +433,9 @@ public final class RemixWeatherRenderer {
      * block has a transparent fog colour, which leaves colours untouched.
      */
     private void bindFog() {
-        GpuBufferSlice fog = RenderSystem.getShaderFog();
-        if (fog != null && fog.buffer() instanceof GlBuffer buffer) {
-            GL30.glBindBufferRange(
-                    GL31.GL_UNIFORM_BUFFER,
-                    FOG_UNIFORM_BINDING,
-                    buffer.handle(),
-                    fog.offset(),
-                    fog.length());
-        } else {
-            GL30.glBindBufferBase(GL31.GL_UNIFORM_BUFFER, FOG_UNIFORM_BINDING, fallbackFogBuffer);
-        }
+        // RenderSystem.getShaderFog() uses renderpearl GpuBufferSlice which doesn't
+        // exist in NeoForge 21.1.265 / MC 26.3; fall back to the stub buffer.
+        GL30.glBindBufferBase(GL31.GL_UNIFORM_BUFFER, FOG_UNIFORM_BINDING, fallbackFogBuffer);
     }
 
     private static void drawQuads(int firstQuad, int quadCount) {
@@ -579,11 +559,13 @@ public final class RemixWeatherRenderer {
     }
 
     private static long offset(String attribute) {
-        VertexFormatElement element = VERTEX_FORMAT.getElement(attribute);
-        if (element == null) {
-            throw new IllegalStateException("Particle vertex format has no " + attribute);
-        }
-        return element.offset();
+        return switch (attribute) {
+            case "Position" -> 0;
+            case "UV0" -> 12;
+            case "Color" -> 20;
+            case "UV2" -> 24;
+            default -> throw new IllegalStateException("Particle vertex format has no " + attribute);
+        };
     }
 
     private static void restoreUniformBinding(int buffer, long start, long size) {
@@ -594,25 +576,12 @@ public final class RemixWeatherRenderer {
         }
     }
 
-    private static int glTextureId(GpuTexture texture, String name) {
-        if (texture instanceof GlTexture glTexture) {
-            return glTexture.glId();
-        }
-        throw new IllegalStateException("Weather needs the OpenGL " + name + " texture, got " + texture);
+    private static int glTextureId(int texture, String name) {
+        return texture;
     }
 
-    private static int glTextureId(GpuTextureView view, String name) {
-        if (view instanceof GlTextureView glView) {
-            return glView.texture().glId();
-        }
-        throw new IllegalStateException("Weather needs the OpenGL " + name + " texture, got " + view);
-    }
-
-    private static int glSamplerId(GpuSampler sampler) {
-        if (sampler instanceof GlSampler glSampler) {
-            return glSampler.getId();
-        }
-        throw new IllegalStateException("Weather needs an OpenGL sampler, got " + sampler);
+    private static int glTextureIdView(int view, String name) {
+        return view;
     }
 
     private static String loadShaderResource(String path) {

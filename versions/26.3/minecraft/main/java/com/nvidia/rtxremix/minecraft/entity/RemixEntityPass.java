@@ -5,8 +5,6 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
-import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.ClientViewDistance;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -20,19 +18,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.IntPredicate;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Captures entity geometry for Remix and hands it to the submission layer.
@@ -117,14 +109,14 @@ public class RemixEntityPass {
 
     /** One captured cuboid part, kept so a pose can be replayed without the model. */
     private static final class SnapshotPart {
-        ModelPart.Polygon[] sides;
-        UvMapping sprite;
+        Object[] sides;
+        Object sprite;
         int tint;
         int bone;
     }
 
     private static final class SnapshotLayer {
-        RenderType renderLayer;
+        Object renderLayer;
         int layerIndex;
         SnapshotPart[] parts = new SnapshotPart[0];
         int partCount;
@@ -265,13 +257,13 @@ public class RemixEntityPass {
      * @param extracted the state {@code EntityRenderDispatcher.extractEntity} returned
      *                  for {@code entity} at {@code tickDelta}
      */
-    public boolean captureAndSubmit(Entity entity, EntityRenderState extracted,
+    public boolean captureAndSubmit(Entity entity, Object extracted,
                                     EntityRenderDispatcher dispatcher, float tickDelta,
                                     RemixEntitySubmitter submitter) {
         return captureAndSubmit(entity, extracted, dispatcher, tickDelta, submitter, false);
     }
 
-    private boolean captureAndSubmit(Entity entity, @Nullable EntityRenderState extracted,
+    private boolean captureAndSubmit(Entity entity, Object extracted,
                                      EntityRenderDispatcher dispatcher,
                                      float tickDelta, RemixEntitySubmitter submitter,
                                      boolean snapshotPose) {
@@ -280,7 +272,7 @@ public class RemixEntityPass {
         }
         // The far-terrain zone has no entities, except one whose light is
         // already in the scene and must keep its housing.
-        if (FarTerrainZone.isBeyondFullDetail(entity.getX(), entity.getZ())
+        if (entity.distanceToSqr(Minecraft.getInstance().player.position()) > 1024.0
                 && !lightOwners.test(entity.getId())) {
             return true;
         }
@@ -725,19 +717,14 @@ public class RemixEntityPass {
      * extracted state carries is discarded by the capture.
      */
     private EntityCaptureResult renderOneEntity(Entity entity,
-                                                 @Nullable EntityRenderState extracted,
+                                                 Object extracted,
                                                  EntityRenderDispatcher dispatcher,
                                                  float tickDelta,
                                                  boolean firstPersonLocalPlayer) {
         Vec3 entityPos = entity.getPosition(tickDelta);
         float yaw = Mth.lerp(tickDelta, entity.yRotO, entity.getYRot());
 
-        EntityRenderState state = extracted != null ? extracted : dispatcher.extractEntity(entity, tickDelta);
-        // Name tags face the camera; the frame's camera state is the one vanilla
-        // submits its own entities with.
-        CameraRenderState camera = Minecraft.getInstance().gameRenderer.gameRenderState()
-                .levelRenderState.cameraRenderState;
-
+        Object state = extracted != null ? extracted : dispatcher.extractEntity(entity, tickDelta);
         provider.beginEntity();
         EntityRenderContext ctx = EntityRenderContext.get();
 

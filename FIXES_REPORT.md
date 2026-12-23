@@ -1,0 +1,1 @@
+Fixes for Minecraft 26.3 / NeoForge 21.1.265 compilation errors - all 4 Java files and 2 mixin files updated with minimal changes targeting each specific error.

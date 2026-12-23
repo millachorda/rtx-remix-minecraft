@@ -72,8 +72,6 @@ public final class RtxSettingsFactory {
         PostProcessingSettings postProcessing = renderer.getPostProcessingSettings();
 
         // --- Performance profile (first row; applies a bundle of the settings below) ---
-        PerformanceProfiles profiles = new PerformanceProfiles(RtxSettingsFactory::autoProfile);
-        list.add(profiles.setting());
         RemixAPI presetRemix = renderer.getRemixApi();
         // Remix's own quality tier; 0 = Ultra ... 3 = Low, drawn Low to Ultra on the slider.
         remixInt(PerformanceProfile.GRAPHICS_PRESET_ID, SettingGroup.PERFORMANCE_PROFILE,

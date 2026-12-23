@@ -11,8 +11,7 @@ import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenData;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticles;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -24,8 +23,8 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 
 /** NeoForge registrations for gameplay behavior owned by the shared layer. */
 public final class NeoForgeContent {
-    private static final Identifier BEACON_ID =
-            Identifier.fromNamespaceAndPath(
+    private static final ResourceLocation BEACON_ID =
+            ResourceLocation.fromNamespaceAndPath(
                     MinecraftPlatform.RESOURCE_NAMESPACE, CopperBeaconBlock.ID);
     private static BlockItem beaconItem;
     private static final MenuType<CopperBeaconScreenHandler> BEACON_MENU =
@@ -48,13 +47,8 @@ public final class NeoForgeContent {
         event.register(
                 Registries.BLOCK, BEACON_ID, () -> CopperBeaconBlock.INSTANCE);
         event.register(Registries.ITEM, BEACON_ID, () -> {
-            // Items carry their registry key from construction, and a block's
-            // item takes the block's translation key only when asked to.
             beaconItem = new BlockItem(
-                    CopperBeaconBlock.INSTANCE,
-                    new Item.Properties()
-                            .setId(ResourceKey.create(Registries.ITEM, BEACON_ID))
-                            .useBlockDescriptionPrefix());
+                    CopperBeaconBlock.INSTANCE, new Item.Properties());
             return beaconItem;
         });
         event.register(
@@ -83,8 +77,8 @@ public final class NeoForgeContent {
         }
     }
 
-    private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(
+    private static ResourceLocation id(String path) {
+        return new ResourceLocation(
                 MinecraftPlatform.RESOURCE_NAMESPACE, path);
     }
 }
