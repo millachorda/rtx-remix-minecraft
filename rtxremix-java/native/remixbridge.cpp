@@ -339,6 +339,9 @@ static volatile LONG g_forwardRemixFaults = 1;
 static uintptr_t g_jvmImageBegin = 0;
 static uintptr_t g_jvmImageEnd   = 0;
 
+// GPU vendor detection: set from initializeRuntime, read by extension allocators
+static const char* g_gpuVendor = nullptr;  // "nvidia" | "amd" | "intel" | nullptr
+
 // Records where jvm.dll is mapped, so the filter can tell a HotSpot fault
 // without asking the loader, whose lock the faulting thread may hold.
 static void recordJvmImage() {
@@ -716,6 +719,16 @@ static jint initializeRuntime(const wchar_t* dllPath)
             resetTracyFunctionsLocked();
         }
         installCrashHandler();
+
+        // Detect GPU vendor from environment variable; fall back to empty (default
+        // to FSR/DXR generic path). Caller can override with GPU_VENDOR=nvidia|amd|intel.
+        const char* envVendor = getenv("GPU_VENDOR");
+        if (envVendor && (strstr(envVendor, "nvidia") || strstr(envVendor, "amd") || strstr(envVendor, "intel"))) {
+            g_gpuVendor = envVendor;
+            fprintf(stderr, "[remixbridge] GPU vendor detected: %s\n", g_gpuVendor);
+        } else {
+            g_gpuVendor = nullptr;
+        }
     }
     return (jint)rc;
 }
@@ -1825,11 +1838,23 @@ Java_com_nvidia_rtxremix_RemixBridge_allocOpaqueExt(JNIEnv*, jclass,
     ext->alphaTestType              = alphaTestType;
     ext->alphaReferenceValue        = (uint8_t)alphaRefValue;
     ext->displaceOut                = displaceOut;
-    // DLSS NR enabled for all materials
-    ext->enableDlssControlMask             = 1u;
-    ext->dlssControlMaskIntensity          = 1.0f;
-    ext->dlssControlMaskToneStrength       = 0.3f;
-    ext->dlssControlMaskStructuralStrength = 0.7f;
+    // Conditional DLSS/FSR based on GPU vendor (set in initializeRuntime)
+    if (g_gpuVendor && strstr(g_gpuVendor, "nvidia")) {
+        // NVIDIA: enable DLSS
+        ext->enableDlssControlMask             = 1u;
+        ext->dlssControlMaskIntensity          = 1.0f;
+        ext->dlssControlMaskToneStrength       = 0.3f;
+        ext->dlssControlMaskStructuralStrength = 0.7f;
+        fprintf(stderr, "[remixbridge] DLSS enabled for NVIDIA GPU\n");
+    } else {
+        // AMD/Intel: disable DLSS, use FSR upres (or leave default)
+        ext->enableDlssControlMask             = 0u;
+        ext->dlssControlMaskIntensity          = 0.0f;
+        ext->dlssControlMaskToneStrength       = 0.0f;
+        ext->dlssControlMaskStructuralStrength = 0.0f;
+        fprintf(stderr, "[remixbridge] DLSS disabled — using FSR/alternative for %s GPU\n",
+                g_gpuVendor ? g_gpuVendor : "unknown");
+    }
     return (jlong)(uintptr_t)ext;
 }
 

@@ -1,84 +1,113 @@
-/*
- * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
- * SPDX-License-Identifier: Apache-2.0
- */
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
 
 plugins {
-    id 'net.neoforged.moddev'
     id 'java'
+    id 'net.neoforged.moddev'
 }
-
 apply from: rootProject.file('gradle/loader-module.gradle')
 
-// --- Build target architectures ------------------------------------------
-// Gradle -Parch flag controls which platforms are included in the JAR and
-// which native bridges are compiled. Omit for the default dual-arch fat JAR;
-// pass -Parch=win64 or -Parch=arm64 for a single-arch dev JAR.
+def neoForgeVersion = loaderState.loader.version
 def isSingleArchJar = archProperty != null
 logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
-        (isSingleArchJar ? " (single-arch JAR mode)" : " (fat JAR)"))
-
-def benchmarkJfrPath = providers.gradleProperty("benchmarkJfrPath")
-def benchmarkQuickPlayWorld = providers.gradleProperty("benchmarkQuickPlayWorld")
-def benchmarkTracyJavaMaxDepth = providers.gradleProperty("benchmarkTracyJavaMaxDepth").orElse("6")
-def benchmarkJfrThrowables = providers.gradleProperty("benchmarkJfrThrowables")
-        .orElse(providers.environmentVariable("RTX_BENCHMARK_JFR_THROWABLES"))
-        .orElse("false")
-
-repositories {
-    mavenCentral()
-    maven {
-        name = 'NeoForge'
-        url = 'https://plugins.gradle.org/m2/'
-    }
-}
+        (isSingleArchJar ? ' (single-arch JAR mode)' : ' (fat JAR)'))
 
 neoForge {
-    // NeoForge configuration
-    version = '21.1.265'
+    version = neoForgeVersion
+    accessTransformers.from(
+            file('src/main/resources/META-INF/accesstransformer.cfg'))
+    runs {
+        client {
+            client()
+            gameDirectory = rootProject.file('run')
+        }
+    }
+    mods {
+        rtx_remix_renderer {
+            sourceSet(sourceSets.main)
+        }
+    }
 }
 
 dependencies {
-    // Minecraft and NeoForge
-    minecraft 'net.neoforged:neoforge:21.1.265'
-
-    // Testing
-    testImplementation 'net.neoforged:neoforge:21.1.265'
-
-    // Fabric API equivalent for NeoForge - loader
-    modImplementation 'net.fabricmc:fabric-loader:0.16.5'
-}
-
-// Testing
-task neoForgeTest(type: Test) {
-    group = 'verification'
-    description = 'Runs renderer integration tests under NeoForge Loader.'
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-    useJUnitPlatform {
-        includeTags 'neoforge'
-    }
-    systemProperty 'neoForge.side', 'client'
-    workingDir = repoRoot
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
+    testImplementation files(sourceSets.main.compileClasspath)
+    testRuntimeOnly files(sourceSets.main.runtimeClasspath)
+    testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
 }
 
 test {
-    dependsOn neoForgeTest
-    useJUnitPlatform {
-        excludeTags 'neoforge'
+    // These tests instantiate NeoForge-patched Minecraft classes without a
+    // game bootstrap. Canonical behavior is covered by the root suite.
+    exclude '**/RemixBlockDamagePassTest.class'
+    exclude '**/BlockLightRuleManagerTest.class'
+}
+
+jar {
+    manifest {
+        attributes(
+            'Implementation-Title': 'RTX Remix for Minecraft (NeoForge)',
+            'Implementation-Version': resolvedBuildVersion,
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.neoforge.mixins.json'
+        )
     }
 }
 
 processResources {
-    inputs.property 'neoforgeVersion', project.hasProperty('mcVersion') ? project.property('mcVersion') : 'unknown'
+    // NeoForge's production classes use Mojmap names. A refmap produced from
+    // development mappings would rewrite selectors that are already correct.
+    filesMatching('rtx-remix-renderer*.mixins.json') {
+        filter { line ->
+            line.contains('"refmap"') ? null : line
+        }
+    }
 }
 
-// A development launcher instance loads mods as a player's install does, so it
-// needs the published intermediary jar.
-tasks.register('stageNeoForgeApi', Copy) {
-    description = 'Copies the pinned NeoForge API jar to build/dev/ for development launcher instances'
-    group = 'build'
-    from configurations.detachedConfiguration(dependencies.create('net.neoforged:neoforge:21.1.265')).tap { transitive = false }
-    into layout.buildDirectory.dir('dev')
-    rename { 'neoforge.jar' }
+verifyPackageJarTask.configure {
+    doLast {
+        File archive = packageJarArchive.get().asFile
+        def zip = new java.util.zip.ZipFile(archive)
+        try {
+            [
+                'rtx-remix-renderer.mixins.json',
+                'rtx-remix-renderer.neoforge.mixins.json'
+            ].each { name ->
+                def entry = zip.getEntry(name)
+                if (entry == null) {
+                    throw new GradleException("NeoForge package is missing ${name}")
+                }
+                String config = zip.getInputStream(entry).getText('UTF-8')
+                if (config.contains('"refmap"')) {
+                    throw new GradleException(
+                            "${name} must not select a development refmap")
+                }
+                if (config.contains('"WindowMixin"')) {
+                    throw new GradleException(
+                            "${name} must not apply WindowMixin under NeoForge")
+                }
+            }
+
+            [
+                'com/nvidia/rtxremix/minecraft/mixin/MinecraftClientMixin.class': 'runTick',
+                'com/nvidia/rtxremix/minecraft/mixin/BiomeMixin.class': 'specialEffects',
+                'com/nvidia/rtxremix/minecraft/mixin/TorchBlockAccessor.class': 'flameParticle'
+            ].each { className, mojmapSelector ->
+                def entry = zip.getEntry(className)
+                if (entry == null) {
+                    throw new GradleException(
+                            "NeoForge package is missing ${className}")
+                }
+                String constantPool = new String(
+                        zip.getInputStream(entry).bytes,
+                        java.nio.charset.StandardCharsets.ISO_8859_1)
+                if (!constantPool.contains(mojmapSelector)) {
+                    throw new GradleException(
+                            "${className} lost Mojmap selector '${mojmapSelector}'")
+                }
+            }
+        } finally {
+            zip.close()
+        }
+    }
 }
