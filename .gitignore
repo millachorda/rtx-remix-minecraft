@@ -1,0 +1,29 @@
+# Generated artifacts - do not version
+run/
+genworld/
+logs/
+*.log
+build/
+dist/
+downloads/
+*.jar
+*.txt
+*.zip
+*.gz
+uv/
+# Gradle
+.gradle/
+*.gradle
+# IDE
+.idea/
+*.iws
+*.iml
+# Packaging
+packaging/*.ps1.cold
+# Crash reports
+crash-reports/
+# User configs (runtime generates these at launch)
+user.conf
+rtx.conf
+# Temp
+*.tmp

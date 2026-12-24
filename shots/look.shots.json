@@ -1,0 +1,89 @@
+{
+ "version": 1,
+ "shots": [
+  {
+   "name": "n",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 180,
+   "pitch": 5,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": true
+  },
+  {
+   "name": "e",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": -90,
+   "pitch": 5,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": true
+  },
+  {
+   "name": "high",
+   "x": 759.5,
+   "y": 140,
+   "z": 75.5,
+   "yaw": 45,
+   "pitch": 25,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": true
+  },
+  {
+   "name": "night",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 180,
+   "pitch": 5,
+   "timeOfDay": 18000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": true
+  },
+  {
+   "name": "nighte",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": -90,
+   "pitch": 5,
+   "timeOfDay": 18000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": true
+  },
+  {
+   "name": "rain",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 0,
+   "pitch": 5,
+   "timeOfDay": 6000,
+   "weather": "rain",
+   "rtx": true,
+   "proceduralClouds": true
+  },
+  {
+   "name": "high2",
+   "x": 759.5,
+   "y": 140,
+   "z": 75.5,
+   "yaw": -135.0,
+   "pitch": 20.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": true
+  }
+ ]
+}

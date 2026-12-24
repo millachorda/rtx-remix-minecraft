@@ -1,0 +1,120 @@
+
+> Configure project :versions:26.3:neoforge
+Build target arches: win64, arm64 (fat JAR)
+
+> Task :copyRuntimeConfig UP-TO-DATE
+> Task :syncRuntimeRemixMods UP-TO-DATE
+> Task :compileNativeWin64 UP-TO-DATE
+> Task :fetchRuntimeSdkWin64 SKIPPED
+> Task :syncRuntimeSdk UP-TO-DATE
+> Task :versions:26.3:neoforge:createMinecraftArtifacts UP-TO-DATE
+> Task :versions:26.3:neoforge:compileJava UP-TO-DATE
+> Task :versions:26.3:neoforge:processResources
+> Task :versions:26.3:neoforge:migrateDevelopmentResourcePacks
+> Task :versions:26.3:neoforge:downloadAssets UP-TO-DATE
+> Task :versions:26.3:neoforge:prepareClientRun UP-TO-DATE
+> Task :fetchRuntimeTextures
+> Task :syncRuntimeTextures UP-TO-DATE
+> Task :setupRuntime UP-TO-DATE
+> Task :versions:26.3:neoforge:classes
+
+> Task :versions:26.3:neoforge:runClient
+2026-11-21T13:04:34.616336Z main WARN Advanced terminal features are not available in this environment
+[14:04:34] [main/INFO] [ne.ne.fm.st.Entrypoint/]: JVM Uptime at startup: 101ms
+[14:04:34] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Starting FancyModLoader version 12.0.12 (CLIENT in DEV)
+[14:04:34] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Game directory: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run
+[14:04:34] [main/INFO] [ne.ne.fm.lo.EarlyServiceDiscovery/]: Found 2 early service jars (out of 106) in 15ms
+[14:04:34] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Loading FML Early Services:
+[14:04:34] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/earlydisplay/12.0.12/8437387fd35033b1ea0d3fac7cc28ced4efdc6b/earlydisplay-12.0.12.jar
+[14:04:34] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/12.0.12/f097a25d6289aa0b289e7cdb6de83a5c8c72f77e/loader-12.0.12.jar
+[14:04:34] [main/INFO] [ne.ne.fm.lo.ImmediateWindowHandler/]: Loading ImmediateWindowProvider fmlearlywindow
+[14:04:35] [main/INFO] [ne.ne.fm.ea.re.ba.op.GlRenderer/]: GL info: NVIDIA GeForce RTX 5070/PCIe/SSE2 GL version 3.3.0 NVIDIA 621.24, NVIDIA Corporation
+[14:04:35] [ForkJoinPool.commonPool-worker-15/INFO] [ne.ne.fm.lo.mo.lo.GameLocator/]: Detected a joined NeoForge and Minecraft configuration. Applying filtering...
+[14:04:35] [ForkJoinPool.commonPool-worker-15/INFO] [ne.ne.fm.lo.mo.lo.InDevFolderLocator/CORE]: Got mod coordinates rtx_remix_renderer%%C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\build\classes\java\main;rtx_remix_renderer%%C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\build\resources\main from env
+[14:04:35] [ForkJoinPool.commonPool-worker-15/INFO] [ne.ne.fm.lo.mo.lo.JarInJarDependencyLocator/]: Found 2 dependencies adding them to mods collection
+[14:04:35] [ForkJoinPool.commonPool-worker-15/INFO] [ne.ne.fm.lo.mo.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		Minecraft 26.3 (minecraft)
+		NeoForge 26.3.0.103 (neoforge)
+		RTX Remix for Minecraft 0.1.1-202611211304-0a45f00-dirty (rtx_remix_renderer)
+[14:04:35] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/5f66cc9f59b8efaa942155a3d5a30599bf6640dd/sponge-mixin-0.17.4+mixin.0.8.7.jar Service=FML Env=CLIENT
+[14:04:35] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Loading FML Plugins:
+[14:04:35] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar > net.neoforged.neoforge-coremods-26.3.0.103.jar
+[14:04:35] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Building game content classloader:
+ - minecraft (composite(filtered(jar(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-26.3.0.103.jar)), filtered(jar(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-26.3.0.103.jar))))
+ - mixinextras.neoforge (jar(C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar > mixinextras-neoforge-0.5.5.jar))
+ - neoforge (composite(filtered(jar(C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar))))
+ - net.neoforged.fml.generated (empty(VirtualJar/net.neoforged.fml.generated))
+ - rtx_remix_renderer (composite(folder(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/classes/java/main), folder(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/resources/main)))
+[14:04:35] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Built game content classloader in 14ms
+[14:04:36] [Datafixer Bootstrap #0/INFO] [mojang/DataFixerBuilder]: 310 Datafixer optimizations took 160 milliseconds
+[14:04:36] [main/ERROR] [os.dr.wi.re.HkeyPerformanceDataUtil/]: Unable to locate English counter names in registry Perflib 009. Counters may need to be rebuilt: 
+com.sun.jna.platform.win32.Win32Exception: El parámetro no es correcto.
+	at com.sun.jna.platform.win32.Advapi32Util.registryGetStringArray(Advapi32Util.java:921) ~[jna-platform-5.17.0.jar:5.17.0 (b0)] {}
+	at com.sun.jna.platform.win32.Advapi32Util.registryGetStringArray(Advapi32Util.java:898) ~[jna-platform-5.17.0.jar:5.17.0 (b0)] {}
+	at oshi.driver.windows.registry.HkeyPerformanceDataUtil.mapCounterIndicesFromRegistry(HkeyPerformanceDataUtil.java:274) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.driver.windows.registry.HkeyPerformanceDataUtil.<clinit>(HkeyPerformanceDataUtil.java:51) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.driver.windows.registry.ProcessPerformanceData.buildProcessMapFromRegistry(ProcessPerformanceData.java:45) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.queryProcessMapFromRegistry(WindowsOperatingSystem.java:328) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.util.Memoizer$1.get(Memoizer.java:65) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.processMapToList(WindowsOperatingSystem.java:298) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.getProcess(WindowsOperatingSystem.java:292) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.OperatingSystem.getCurrentProcess(OperatingSystem.java:246) [oshi-core-6.9.0.jar:6.9.0] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.lambda$putSoftware$0(SystemReport.java:115) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.ignoreErrors(SystemReport.java:120) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.putSoftware(SystemReport.java:115) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.lambda$new$7(SystemReport.java:68) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.ignoreErrors(SystemReport.java:120) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.<init>(SystemReport.java:68) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.CrashReport.<init>(CrashReport.java:32) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.CrashReport.preload(CrashReport.java:226) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.main.Main.main(Main.java:160) [minecraft-patched-26.3.0.103.jar:?] {}
+	at net.neoforged.fml.startup.Client.main(Client.java:19) [loader-12.0.12.jar:12.0] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:57) [DevLaunch-1.0.2.jar:?] {}
+[14:04:36] [main/WARN] [os.ut.pl.wi.PerfCounterQuery/]: Unable to locate English counter names in registry Perflib 009. Assuming English counters. Error 0x80070057. See https://support.microsoft.com/en-us/help/300956/how-to-manually-rebuild-performance-counter-library-values
+[14:04:36] [main/WARN] [os.ut.pl.wi.PerfCounterWildcardQuery/]: Failed to locate performance object for Process in the registry. Performance counters may be corrupt. Pdh call failed with error code 0xC0000BB8
+[14:04:36] [main/INFO] [os.ut.pl.wi.PerfCounterWildcardQuery/]: Disabling further attempts to query Process.
+[14:04:36] [pool-8-thread-1/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, set, time] and [time, set, timemarker] with inputs: [0, 0s, 0d, 0t]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, set, timemarker] and [time, set, time] with inputs: [012]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, of, clock, set, time] and [time, of, clock, set, timemarker] with inputs: [0, 0s, 0d, 0t]
+[14:04:39] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, of, clock, set, timemarker] and [time, of, clock, set, time] with inputs: [012]
+[14:04:39] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 26.3.0.103, for MC 26.3
+[14:04:39] [modloading-worker-0/INFO] [RTX Remix/]: RTX Remix Renderer v0.1.1-202611211304-0a45f00-dirty initializing...
+[14:04:39] [modloading-worker-0/WARN] [co.nv.rt.mi.NativeExtractor/]: No native/ directory in mod archive, skipping extraction
+[14:04:39] [modloading-worker-0/INFO] [RTX Remix/]: Chunk-load neighbour re-flags: filtered by snapshot mask (rtxremix.chunk.neighbourReflagFilter=true)
+[14:04:39] [modloading-worker-0/INFO] [RTX Remix/]: Client light snapshot: live map while RTX capture is on (rtxremix.light.vanillaSnapshot=false)
+[14:04:39] [modloading-worker-0/INFO] [RTX Remix/]: Local chunk batch pacing: permitted while RTX capture is on, 1.0 ms of measured chunk apply or 24 chunks per tick, backlog share 1/10 up to 10.0 ms or 240 chunks (rtxremix.chunk.localBatchPacing=true), unloads 1.0 ms of measured unload per tick (rtxremix.chunk.localUnloadPacing=true)
+[14:04:39] [modloading-worker-0/INFO] [RTX Remix/]: Client sky-light surface scan: seeded from the WORLD_SURFACE heightmap (rtxremix.light.vanillaSurfaceScan=false)
+[14:04:39] [modloading-worker-0/INFO] [RTX Remix/]: Found RTX Remix SDK at: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\remix-sdk\d3d9.dll
+[14:04:39] [modloading-worker-0/INFO] [RTX Remix/]: RTX Remix Renderer mod setup complete
+[14:04:40] [Render thread/INFO] [mojang/MinecraftServicesDiscoveryService]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[14:04:40] [Render thread/INFO] [minecraft/Minecraft]: Setting user: Dev
+[14:04:40] [Render thread/INFO] [minecraft/Minecraft]: Backend library: LWJGL version 3.4.3+4
+
+> Task :versions:26.3:neoforge:runClient FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':versions:26.3:neoforge:runClient'.
+> Process 'command 'C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot\bin\java.exe'' finished with non-zero exit value -1073740771
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 8s
+13 actionable tasks: 4 executed, 9 up-to-date
+EXIT 1

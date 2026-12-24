@@ -1,0 +1,836 @@
+
+> Configure project :versions:26.3:neoforge
+Build target arches: win64, arm64 (fat JAR)
+
+> Task :copyRuntimeConfig UP-TO-DATE
+> Task :syncRuntimeRemixMods UP-TO-DATE
+> Task :compileNativeWin64 UP-TO-DATE
+> Task :fetchRuntimeSdkWin64 SKIPPED
+> Task :syncRuntimeSdk UP-TO-DATE
+> Task :versions:26.3:neoforge:createMinecraftArtifacts UP-TO-DATE
+> Task :versions:26.3:neoforge:compileJava UP-TO-DATE
+> Task :versions:26.3:neoforge:processResources
+
+> Task :fetchRuntimeTextures
+Setting user environment variable PM_PACKAGES_ROOT to C:\packman-repo
+
+> Task :syncRuntimeTextures UP-TO-DATE
+> Task :setupRuntime UP-TO-DATE
+> Task :versions:26.3:neoforge:classes
+
+> Task :versions:26.3:neoforge:compileTestJava
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\CopperBeaconBlockEntityRendererTest.java:17: error: cannot find symbol
+import net.minecraft.client.resources.model.BlockModelRotation;
+                                           ^
+  symbol:   class BlockModelRotation
+  location: package net.minecraft.client.resources.model
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:37: error: cannot find symbol
+import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+                                          ^
+  symbol:   class MetadataSectionSerializer
+  location: package net.minecraft.server.packs.metadata
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:399: error: cannot find symbol
+        public <T> T getMetadataSection(MetadataSectionSerializer<T> metaReader) throws IOException {
+                                        ^
+  symbol:   class MetadataSectionSerializer
+  location: class FakePack
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:98: error: cannot find symbol
+        private final Map<Identifier, SpriteSource.SpriteSupplier> suppliers = new LinkedHashMap<>();
+                                                  ^
+  symbol:   class SpriteSupplier
+  location: interface SpriteSource
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:120: error: cannot find symbol
+        public void add(Identifier id, SpriteSource.SpriteSupplier supplier) {
+                                                   ^
+  symbol:   class SpriteSupplier
+  location: interface SpriteSource
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\src\test\java\com\nvidia\rtxremix\neoforge\NeoForgeTerrainHooksTest.java:14: error: cannot find symbol
+        assertTrue(new NeoForgeTerrainHooks().isCustomBlockModel(null));
+                                             ^
+  symbol:   method isCustomBlockModel(<null>)
+  location: class NeoForgeTerrainHooks
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\CopperBeaconBlockEntityRendererTest.java:87: error: no suitable method found for mulPose(Quaternionf)
+                matrices.mulPose(
+                        ^
+    method PoseStack.mulPose(Matrix4fc) is not applicable
+      (argument mismatch; Quaternionf cannot be converted to Matrix4fc)
+    method PoseStack.mulPose(Transformation) is not applicable
+      (argument mismatch; Quaternionf cannot be converted to Transformation)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\CopperBeaconBlockEntityRendererTest.java:293: error: cannot find symbol
+                    BlockModelRotation.by(x, y)
+                    ^
+  symbol:   variable BlockModelRotation
+  location: class CopperBeaconBlockEntityRendererTest
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RecyclingMatrixStackTest.java:30: error: no suitable method found for mulPose(Quaternionf)
+        vanilla.mulPose(new Quaternionf().rotationZYX(roll, yaw, pitch));
+               ^
+    method PoseStack.mulPose(Matrix4fc) is not applicable
+      (argument mismatch; Quaternionf cannot be converted to Matrix4fc)
+    method PoseStack.mulPose(Transformation) is not applicable
+      (argument mismatch; Quaternionf cannot be converted to Transformation)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixBlockDamagePassTest.java:153: error: Recorder is not abstract and does not override abstract method setLineWidth(float) in VertexConsumer
+    private static final class Recorder implements VertexConsumer {
+                         ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:252: error: no suitable constructor found for BakedQuad(int[],int,Direction,TextureAtlasSprite,boolean)
+        return new BakedQuad(vd, -1, face, sprite, true);
+               ^
+    constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo,BakedNormals,BakedColors) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:269: error: cannot find symbol
+            for (int x = 0; x < 8; x++) image.setPixelRGBA(x, y, rows[y].charAt(x) == '#' ? 0xFF808080 : 0);
+                                             ^
+  symbol:   method setPixelRGBA(int,int,int)
+  location: variable image of type NativeImage
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:271: error: no suitable constructor found for SpriteContents(Identifier,FrameSize,NativeImage,ResourceMetadata)
+        return new SpriteContents(Identifier.fromNamespaceAndPath("minecraft", id), new FrameSize(8, 8), image,
+               ^
+    constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage,Optional<AnimationMetadataSection>,List<WithValue<?>>,Optional<TextureMetadataSection>) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:276: error: constructor TextureAtlasSprite in class TextureAtlasSprite cannot be applied to given types;
+        return new TextureAtlasSprite(Identifier.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png"), contents, 64, 64, 16, 32) {};
+               ^
+  required: Identifier,SpriteContents,int,int,int,int,int
+  found:    Identifier,SpriteContents,int,int,int,int
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:283: error: cannot find symbol
+        consumer.putBulkData(pose, cardFace(sprite, 7.5f / 16, Direction.NORTH, false), ones, 1, 1, 1, 1, new int[4], OverlayTexture.NO_OVERLAY, false);
+                ^
+  symbol:   method putBulkData(Pose,BakedQuad,float[],int,int,int,int,int[],int,boolean)
+  location: variable consumer of type RemixCapturingConsumer
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:284: error: cannot find symbol
+        consumer.putBulkData(pose, cardFace(sprite, 8.5f / 16, Direction.SOUTH, true), ones, 1, 1, 1, 1, new int[4], OverlayTexture.NO_OVERLAY, false);
+                ^
+  symbol:   method putBulkData(Pose,BakedQuad,float[],int,int,int,int,int[],int,boolean)
+  location: variable consumer of type RemixCapturingConsumer
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:473: error: constructor Vertex in record Vertex cannot be applied to given types;
+                vs[v] = new ModelPart.Vertex(new Vector3f(q + v, q, 0.0f), v * 0.25f, q * 0.25f);
+                        ^
+  required: float,float,float,float,float
+  found:    Vector3f,float,float
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:542: error: constructor Vertex in record Vertex cannot be applied to given types;
+                vs[v] = new ModelPart.Vertex(new Vector3f(q + v, q, v), 0.0f, 0.0f);
+                        ^
+  required: float,float,float,float,float
+  found:    Vector3f,float,float
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:583: error: vertices has private access in Polygon
+            for (ModelPart.Vertex vertex : quad.vertices) {
+                                               ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:584: error: u has private access in Vertex
+                float u = sprite.getU0() + (sprite.getU1() - sprite.getU0()) * vertex.u;
+                                                                                     ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:585: error: v has private access in Vertex
+                float v = sprite.getV0() + (sprite.getV1() - sprite.getV0()) * vertex.v;
+                                                                                     ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:617: error: vertices has private access in Polygon
+            assertEquals(sides[0].vertices[v].u, scratch.getTu()[v], "u of vertex " + v);
+                                 ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:617: error: u has private access in Vertex
+            assertEquals(sides[0].vertices[v].u, scratch.getTu()[v], "u of vertex " + v);
+                                             ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:618: error: vertices has private access in Polygon
+            assertEquals(sides[0].vertices[v].v, scratch.getTv()[v], "v of vertex " + v);
+                                 ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:618: error: v has private access in Vertex
+            assertEquals(sides[0].vertices[v].v, scratch.getTv()[v], "v of vertex " + v);
+                                             ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:663: error: no suitable constructor found for BakedQuad(int[],int,Direction,<null>,boolean)
+        return new BakedQuad(vertexData, -1, Direction.UP, null, true);
+               ^
+    constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo,BakedNormals,BakedColors) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:671: error: cannot find symbol
+        consumer.putBulkData(new PoseStack().last(), bakedQuad(0xFFFFFFFF),
+                ^
+  symbol:   method putBulkData(Pose,BakedQuad,float[],float,float,float,float,int[],int,boolean)
+  location: variable consumer of type RemixCapturingConsumer
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:686: error: cannot find symbol
+        consumer.putBulkData(new PoseStack().last(), bakedQuad(0xFF204080),
+                ^
+  symbol:   method putBulkData(Pose,BakedQuad,float[],float,float,float,float,int[],int,boolean)
+  location: variable consumer of type RemixCapturingConsumer
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:698: error: cannot find symbol
+        consumer.putBulkData(pose, bakedQuad(0xFFFFFFFF),
+                ^
+  symbol:   method putBulkData(Pose,BakedQuad,float[],float,float,float,float,int[],int,boolean)
+  location: variable consumer of type RemixCapturingConsumer
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:71: error: vertices has private access in Polygon
+                for (ModelPart.Vertex vertex : quad.vertices) {
+                                                   ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:72: error: u has private access in Vertex
+                    assertEquals(sprite.getU(vertex.u), tu[i], EPSILON, "u of vertex " + i);
+                                                   ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:73: error: v has private access in Vertex
+                    assertEquals(sprite.getV(vertex.v), tv[i], EPSILON, "v of vertex " + i);
+                                                   ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:92: error: vertices has private access in Polygon
+                for (ModelPart.Vertex vertex : quad.vertices) {
+                                                   ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:93: error: cannot find symbol
+                    assertEquals(vertex.pos.x / 16f + quad.normal.x() * shell, px[i], EPSILON, "x of vertex " + i);
+                                       ^
+  symbol:   variable pos
+  location: variable vertex of type Vertex
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:93: error: normal has private access in Polygon
+                    assertEquals(vertex.pos.x / 16f + quad.normal.x() * shell, px[i], EPSILON, "x of vertex " + i);
+                                                          ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:94: error: cannot find symbol
+                    assertEquals(vertex.pos.y / 16f + quad.normal.y() * shell, py[i], EPSILON, "y of vertex " + i);
+                                       ^
+  symbol:   variable pos
+  location: variable vertex of type Vertex
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:94: error: normal has private access in Polygon
+                    assertEquals(vertex.pos.y / 16f + quad.normal.y() * shell, py[i], EPSILON, "y of vertex " + i);
+                                                          ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:95: error: cannot find symbol
+                    assertEquals(vertex.pos.z / 16f + quad.normal.z() * shell, pz[i], EPSILON, "z of vertex " + i);
+                                       ^
+  symbol:   variable pos
+  location: variable vertex of type Vertex
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:95: error: normal has private access in Polygon
+                    assertEquals(vertex.pos.z / 16f + quad.normal.z() * shell, pz[i], EPSILON, "z of vertex " + i);
+                                                          ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:125: error: constructor Vertex in record Vertex cannot be applied to given types;
+                vertices[v] = new ModelPart.Vertex(new Vector3f(q + v, q * 2, v), 0f, 0f);
+                              ^
+  required: float,float,float,float,float
+  found:    Vector3f,float,float
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\SpriteFixtures.java:27: error: no suitable constructor found for SpriteContents(Identifier,FrameSize,NativeImage,ResourceMetadata)
+        SpriteContents contents = new SpriteContents(
+                                  ^
+    constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage,Optional<AnimationMetadataSection>,List<WithValue<?>>,Optional<TextureMetadataSection>) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\SpriteFixtures.java:34: error: constructor TextureAtlasSprite in class TextureAtlasSprite cannot be applied to given types;
+        TextureAtlasSprite sprite = new TextureAtlasSprite(ATLAS, contents, atlasSize, atlasSize, x, y) {};
+                                    ^
+  required: Identifier,SpriteContents,int,int,int,int,int
+  found:    Identifier,SpriteContents,int,int,int,int
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:296: error: BlockingResourceManager is not abstract and does not override abstract method listResourceStacks(String,Selector) in ResourceManager
+    private static final class BlockingResourceManager implements ResourceManager {
+                         ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:315: error: method does not override or implement a method from a supertype
+        @Override
+        ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:321: error: method does not override or implement a method from a supertype
+        @Override
+        ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:342: error: FakeResourceManager is not abstract and does not override abstract method listResourceStacks(String,Selector) in ResourceManager
+    private record FakeResourceManager(Map<Identifier, List<Resource>> resources) implements ResourceManager {
+            ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:359: error: method does not override or implement a method from a supertype
+        @Override
+        ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:364: error: method does not override or implement a method from a supertype
+        @Override
+        ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:91: error: method save in class ZonePersistentState cannot be applied to given types;
+        CompoundTag nbt = source.save(new CompoundTag(), null);
+                                ^
+  required: CompoundTag
+  found:    CompoundTag,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:97: error: method getList in class CompoundTag cannot be applied to given types;
+        nbt.getList("zones", Tag.TAG_COMPOUND).add(malformed);
+           ^
+  required: String
+  found:    String,byte
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:99: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+        ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt, null);
+                                                        ^
+  required: CompoundTag
+  found:    CompoundTag,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:111: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+        ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt, null);
+                                                        ^
+  required: CompoundTag
+  found:    CompoundTag,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:137: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+        ZoneDefinition restored = ZonePersistentState.fromNbt(root, null).snapshot().iterator().next();
+                                                     ^
+  required: CompoundTag
+  found:    CompoundTag,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:166: error: method save in class ZonePersistentState cannot be applied to given types;
+        state.save(file.toFile(), null);
+             ^
+  required: CompoundTag
+  found:    File,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:171: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+        ZonePersistentState loaded = ZonePersistentState.fromNbt(root.getCompound("data"), null);
+                                                        ^
+  required: CompoundTag
+  found:    Optional<CompoundTag>,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:178: error: method save in class ZonePersistentState cannot be applied to given types;
+        CompoundTag nbt = state.save(new CompoundTag(), null);
+                               ^
+  required: CompoundTag
+  found:    CompoundTag,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:179: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+        return ZonePersistentState.fromNbt(nbt, null);
+                                  ^
+  required: CompoundTag
+  found:    CompoundTag,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:185: error: method save in class ZonePersistentState cannot be applied to given types;
+        return state.save(new CompoundTag(), null)
+                    ^
+  required: CompoundTag
+  found:    CompoundTag,<null>
+  reason: actual and formal argument lists differ in length
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\RemixRendererCameraFrameTest.java:42: error: method does not override or implement a method from a supertype
+                @Override
+                ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:46: error: cannot find symbol
+            int i = y - world.getMinBuildHeight();
+                             ^
+  symbol:   method getMinBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:51: error: cannot find symbol
+            blocks[x][z][y - world.getMinBuildHeight()] = state;
+                                  ^
+  symbol:   method getMinBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:79: error: cannot find symbol
+            for (int y = world.getMaxBuildHeight() - 1; y >= world.getMinBuildHeight(); y--) {
+                              ^
+  symbol:   method getMaxBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:79: error: cannot find symbol
+            for (int y = world.getMaxBuildHeight() - 1; y >= world.getMinBuildHeight(); y--) {
+                                                                  ^
+  symbol:   method getMinBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:84: error: cannot find symbol
+            return world.getMinBuildHeight();
+                        ^
+  symbol:   method getMinBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:111: error: cannot find symbol
+        for (int lowerY = w.getMaxBuildHeight() - 1; lowerY >= w.getMinBuildHeight(); lowerY--) {
+                           ^
+  symbol:   method getMaxBuildHeight()
+  location: variable w of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:111: error: cannot find symbol
+        for (int lowerY = w.getMaxBuildHeight() - 1; lowerY >= w.getMinBuildHeight(); lowerY--) {
+                                                                ^
+  symbol:   method getMinBuildHeight()
+  location: variable w of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:116: error: cannot find symbol
+            boolean upperInEmptySection = upperY >= w.getMaxBuildHeight() || c.sectionEmpty(w.getSectionIndex(upperY));
+                                                     ^
+  symbol:   method getMaxBuildHeight()
+  location: variable w of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:124: error: cannot find symbol
+        return w.getMinBuildHeight() - 1;
+                ^
+  symbol:   method getMinBuildHeight()
+  location: variable w of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:166: error: cannot find symbol
+        int minY = c.world.getMinBuildHeight() - 1;
+                          ^
+  symbol:   method getMinBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:278: error: cannot find symbol
+        assertMatchesOracle(c, (x, z) -> c.world.getMaxBuildHeight() + 200);
+                                                ^
+  symbol:   method getMaxBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:279: error: cannot find symbol
+        assertMatchesOracle(c, (x, z) -> c.world.getMaxBuildHeight());
+                                                ^
+  symbol:   method getMaxBuildHeight()
+  location: variable world of type LevelHeightAccessor
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:99: error: no suitable constructor found for DynamicTexture(NativeImage)
+        DynamicTexture texture = new DynamicTexture(new NativeImage(1, 1, true));
+                                 ^
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:115: error: no suitable constructor found for DynamicTexture(NativeImage)
+        DynamicTexture closed = new DynamicTexture(new NativeImage(1, 1, true));
+                                ^
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:118: error: no suitable constructor found for DynamicTexture(NativeImage)
+        try (DynamicTexture live = new DynamicTexture(new NativeImage(1, 1, true))) {
+                                   ^
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:131: error: no suitable constructor found for DynamicTexture(NativeImage)
+        DynamicTexture closed = new DynamicTexture(new NativeImage(1, 1, true));
+                                ^
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+      (actual and formal argument lists differ in length)
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:214: error: method does not override or implement a method from a supertype
+            @Override
+            ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:102: error: cannot find symbol
+            add(id, new SpriteSource.SpriteSupplier() {
+                                    ^
+  symbol:   class SpriteSupplier
+  location: interface SpriteSource
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:103: error: method does not override or implement a method from a supertype
+                @Override
+                ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:108: error: method does not override or implement a method from a supertype
+                @Override
+                ^
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:126: error: cannot find symbol
+            Iterator<Map.Entry<Identifier, SpriteSource.SpriteSupplier>> entries = suppliers.entrySet().iterator();
+                                                       ^
+  symbol:   class SpriteSupplier
+  location: interface SpriteSource
+C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:128: error: cannot find symbol
+                Map.Entry<Identifier, SpriteSource.SpriteSupplier> entry = entries.next();
+                                                  ^
+  symbol:   class SpriteSupplier
+  location: interface SpriteSource
+81 errors
+
+> Task :versions:26.3:neoforge:compileTestJava FAILED
+[Incubating] Problems report is available at: file:///C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':versions:26.3:neoforge:compileTestJava'.
+> Compilation failed; see the compiler output below.
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\CopperBeaconBlockEntityRendererTest.java:87: error: no suitable method found for mulPose(Quaternionf)
+                  matrices.mulPose(
+                          ^
+      method PoseStack.mulPose(Matrix4fc) is not applicable
+        (argument mismatch; Quaternionf cannot be converted to Matrix4fc)
+      method PoseStack.mulPose(Transformation) is not applicable
+        (argument mismatch; Quaternionf cannot be converted to Transformation)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RecyclingMatrixStackTest.java:30: error: no suitable method found for mulPose(Quaternionf)
+          vanilla.mulPose(new Quaternionf().rotationZYX(roll, yaw, pitch));
+                 ^
+      method PoseStack.mulPose(Matrix4fc) is not applicable
+        (argument mismatch; Quaternionf cannot be converted to Matrix4fc)
+      method PoseStack.mulPose(Transformation) is not applicable
+        (argument mismatch; Quaternionf cannot be converted to Transformation)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:252: error: no suitable constructor found for BakedQuad(int[],int,Direction,TextureAtlasSprite,boolean)
+          return new BakedQuad(vd, -1, face, sprite, true);
+                 ^
+      constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo,BakedNormals,BakedColors) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:271: error: no suitable constructor found for SpriteContents(Identifier,FrameSize,NativeImage,ResourceMetadata)
+          return new SpriteContents(Identifier.fromNamespaceAndPath("minecraft", id), new FrameSize(8, 8), image,
+                 ^
+      constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage,Optional<AnimationMetadataSection>,List<WithValue<?>>,Optional<TextureMetadataSection>) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:663: error: no suitable constructor found for BakedQuad(int[],int,Direction,<null>,boolean)
+          return new BakedQuad(vertexData, -1, Direction.UP, null, true);
+                 ^
+      constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor BakedQuad.BakedQuad(Vector3fc,Vector3fc,Vector3fc,Vector3fc,long,long,long,long,Direction,MaterialInfo,BakedNormals,BakedColors) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\SpriteFixtures.java:27: error: no suitable constructor found for SpriteContents(Identifier,FrameSize,NativeImage,ResourceMetadata)
+          SpriteContents contents = new SpriteContents(
+                                    ^
+      constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor SpriteContents.SpriteContents(Identifier,FrameSize,NativeImage,Optional<AnimationMetadataSection>,List<WithValue<?>>,Optional<TextureMetadataSection>) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:99: error: no suitable constructor found for DynamicTexture(NativeImage)
+          DynamicTexture texture = new DynamicTexture(new NativeImage(1, 1, true));
+                                   ^
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:115: error: no suitable constructor found for DynamicTexture(NativeImage)
+          DynamicTexture closed = new DynamicTexture(new NativeImage(1, 1, true));
+                                  ^
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:118: error: no suitable constructor found for DynamicTexture(NativeImage)
+          try (DynamicTexture live = new DynamicTexture(new NativeImage(1, 1, true))) {
+                                     ^
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:131: error: no suitable constructor found for DynamicTexture(NativeImage)
+          DynamicTexture closed = new DynamicTexture(new NativeImage(1, 1, true));
+                                  ^
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,NativeImage) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(String,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+      constructor DynamicTexture.DynamicTexture(Supplier<String>,int,int,boolean) is not applicable
+        (actual and formal argument lists differ in length)
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:315: error: method does not override or implement a method from a supertype
+          @Override
+          ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:321: error: method does not override or implement a method from a supertype
+          @Override
+          ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:359: error: method does not override or implement a method from a supertype
+          @Override
+          ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:364: error: method does not override or implement a method from a supertype
+          @Override
+          ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\RemixRendererCameraFrameTest.java:42: error: method does not override or implement a method from a supertype
+                  @Override
+                  ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\DynamicTextureCacheTest.java:214: error: method does not override or implement a method from a supertype
+              @Override
+              ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:103: error: method does not override or implement a method from a supertype
+                  @Override
+                  ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:108: error: method does not override or implement a method from a supertype
+                  @Override
+                  ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixBlockDamagePassTest.java:153: error: Recorder is not abstract and does not override abstract method setLineWidth(float) in VertexConsumer
+      private static final class Recorder implements VertexConsumer {
+                           ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:296: error: BlockingResourceManager is not abstract and does not override abstract method listResourceStacks(String,Selector) in ResourceManager
+      private static final class BlockingResourceManager implements ResourceManager {
+                           ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:342: error: FakeResourceManager is not abstract and does not override abstract method listResourceStacks(String,Selector) in ResourceManager
+      private record FakeResourceManager(Map<Identifier, List<Resource>> resources) implements ResourceManager {
+              ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:276: error: constructor TextureAtlasSprite in class TextureAtlasSprite cannot be applied to given types;
+          return new TextureAtlasSprite(Identifier.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png"), contents, 64, 64, 16, 32) {};
+                 ^
+    required: Identifier,SpriteContents,int,int,int,int,int
+    found:    Identifier,SpriteContents,int,int,int,int
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:473: error: constructor Vertex in record Vertex cannot be applied to given types;
+                  vs[v] = new ModelPart.Vertex(new Vector3f(q + v, q, 0.0f), v * 0.25f, q * 0.25f);
+                          ^
+    required: float,float,float,float,float
+    found:    Vector3f,float,float
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:542: error: constructor Vertex in record Vertex cannot be applied to given types;
+                  vs[v] = new ModelPart.Vertex(new Vector3f(q + v, q, v), 0.0f, 0.0f);
+                          ^
+    required: float,float,float,float,float
+    found:    Vector3f,float,float
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:125: error: constructor Vertex in record Vertex cannot be applied to given types;
+                  vertices[v] = new ModelPart.Vertex(new Vector3f(q + v, q * 2, v), 0f, 0f);
+                                ^
+    required: float,float,float,float,float
+    found:    Vector3f,float,float
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\SpriteFixtures.java:34: error: constructor TextureAtlasSprite in class TextureAtlasSprite cannot be applied to given types;
+          TextureAtlasSprite sprite = new TextureAtlasSprite(ATLAS, contents, atlasSize, atlasSize, x, y) {};
+                                      ^
+    required: Identifier,SpriteContents,int,int,int,int,int
+    found:    Identifier,SpriteContents,int,int,int,int
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:91: error: method save in class ZonePersistentState cannot be applied to given types;
+          CompoundTag nbt = source.save(new CompoundTag(), null);
+                                  ^
+    required: CompoundTag
+    found:    CompoundTag,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:97: error: method getList in class CompoundTag cannot be applied to given types;
+          nbt.getList("zones", Tag.TAG_COMPOUND).add(malformed);
+             ^
+    required: String
+    found:    String,byte
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:99: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+          ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt, null);
+                                                          ^
+    required: CompoundTag
+    found:    CompoundTag,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:111: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+          ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt, null);
+                                                          ^
+    required: CompoundTag
+    found:    CompoundTag,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:137: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+          ZoneDefinition restored = ZonePersistentState.fromNbt(root, null).snapshot().iterator().next();
+                                                       ^
+    required: CompoundTag
+    found:    CompoundTag,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:166: error: method save in class ZonePersistentState cannot be applied to given types;
+          state.save(file.toFile(), null);
+               ^
+    required: CompoundTag
+    found:    File,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:171: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+          ZonePersistentState loaded = ZonePersistentState.fromNbt(root.getCompound("data"), null);
+                                                          ^
+    required: CompoundTag
+    found:    Optional<CompoundTag>,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:178: error: method save in class ZonePersistentState cannot be applied to given types;
+          CompoundTag nbt = state.save(new CompoundTag(), null);
+                                 ^
+    required: CompoundTag
+    found:    CompoundTag,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:179: error: method fromNbt in class ZonePersistentState cannot be applied to given types;
+          return ZonePersistentState.fromNbt(nbt, null);
+                                    ^
+    required: CompoundTag
+    found:    CompoundTag,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\logic\ZonePersistentStateTest.java:185: error: method save in class ZonePersistentState cannot be applied to given types;
+          return state.save(new CompoundTag(), null)
+                      ^
+    required: CompoundTag
+    found:    CompoundTag,<null>
+    reason: actual and formal argument lists differ in length
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\src\test\java\com\nvidia\rtxremix\neoforge\NeoForgeTerrainHooksTest.java:14: error: cannot find symbol
+          assertTrue(new NeoForgeTerrainHooks().isCustomBlockModel(null));
+                                               ^
+    symbol:   method isCustomBlockModel(<null>)
+    location: class NeoForgeTerrainHooks
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:269: error: cannot find symbol
+              for (int x = 0; x < 8; x++) image.setPixelRGBA(x, y, rows[y].charAt(x) == '#' ? 0xFF808080 : 0);
+                                               ^
+    symbol:   method setPixelRGBA(int,int,int)
+    location: variable image of type NativeImage
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:283: error: cannot find symbol
+          consumer.putBulkData(pose, cardFace(sprite, 7.5f / 16, Direction.NORTH, false), ones, 1, 1, 1, 1, new int[4], OverlayTexture.NO_OVERLAY, false);
+                  ^
+    symbol:   method putBulkData(Pose,BakedQuad,float[],int,int,int,int,int[],int,boolean)
+    location: variable consumer of type RemixCapturingConsumer
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:284: error: cannot find symbol
+          consumer.putBulkData(pose, cardFace(sprite, 8.5f / 16, Direction.SOUTH, true), ones, 1, 1, 1, 1, new int[4], OverlayTexture.NO_OVERLAY, false);
+                  ^
+    symbol:   method putBulkData(Pose,BakedQuad,float[],int,int,int,int,int[],int,boolean)
+    location: variable consumer of type RemixCapturingConsumer
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:671: error: cannot find symbol
+          consumer.putBulkData(new PoseStack().last(), bakedQuad(0xFFFFFFFF),
+                  ^
+    symbol:   method putBulkData(Pose,BakedQuad,float[],float,float,float,float,int[],int,boolean)
+    location: variable consumer of type RemixCapturingConsumer
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:686: error: cannot find symbol
+          consumer.putBulkData(new PoseStack().last(), bakedQuad(0xFF204080),
+                  ^
+    symbol:   method putBulkData(Pose,BakedQuad,float[],float,float,float,float,int[],int,boolean)
+    location: variable consumer of type RemixCapturingConsumer
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:698: error: cannot find symbol
+          consumer.putBulkData(pose, bakedQuad(0xFFFFFFFF),
+                  ^
+    symbol:   method putBulkData(Pose,BakedQuad,float[],float,float,float,float,int[],int,boolean)
+    location: variable consumer of type RemixCapturingConsumer
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:46: error: cannot find symbol
+              int i = y - world.getMinBuildHeight();
+                               ^
+    symbol:   method getMinBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:51: error: cannot find symbol
+              blocks[x][z][y - world.getMinBuildHeight()] = state;
+                                    ^
+    symbol:   method getMinBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:79: error: cannot find symbol
+              for (int y = world.getMaxBuildHeight() - 1; y >= world.getMinBuildHeight(); y--) {
+                                ^
+    symbol:   method getMaxBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:79: error: cannot find symbol
+              for (int y = world.getMaxBuildHeight() - 1; y >= world.getMinBuildHeight(); y--) {
+                                                                    ^
+    symbol:   method getMinBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:84: error: cannot find symbol
+              return world.getMinBuildHeight();
+                          ^
+    symbol:   method getMinBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:111: error: cannot find symbol
+          for (int lowerY = w.getMaxBuildHeight() - 1; lowerY >= w.getMinBuildHeight(); lowerY--) {
+                             ^
+    symbol:   method getMaxBuildHeight()
+    location: variable w of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:111: error: cannot find symbol
+          for (int lowerY = w.getMaxBuildHeight() - 1; lowerY >= w.getMinBuildHeight(); lowerY--) {
+                                                                  ^
+    symbol:   method getMinBuildHeight()
+    location: variable w of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:116: error: cannot find symbol
+              boolean upperInEmptySection = upperY >= w.getMaxBuildHeight() || c.sectionEmpty(w.getSectionIndex(upperY));
+                                                       ^
+    symbol:   method getMaxBuildHeight()
+    location: variable w of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:124: error: cannot find symbol
+          return w.getMinBuildHeight() - 1;
+                  ^
+    symbol:   method getMinBuildHeight()
+    location: variable w of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:166: error: cannot find symbol
+          int minY = c.world.getMinBuildHeight() - 1;
+                            ^
+    symbol:   method getMinBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:278: error: cannot find symbol
+          assertMatchesOracle(c, (x, z) -> c.world.getMaxBuildHeight() + 200);
+                                                  ^
+    symbol:   method getMaxBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\terrain\SeededSurfaceScanTest.java:279: error: cannot find symbol
+          assertMatchesOracle(c, (x, z) -> c.world.getMaxBuildHeight());
+                                                  ^
+    symbol:   method getMaxBuildHeight()
+    location: variable world of type LevelHeightAccessor
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\CopperBeaconBlockEntityRendererTest.java:17: error: cannot find symbol
+  import net.minecraft.client.resources.model.BlockModelRotation;
+                                             ^
+    symbol:   class BlockModelRotation
+    location: package net.minecraft.client.resources.model
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:37: error: cannot find symbol
+  import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+                                            ^
+    symbol:   class MetadataSectionSerializer
+    location: package net.minecraft.server.packs.metadata
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\light\BlockLightRuleManagerTest.java:399: error: cannot find symbol
+          public <T> T getMetadataSection(MetadataSectionSerializer<T> metaReader) throws IOException {
+                                          ^
+    symbol:   class MetadataSectionSerializer
+    location: class FakePack
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:98: error: cannot find symbol
+          private final Map<Identifier, SpriteSource.SpriteSupplier> suppliers = new LinkedHashMap<>();
+                                                    ^
+    symbol:   class SpriteSupplier
+    location: interface SpriteSource
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:120: error: cannot find symbol
+          public void add(Identifier id, SpriteSource.SpriteSupplier supplier) {
+                                                     ^
+    symbol:   class SpriteSupplier
+    location: interface SpriteSource
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\CopperBeaconBlockEntityRendererTest.java:293: error: cannot find symbol
+                      BlockModelRotation.by(x, y)
+                      ^
+    symbol:   variable BlockModelRotation
+    location: class CopperBeaconBlockEntityRendererTest
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:93: error: cannot find symbol
+                      assertEquals(vertex.pos.x / 16f + quad.normal.x() * shell, px[i], EPSILON, "x of vertex " + i);
+                                         ^
+    symbol:   variable pos
+    location: variable vertex of type Vertex
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:94: error: cannot find symbol
+                      assertEquals(vertex.pos.y / 16f + quad.normal.y() * shell, py[i], EPSILON, "y of vertex " + i);
+                                         ^
+    symbol:   variable pos
+    location: variable vertex of type Vertex
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:95: error: cannot find symbol
+                      assertEquals(vertex.pos.z / 16f + quad.normal.z() * shell, pz[i], EPSILON, "z of vertex " + i);
+                                         ^
+    symbol:   variable pos
+    location: variable vertex of type Vertex
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:102: error: cannot find symbol
+              add(id, new SpriteSource.SpriteSupplier() {
+                                      ^
+    symbol:   class SpriteSupplier
+    location: interface SpriteSource
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:126: error: cannot find symbol
+              Iterator<Map.Entry<Identifier, SpriteSource.SpriteSupplier>> entries = suppliers.entrySet().iterator();
+                                                         ^
+    symbol:   class SpriteSupplier
+    location: interface SpriteSource
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\texture\LabPBRSidecarFilterTest.java:128: error: cannot find symbol
+                  Map.Entry<Identifier, SpriteSource.SpriteSupplier> entry = entries.next();
+                                                    ^
+    symbol:   class SpriteSupplier
+    location: interface SpriteSource
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:583: error: vertices has private access in Polygon
+              for (ModelPart.Vertex vertex : quad.vertices) {
+                                                 ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:584: error: u has private access in Vertex
+                  float u = sprite.getU0() + (sprite.getU1() - sprite.getU0()) * vertex.u;
+                                                                                       ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:585: error: v has private access in Vertex
+                  float v = sprite.getV0() + (sprite.getV1() - sprite.getV0()) * vertex.v;
+                                                                                       ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:617: error: vertices has private access in Polygon
+              assertEquals(sides[0].vertices[v].u, scratch.getTu()[v], "u of vertex " + v);
+                                   ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:617: error: u has private access in Vertex
+              assertEquals(sides[0].vertices[v].u, scratch.getTu()[v], "u of vertex " + v);
+                                               ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:618: error: vertices has private access in Polygon
+              assertEquals(sides[0].vertices[v].v, scratch.getTv()[v], "v of vertex " + v);
+                                   ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixCapturingConsumerTest.java:618: error: v has private access in Vertex
+              assertEquals(sides[0].vertices[v].v, scratch.getTv()[v], "v of vertex " + v);
+                                               ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:71: error: vertices has private access in Polygon
+                  for (ModelPart.Vertex vertex : quad.vertices) {
+                                                     ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:72: error: u has private access in Vertex
+                      assertEquals(sprite.getU(vertex.u), tu[i], EPSILON, "u of vertex " + i);
+                                                     ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:73: error: v has private access in Vertex
+                      assertEquals(sprite.getV(vertex.v), tv[i], EPSILON, "v of vertex " + i);
+                                                     ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:92: error: vertices has private access in Polygon
+                  for (ModelPart.Vertex vertex : quad.vertices) {
+                                                     ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:93: error: normal has private access in Polygon
+                      assertEquals(vertex.pos.x / 16f + quad.normal.x() * shell, px[i], EPSILON, "x of vertex " + i);
+                                                            ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:94: error: normal has private access in Polygon
+                      assertEquals(vertex.pos.y / 16f + quad.normal.y() * shell, py[i], EPSILON, "y of vertex " + i);
+                                                            ^
+  C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\minecraft\test\java\com\nvidia\rtxremix\minecraft\entity\RemixEntitySubmitterCanvasMeshTest.java:95: error: normal has private access in Polygon
+                      assertEquals(vertex.pos.z / 16f + quad.normal.z() * shell, pz[i], EPSILON, "z of vertex " + i);
+                                                            ^
+  81 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights.
+
+BUILD FAILED in 6s
+10 actionable tasks: 3 executed, 7 up-to-date
+EXIT 1

@@ -1,0 +1,623 @@
+
+> Configure project :versions:26.3:neoforge
+Build target arches: win64, arm64 (fat JAR)
+
+> Task :copyRuntimeConfig UP-TO-DATE
+> Task :syncRuntimeRemixMods UP-TO-DATE
+> Task :compileNativeWin64 UP-TO-DATE
+> Task :fetchRuntimeSdkWin64 SKIPPED
+> Task :syncRuntimeSdk UP-TO-DATE
+> Task :versions:26.3:neoforge:createMinecraftArtifacts UP-TO-DATE
+> Task :versions:26.3:neoforge:compileJava UP-TO-DATE
+> Task :versions:26.3:neoforge:processResources
+> Task :versions:26.3:neoforge:migrateDevelopmentResourcePacks
+> Task :versions:26.3:neoforge:downloadAssets UP-TO-DATE
+> Task :versions:26.3:neoforge:prepareClientRun UP-TO-DATE
+> Task :fetchRuntimeTextures
+> Task :syncRuntimeTextures UP-TO-DATE
+> Task :setupRuntime UP-TO-DATE
+> Task :versions:26.3:neoforge:classes
+
+> Task :versions:26.3:neoforge:runClient
+2026-11-21T10:25:13.603755700Z main WARN Advanced terminal features are not available in this environment
+[11:25:13] [main/INFO] [ne.ne.fm.st.Entrypoint/]: JVM Uptime at startup: 185ms
+[11:25:13] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Starting FancyModLoader version 12.0.12 (CLIENT in DEV)
+[11:25:13] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Game directory: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run
+[11:25:13] [main/INFO] [ne.ne.fm.lo.EarlyServiceDiscovery/]: Found 2 early service jars (out of 106) in 17ms
+[11:25:13] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Loading FML Early Services:
+[11:25:13] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/earlydisplay/12.0.12/8437387fd35033b1ea0d3fac7cc28ced4efdc6b/earlydisplay-12.0.12.jar
+[11:25:13] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/12.0.12/f097a25d6289aa0b289e7cdb6de83a5c8c72f77e/loader-12.0.12.jar
+[11:25:13] [main/INFO] [ne.ne.fm.lo.ImmediateWindowHandler/]: Loading ImmediateWindowProvider fmlearlywindow
+[11:25:14] [main/INFO] [ne.ne.fm.ea.re.ba.op.GlRenderer/]: GL info: NVIDIA GeForce RTX 5070/PCIe/SSE2 GL version 3.3.0 NVIDIA 621.24, NVIDIA Corporation
+[11:25:14] [ForkJoinPool.commonPool-worker-1/INFO] [ne.ne.fm.lo.mo.lo.GameLocator/]: Detected a joined NeoForge and Minecraft configuration. Applying filtering...
+[11:25:14] [ForkJoinPool.commonPool-worker-1/INFO] [ne.ne.fm.lo.mo.lo.InDevFolderLocator/CORE]: Got mod coordinates rtx_remix_renderer%%C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\build\classes\java\main;rtx_remix_renderer%%C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\build\resources\main from env
+[11:25:14] [ForkJoinPool.commonPool-worker-1/INFO] [ne.ne.fm.lo.mo.lo.JarInJarDependencyLocator/]: Found 2 dependencies adding them to mods collection
+[11:25:14] [ForkJoinPool.commonPool-worker-1/INFO] [ne.ne.fm.lo.mo.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		Minecraft 26.3 (minecraft)
+		NeoForge 26.3.0.103 (neoforge)
+		RTX Remix for Minecraft 0.1.1-202611211025-d3a8b7f-dirty (rtx_remix_renderer)
+[11:25:14] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/5f66cc9f59b8efaa942155a3d5a30599bf6640dd/sponge-mixin-0.17.4+mixin.0.8.7.jar Service=FML Env=CLIENT
+[11:25:14] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Loading FML Plugins:
+[11:25:14] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar > net.neoforged.neoforge-coremods-26.3.0.103.jar
+[11:25:14] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Building game content classloader:
+ - minecraft (composite(filtered(jar(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-26.3.0.103.jar)), filtered(jar(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-26.3.0.103.jar))))
+ - mixinextras.neoforge (jar(C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar > mixinextras-neoforge-0.5.5.jar))
+ - neoforge (composite(filtered(jar(C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar))))
+ - net.neoforged.fml.generated (empty(VirtualJar/net.neoforged.fml.generated))
+ - rtx_remix_renderer (composite(folder(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/classes/java/main), folder(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/resources/main)))
+[11:25:14] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Built game content classloader in 19ms
+[11:25:16] [Datafixer Bootstrap #0/INFO] [mojang/DataFixerBuilder]: 310 Datafixer optimizations took 234 milliseconds
+[11:25:16] [main/ERROR] [os.dr.wi.re.HkeyPerformanceDataUtil/]: Unable to locate English counter names in registry Perflib 009. Counters may need to be rebuilt: 
+com.sun.jna.platform.win32.Win32Exception: El parámetro no es correcto.
+	at com.sun.jna.platform.win32.Advapi32Util.registryGetStringArray(Advapi32Util.java:921) ~[jna-platform-5.17.0.jar:5.17.0 (b0)] {}
+	at com.sun.jna.platform.win32.Advapi32Util.registryGetStringArray(Advapi32Util.java:898) ~[jna-platform-5.17.0.jar:5.17.0 (b0)] {}
+	at oshi.driver.windows.registry.HkeyPerformanceDataUtil.mapCounterIndicesFromRegistry(HkeyPerformanceDataUtil.java:274) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.driver.windows.registry.HkeyPerformanceDataUtil.<clinit>(HkeyPerformanceDataUtil.java:51) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.driver.windows.registry.ProcessPerformanceData.buildProcessMapFromRegistry(ProcessPerformanceData.java:45) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.queryProcessMapFromRegistry(WindowsOperatingSystem.java:328) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.util.Memoizer$1.get(Memoizer.java:65) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.processMapToList(WindowsOperatingSystem.java:298) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.getProcess(WindowsOperatingSystem.java:292) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.OperatingSystem.getCurrentProcess(OperatingSystem.java:246) [oshi-core-6.9.0.jar:6.9.0] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.lambda$putSoftware$0(SystemReport.java:115) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.ignoreErrors(SystemReport.java:120) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.putSoftware(SystemReport.java:115) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.lambda$new$7(SystemReport.java:68) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.ignoreErrors(SystemReport.java:120) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.<init>(SystemReport.java:68) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.CrashReport.<init>(CrashReport.java:32) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.CrashReport.preload(CrashReport.java:226) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.main.Main.main(Main.java:160) [minecraft-patched-26.3.0.103.jar:?] {}
+	at net.neoforged.fml.startup.Client.main(Client.java:19) [loader-12.0.12.jar:12.0] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:57) [DevLaunch-1.0.2.jar:?] {}
+[11:25:16] [main/WARN] [os.ut.pl.wi.PerfCounterQuery/]: Unable to locate English counter names in registry Perflib 009. Assuming English counters. Error 0x80070057. See https://support.microsoft.com/en-us/help/300956/how-to-manually-rebuild-performance-counter-library-values
+[11:25:16] [main/WARN] [os.ut.pl.wi.PerfCounterWildcardQuery/]: Failed to locate performance object for Process in the registry. Performance counters may be corrupt. Pdh call failed with error code 0xC0000BB8
+[11:25:16] [main/INFO] [os.ut.pl.wi.PerfCounterWildcardQuery/]: Disabling further attempts to query Process.
+[11:25:16] [pool-8-thread-1/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, set, time] and [time, set, timemarker] with inputs: [0, 0s, 0d, 0t]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, set, timemarker] and [time, set, time] with inputs: [012]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, of, clock, set, time] and [time, of, clock, set, timemarker] with inputs: [0, 0s, 0d, 0t]
+[11:25:19] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, of, clock, set, timemarker] and [time, of, clock, set, time] with inputs: [012]
+[11:25:19] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 26.3.0.103, for MC 26.3
+[11:25:19] [modloading-worker-0/INFO] [RTX Remix/]: RTX Remix Renderer v0.1.1-202611211025-d3a8b7f-dirty initializing...
+[11:25:19] [modloading-worker-0/WARN] [co.nv.rt.mi.NativeExtractor/]: No native/ directory in mod archive, skipping extraction
+[11:25:19] [modloading-worker-0/INFO] [RTX Remix/]: Chunk-load neighbour re-flags: filtered by snapshot mask (rtxremix.chunk.neighbourReflagFilter=true)
+[11:25:19] [modloading-worker-0/INFO] [RTX Remix/]: Client light snapshot: live map while RTX capture is on (rtxremix.light.vanillaSnapshot=false)
+[11:25:19] [modloading-worker-0/INFO] [RTX Remix/]: Local chunk batch pacing: permitted while RTX capture is on, 1.0 ms of measured chunk apply or 24 chunks per tick, backlog share 1/10 up to 10.0 ms or 240 chunks (rtxremix.chunk.localBatchPacing=true), unloads 1.0 ms of measured unload per tick (rtxremix.chunk.localUnloadPacing=true)
+[11:25:19] [modloading-worker-0/INFO] [RTX Remix/]: Client sky-light surface scan: seeded from the WORLD_SURFACE heightmap (rtxremix.light.vanillaSurfaceScan=false)
+[11:25:19] [modloading-worker-0/INFO] [RTX Remix/]: Found RTX Remix SDK at: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\remix-sdk\d3d9.dll
+[11:25:19] [modloading-worker-0/INFO] [RTX Remix/]: RTX Remix Renderer mod setup complete
+[11:25:19] [Render thread/INFO] [mojang/MinecraftServicesDiscoveryService]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[11:25:19] [Render thread/INFO] [minecraft/Minecraft]: Setting user: Dev
+[11:25:19] [Render thread/INFO] [minecraft/Minecraft]: Backend library: LWJGL version 3.4.3+4
+[11:25:20] [Render thread/INFO] [minecraft/Minecraft]: Using graphics backend OpenGL, using drivers: 4.6.0 NVIDIA 621.24
+[11:25:20] [Render thread/INFO] [minecraft/Minecraft]: Using graphics device: NVIDIA GeForce RTX 5070/PCIe/SSE2 (NVIDIA Corporation)
+[11:25:20] [Render thread/INFO] [minecraft/Minecraft]: Using graphics device extensions: GL_ARB_multi_draw_indirect, GL_ARB_shader_draw_parameters, GL_ARB_base_instance, GL_KHR_debug, GL_ARB_draw_indirect, GL_ARB_clip_control, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[11:25:20] [Render thread/INFO] [mojang/Window]: Created window using SDL video driver: windows
+[11:25:20] [Render thread/INFO] [co.nv.rt.mi.te.ca.SectionBuildConcurrency/]: Section builders: 8 (vanilla would allocate 16, rtxremix.chunk.sectionBuilders=8)
+[11:25:20] [modloading-worker-0/INFO] [ne.ne.ne.co.VersionChecker/]: No mods enabled for version check
+[11:25:20] [Render thread/INFO] [minecraft/ReloadableResourceManager]: Reloading ResourceManager: vanilla, vanilla, mod_resources, mod/rtx_remix_renderer, mod/neoforge
+[11:25:21] [resourceLoad/INFO] [minecraft/UnihexProvider]: Found unifont_all_no_pua-17.0.01.hex, loading
+[11:25:21] [resourceLoad/INFO] [minecraft/UnihexProvider]: Found unifont_pua-17.0.01.hex, loading
+[11:25:21] [resourceLoad/INFO] [minecraft/UnihexProvider]: Found unifont_jp_patch-17.0.01.hex, loading
+[11:25:21] [resourceLoad/WARN] [minecraft/SpriteLoader]: Texture rtx-remix-renderer:block/copper_beacon_lens with size 6x6 limits mip level from 4 to 1
+[11:25:21] [resourceLoad/WARN] [minecraft/SpriteLoader]: minecraft:textures/atlas/blocks.png: dropping miplevel from 4 to 1, because of minimum power of two: 2
+[11:25:21] [Render thread/INFO] [RTX Remix/]: Minecraft client started
+[11:25:21] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Initializing RTX Remix renderer...
+[11:25:21] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: Got window handle: 0x4027e
+[11:25:21] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: GL interop: required GL extensions are supported
+[11:25:21] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Loading Remix from: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\remix-sdk\d3d9.dll
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.nvidia.rtxremix.RemixAPI in module rtx_remix_renderer (file:/C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/classes/java/main/)
+WARNING: Use --enable-native-access=rtx_remix_renderer to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+[11:25:21.472] info:  Sentry: crash reporting initialized
+[11:25:21.473] info:  Sentry session id (Use this to search for uploaded crash reports): 73d836c5-63dd-4bc9-b1f0-1dcf4b27a1b5
+[11:25:21.473] info:  Attempting to parse option layer: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\65a445ca89a0fcaa.conf...
+[11:25:21.474] info:  Found config file: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\65a445ca89a0fcaa.conf
+[11:25:21.474] info:  Parsed config file.
+[11:25:21.474] info:  Game: java.exe
+[11:25:21.474] info:  DXVK_Remix: remix-main+a00da12a
+[11:25:21.474] info:  System Information Report:
+[11:25:21.474] info:    CPU: (AuthenticAMD) AMD Ryzen 7 9800X3D 8-Core Processor           
+[11:25:21.475] info:    Memory: 15.93 GiB / 30.91 GiB physical, 22.47 GiB / 43.91 GiB committed, 17.22 GiB / 128.00 TiB virtual (current process)
+[11:25:21.475] info:    OS: Windows 10.0 Build 26300
+[11:25:21.476] info:  Initializing RtxOptions...
+[11:25:21.476] info:  Initializing RtxOption system layers...
+[11:25:21.476] info:  Attempting to parse option layer: dxvk.conf...
+[11:25:21.477] info:  No config file found at: dxvk.conf
+[11:25:21.477] info:  Did not find app config for executable: C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot\bin\java.exe
+[11:25:21.477] info:  Attempting to parse option layer: rtx.conf...
+[11:25:21.477] info:  Found config file: rtx.conf
+[11:25:21.478] info:  Parsed config file.
+[11:25:21.478] info:  Effective Combined Config for DXVK Options configuration:
+[11:25:21.478] info:    rtx.remixMenuKeyBinds = CTRL, SHIFT, ALT, PAUSE
+[11:25:21.478] info:    rtx.showUICursor = false
+[11:25:21.478] info:    rtx.hideSplashMessage = true
+[11:25:21.478] info:    rtx.vertexColorIsBakedLighting = false
+[11:25:21.478] info:    rtx.viewModel.perspectiveCorrection = true
+[11:25:21.478] info:    rtx.localtonemap.shadows = 1.4
+[11:25:21.478] info:    rtx.bloom.steps = 8
+[11:25:21.478] info:    rtx.autoExposure.exposureAverageMode = 0
+[11:25:21.478] info:    rtx.dlfg.presentOnGraphicsQueue = True
+[11:25:21.478] info:    rtx.gpuResidentScene = true
+[11:25:21.478] info:    rtx.useLegacyACES = False
+[11:25:21.478] info:    rtx.vertexColorStrength = 1.0
+[11:25:21.478] info:    rtx.materials.enableUvBoundsLooping = true
+[11:25:21.478] info:    rtx.spatiallyHashedRadianceCache.queryForThinOpaquePrimaryView = True
+[11:25:21.478] info:    rtx.viewModel.enable = true
+[11:25:21.478] info:    rtx.enableCulling = false
+[11:25:21.478] info:    rtx.viewDistance.distanceFadeMax = 409.6
+[11:25:21.479] info:    rtx.autoExposure.centerMeteringSize = 0.75
+[11:25:21.479] info:    rtx.autoExposure.autoExposureSpeed = 10
+[11:25:21.479] info:    rtx.autoExposure.exposureCenterMeteringEnabled = true
+[11:25:21.479] info:    rtx.showLegacyACESOption = true
+[11:25:21.479] info:    rtx.opacityMicromap.enable = false
+[11:25:21.479] info:    rtx.localtonemap.exposure = 0.21405728
+[11:25:21.479] info:    rtx.localtonemap.highlights = 2.5
+[11:25:21.479] info:    rtx.neuralRadianceCache.wrapPositionsToSceneBounds = true
+[11:25:21.479] info:    rtx.useAnisotropicFiltering = false
+[11:25:21.479] info:    rtx.neuralRadianceCache.selfTrainingAttenuation = 0.1
+[11:25:21.479] info:    rtx.autoExposure.evMinValue = -2.5
+[11:25:21.479] info:    rtx.neeCache.enableReshuffleResilience = false
+[11:25:21.479] info:    rtx.autoExposure.evMaxValue = 1.5
+[11:25:21.479] info:    rtx.localtonemap.exposurePreferenceSigma = 3.5
+[11:25:21.479] info:    rtx.localtonemap.exposurePreferenceOffset = -0.1
+[11:25:21.479] info:    rtx.enableDirectTranslucentShadows = true
+[11:25:21.479] info:    rtx.enableIndirectTranslucentShadows = true
+[11:25:21.479] info:    rtx.neuralRadianceCache.sceneBoundsWidthMeters = 600.0
+[11:25:21.479] info:    rtx.subsurface.enableThinOpaqueInRefractions = false
+[11:25:21.479] info:    rtx.minimizeBlasMerging = true
+[11:25:21.479] info:    rtx.uniqueObjectDistance = 10.0
+[11:25:21.479] info:    rtx.volumetrics.enableAtmosphere = false
+[11:25:21.479] info:    rtx.viewDistance.noiseScale = 20.0
+[11:25:21.479] info:    rtx.neuralRadianceCache.resetSceneBoundsOnCameraCut = false
+[11:25:21.479] info:    rtx.spatiallyHashedRadianceCache.maxNumFramesToAccumulate = 1000
+[11:25:21.479] info:    rtx.sceneScale = 0.01
+[11:25:21.479] info:    rtx.spatiallyHashedRadianceCache.staleFrameNumber = 1024
+[11:25:21.479] info:    rtx.subsurface.disableThinOpaqueInSecondaryRays = True
+[11:25:21.479] info:    rtx.viewDistance.distanceFadeMin = 358.4
+[11:25:21.479] info:    rtx.materials.smoothReliefMapFiltering = false
+[11:25:21.479] info:    rtx.volumetrics.atmosphereHeightMeters = 2000.0
+[11:25:21.479] info:    rtx.volumetrics.froxelMaxDistanceMeters = 256.f;
+[11:25:21.479] info:    rtx.volumetrics.enableTranslucentShadows = true
+[11:25:21.479] info:    rtx.viewDistance.distanceMode = 3
+[11:25:21.479] info:    rtx.viewDistance.distanceFunction = 1
+[11:25:21.479] info:    rtx.ignoreSkyIfCameraInMedium = true
+[11:25:21.479] info:    rtx.rayreconstruction.combineSpecularAlbedo = true
+[11:25:21.479] info:    rtx.sparseRendering.quality = 0.3
+[11:25:21.479] info:    rtx.bloom.burnIntensity = 0.1
+[11:25:21.479] info:    rtx.bloom.luminanceThreshold = 250
+[11:25:21.479] info:    rtx.sparseRendering.enableSparseRendering = true
+[11:25:21.479] info:    rtx.sparseRendering.enableRtxdiReuseForInactivePixels = true
+[11:25:21.479] info:    rtx.enableInputQueuePing = True
+[11:25:21.479] info:  Attempting to parse option layer: user.conf...
+[11:25:21.479] info:  No config file found at: user.conf
+[11:25:21.479] info:  RtxOption system layer initialization complete.
+[11:25:21.479] info:  [RTX Neural Radiance Cache] Selected Ultra preset mode.
+[11:25:21.479] info:  Geometry generation hash rule:
+[11:25:21.479] info:  	positions
+[11:25:21.479] info:  	indices
+[11:25:21.479] info:  	texcoords
+[11:25:21.479] info:  	geometrydescriptor
+[11:25:21.479] info:  	vertexlayout
+[11:25:21.479] info:  	vertexshader
+[11:25:21.479] info:  Geometry asset hash rule:
+[11:25:21.480] info:  	positions
+[11:25:21.480] info:  	indices
+[11:25:21.480] info:  	geometrydescriptor
+[11:25:21.480] info:  Effective RtxOption values (after all config layers and migrations):
+[11:25:21.480] info:    rtx.autoExposure.exposureAverageMode = 0
+[11:25:21.480] info:    rtx.viewDistance.distanceFadeMax = 409.6
+[11:25:21.480] info:    rtx.neeCache.enableReshuffleResilience = False
+[11:25:21.480] info:    rtx.autoExposure.autoExposureSpeed = 10
+[11:25:21.480] info:    rtx.viewDistance.distanceFunction = 1
+[11:25:21.480] info:    rtx.bloom.burnIntensity = 0.1
+[11:25:21.480] info:    rtx.bloom.steps = 8
+[11:25:21.480] info:    rtx.neuralRadianceCache.resetSceneBoundsOnCameraCut = False
+[11:25:21.480] info:    rtx.subsurface.enableThinOpaqueInRefractions = False
+[11:25:21.480] info:    rtx.vertexColorIsBakedLighting = False
+[11:25:21.480] info:    rtx.neuralRadianceCache.sceneBoundsWidthMeters = 600
+[11:25:21.480] info:    rtx.hideSplashMessage = True
+[11:25:21.480] info:    rtx.enableIndirectTranslucentShadows = True
+[11:25:21.480] info:    rtx.neuralRadianceCache.trainingMaxPathBounces = 9
+[11:25:21.480] info:    rtx.localtonemap.highlights = 2.5
+[11:25:21.480] info:    rtx.sparseRendering.quality = 0.3
+[11:25:21.480] info:    rtx.minimizeBlasMerging = True
+[11:25:21.480] info:    rtx.useAnisotropicFiltering = False
+[11:25:21.480] info:    rtx.enableInputQueuePing = True
+[11:25:21.480] info:    rtx.localtonemap.shadows = 1.4
+[11:25:21.480] info:    rtx.bloom.luminanceThreshold = 250
+[11:25:21.480] info:    rtx.viewDistance.distanceFadeMin = 358.4
+[11:25:21.480] info:    rtx.showUICursor = False
+[11:25:21.480] info:    rtx.localtonemap.exposurePreferenceOffset = -0.1
+[11:25:21.480] info:    rtx.autoExposure.evMinValue = -2.5
+[11:25:21.480] info:    rtx.enableDirectTranslucentShadows = True
+[11:25:21.480] info:    rtx.autoExposure.exposureCenterMeteringEnabled = True
+[11:25:21.480] info:    rtx.autoExposure.centerMeteringSize = 0.75
+[11:25:21.480] info:    rtx.vertexColorStrength = 1
+[11:25:21.480] info:    rtx.materials.enableUvBoundsLooping = True
+[11:25:21.480] info:    rtx.viewDistance.distanceMode = 3
+[11:25:21.480] info:    rtx.useLegacyACES = False
+[11:25:21.480] info:    rtx.uniqueObjectDistance = 10
+[11:25:21.480] info:    rtx.dlfg.presentOnGraphicsQueue = True
+[11:25:21.480] info:    rtx.viewModel.enable = True
+[11:25:21.480] info:    rtx.subsurface.disableThinOpaqueInSecondaryRays = True
+[11:25:21.480] info:    rtx.sparseRendering.enableSparseRendering = True
+[11:25:21.480] info:    rtx.viewDistance.noiseScale = 20
+[11:25:21.480] info:    rtx.localtonemap.exposure = 0.214057
+[11:25:21.480] info:    rtx.volumetrics.atmosphereHeightMeters = 2000
+[11:25:21.480] info:    rtx.volumetrics.enableTranslucentShadows = True
+[11:25:21.480] info:    rtx.spatiallyHashedRadianceCache.staleFrameNumber = 1024
+[11:25:21.480] info:    rtx.enableCulling = False
+[11:25:21.480] info:    rtx.autoExposure.evMaxValue = 1.5
+[11:25:21.480] info:    rtx.ignoreSkyIfCameraInMedium = True
+[11:25:21.480] info:    rtx.spatiallyHashedRadianceCache.maxNumFramesToAccumulate = 1000
+[11:25:21.480] info:    rtx.volumetrics.froxelMaxDistanceMeters = 256
+[11:25:21.480] info:    rtx.neuralRadianceCache.wrapPositionsToSceneBounds = True
+[11:25:21.480] info:    rtx.neuralRadianceCache.selfTrainingAttenuation = 0.1
+[11:25:21.480] info:    rtx.localtonemap.exposurePreferenceSigma = 3.5
+[11:25:21.480] info:    rtx.spatiallyHashedRadianceCache.queryForThinOpaquePrimaryView = True
+[11:25:21.480] info:    rtx.sceneScale = 0.01
+[11:25:21.480] info:    rtx.opacityMicromap.enable = False
+[11:25:21.480] info:    rtx.remixMenuKeyBinds = CTRL,SHFT,ALT,PAUSE
+[11:25:21.480] info:    rtx.showLegacyACESOption = True
+[11:25:21.480] info:  Built-in extension providers:
+[11:25:21.480] info:    Win32 WSI
+[11:25:21.480] info:    OpenVR
+[11:25:21.480] info:    OpenXR
+[11:25:21.480] info:  OpenVR: could not open registry key, status 2
+[11:25:21.482] info:  OpenVR: Failed to locate module
+[11:25:21.495] info:  Enabled instance extensions:
+[11:25:21.495] info:    VK_KHR_external_memory_capabilities
+[11:25:21.495] info:    VK_KHR_external_semaphore_capabilities
+[11:25:21.495] info:    VK_KHR_get_physical_device_properties2
+[11:25:21.495] info:    VK_KHR_get_surface_capabilities2
+[11:25:21.495] info:    VK_KHR_surface
+[11:25:21.495] info:    VK_KHR_win32_surface
+[11:25:21.495] info:  Enabled Layer Names:
+[11:25:21.537] warn:  Skipping Integrated GPU adapter: AMD Radeon(TM) Graphics
+[11:25:21.549] info:  Vulkan instance layers:
+[11:25:21.549] info:    GalaxyOverlayVkLayer
+[11:25:21.549] info:    GalaxyOverlayVkLayer_DEBUG
+[11:25:21.549] info:    GalaxyOverlayVkLayer_VERBOSE
+[11:25:21.549] info:    VK_LAYER_AMD_switchable_graphics
+[11:25:21.549] info:    VK_LAYER_EOS_Overlay
+[11:25:21.549] info:    VK_LAYER_NV_optimus
+[11:25:21.549] info:    VK_LAYER_NV_present
+[11:25:21.549] info:    VK_LAYER_OBS_HOOK
+[11:25:21.549] info:    VK_LAYER_ROCKSTAR_GAMES_social_club
+[11:25:21.549] info:    VK_LAYER_VALVE_steam_fossilize
+[11:25:21.549] info:    VK_LAYER_VALVE_steam_overlay
+[11:25:21.549] info:  Vulkan instance extensions:
+[11:25:21.549] info:    VK_EXT_debug_report
+[11:25:21.549] info:    VK_EXT_debug_utils
+[11:25:21.549] info:    VK_EXT_direct_mode_display
+[11:25:21.549] info:    VK_EXT_surface_maintenance1
+[11:25:21.549] info:    VK_EXT_swapchain_colorspace
+[11:25:21.549] info:    VK_KHR_device_group_creation
+[11:25:21.549] info:    VK_KHR_display
+[11:25:21.549] info:    VK_KHR_external_fence_capabilities
+[11:25:21.549] info:    VK_KHR_external_memory_capabilities
+[11:25:21.549] info:    VK_KHR_external_semaphore_capabilities
+[11:25:21.549] info:    VK_KHR_get_display_properties2
+[11:25:21.549] info:    VK_KHR_get_physical_device_properties2
+[11:25:21.549] info:    VK_KHR_get_surface_capabilities2
+[11:25:21.549] info:    VK_KHR_portability_enumeration
+[11:25:21.549] info:    VK_KHR_surface
+[11:25:21.549] info:    VK_KHR_surface_maintenance1
+[11:25:21.549] info:    VK_KHR_surface_protected_capabilities
+[11:25:21.549] info:    VK_KHR_win32_surface
+[11:25:21.549] info:    VK_LUNARG_direct_driver_loading
+[11:25:21.549] info:    VK_NV_external_memory_capabilities
+[11:25:21.552] info:  D3D9: VK_FORMAT_D16_UNORM_S8_UINT -> VK_FORMAT_D24_UNORM_S8_UINT
+[11:25:21.552] info:  NVIDIA GeForce RTX 5070:
+[11:25:21.552] info:    Driver: 621.24.0
+[11:25:21.552] info:    Vulkan: 1.4.357
+[11:25:21.553] info:    Memory Heap[0]: 
+[11:25:21.553] info:      Size: 11943 MiB
+[11:25:21.553] info:      Flags: 0x1
+[11:25:21.553] info:      Memory Type[1]: Property Flags = 0x1
+[11:25:21.553] info:      Memory Type[4]: Property Flags = 0x7
+[11:25:21.553] info:    Memory Heap[1]: 
+[11:25:21.553] info:      Size: 15826 MiB
+[11:25:21.553] info:      Flags: 0x0
+[11:25:21.553] info:      Memory Type[0]: Property Flags = 0x0
+[11:25:21.553] info:      Memory Type[2]: Property Flags = 0x6
+[11:25:21.553] info:      Memory Type[3]: Property Flags = 0xe
+[11:25:21.553] info:  Process set as DPI aware
+[11:25:21.553] info:  Device properties:
+[11:25:21.553] info:    Device name:     : NVIDIA GeForce RTX 5070
+[11:25:21.553] info:    Vendor name:     : NVIDIA
+[11:25:21.553] info:    Device ID:       : 0x2f04
+[11:25:21.553] info:    Vendor ID:       : 0x10de
+[11:25:21.553] info:    Driver version   : 621.24.0
+[11:25:21.553] info:  Enabled device extensions:
+[11:25:21.553] info:    VK_EXT_4444_formats
+[11:25:21.553] info:    VK_EXT_calibrated_timestamps
+[11:25:21.553] info:    VK_EXT_conservative_rasterization
+[11:25:21.553] info:    VK_EXT_custom_border_color
+[11:25:21.553] info:    VK_EXT_depth_clip_enable
+[11:25:21.553] info:    VK_EXT_extended_dynamic_state
+[11:25:21.553] info:    VK_EXT_full_screen_exclusive
+[11:25:21.553] info:    VK_EXT_memory_priority
+[11:25:21.553] info:    VK_EXT_opacity_micromap
+[11:25:21.553] info:    VK_EXT_robustness2
+[11:25:21.553] info:    VK_EXT_shader_atomic_float
+[11:25:21.553] info:    VK_EXT_shader_demote_to_helper_invocation
+[11:25:21.553] info:    VK_EXT_shader_viewport_index_layer
+[11:25:21.553] info:    VK_EXT_transform_feedback
+[11:25:21.553] info:    VK_EXT_vertex_attribute_divisor
+[11:25:21.553] info:    VK_KHR_acceleration_structure
+[11:25:21.553] info:    VK_KHR_buffer_device_address
+[11:25:21.553] info:    VK_KHR_create_renderpass2
+[11:25:21.553] info:    VK_KHR_deferred_host_operations
+[11:25:21.553] info:    VK_KHR_depth_stencil_resolve
+[11:25:21.556] info:    VK_KHR_draw_indirect_count
+[11:25:21.556] info:    VK_KHR_driver_properties
+[11:25:21.556] info:    VK_KHR_external_memory
+[11:25:21.556] info:    VK_KHR_external_memory_win32
+[11:25:21.556] info:    VK_KHR_external_semaphore
+[11:25:21.556] info:    VK_KHR_external_semaphore_win32
+[11:25:21.556] info:    VK_KHR_image_format_list
+[11:25:21.556] info:    VK_KHR_maintenance4
+[11:25:21.556] info:    VK_KHR_pipeline_library
+[11:25:21.556] info:    VK_KHR_push_descriptor
+[11:25:21.556] info:    VK_KHR_ray_query
+[11:25:21.556] info:    VK_KHR_ray_tracing_pipeline
+[11:25:21.556] info:    VK_KHR_sampler_mirror_clamp_to_edge
+[11:25:21.556] info:    VK_KHR_shader_float16_int8
+[11:25:21.556] info:    VK_KHR_shader_float_controls
+[11:25:21.556] info:    VK_KHR_swapchain
+[11:25:21.556] info:    VK_KHR_synchronization2
+[11:25:21.556] info:    VK_NVX_binary_import
+[11:25:21.556] info:    VK_NVX_image_view_handle
+[11:25:21.556] info:    VK_NV_low_latency
+[11:25:21.557] info:    VK_NV_present_metering
+[11:25:21.557] info:    VK_NV_ray_tracing_invocation_reorder
+[11:25:21.557] info:  Device features:
+[11:25:21.557] info:    robustBufferAccess                     : 1
+[11:25:21.557] info:    fullDrawIndexUint32                    : 1
+[11:25:21.557] info:    imageCubeArray                         : 1
+[11:25:21.557] info:    independentBlend                       : 1
+[11:25:21.557] info:    geometryShader                         : 1
+[11:25:21.557] info:    tessellationShader                     : 0
+[11:25:21.557] info:    sampleRateShading                      : 1
+[11:25:21.557] info:    dualSrcBlend                           : 0
+[11:25:21.557] info:    logicOp                                : 0
+[11:25:21.557] info:    multiDrawIndirect                      : 0
+[11:25:21.557] info:    drawIndirectFirstInstance              : 0
+[11:25:21.557] info:    depthClamp                             : 1
+[11:25:21.557] info:    depthBiasClamp                         : 1
+[11:25:21.557] info:    fillModeNonSolid                       : 1
+[11:25:21.557] info:    depthBounds                            : 1
+[11:25:21.557] info:    multiViewport                          : 1
+[11:25:21.557] info:    samplerAnisotropy                      : 1
+[11:25:21.557] info:    textureCompressionBC                   : 1
+[11:25:21.557] info:    occlusionQueryPrecise                  : 1
+[11:25:21.557] info:    pipelineStatisticsQuery                : 1
+[11:25:21.557] info:    vertexPipelineStoresAndAtomics         : 1
+[11:25:21.557] info:    fragmentStoresAndAtomics               : 0
+[11:25:21.557] info:    shaderImageGatherExtended              : 0
+[11:25:21.557] info:    shaderStorageImageExtendedFormats      : 0
+[11:25:21.557] info:    shaderStorageImageReadWithoutFormat    : 1
+[11:25:21.557] info:    shaderStorageImageWriteWithoutFormat   : 1
+[11:25:21.557] info:    shaderClipDistance                     : 1
+[11:25:21.557] info:    shaderCullDistance                     : 1
+[11:25:21.557] info:    shaderFloat64                          : 0
+[11:25:21.557] info:    shaderInt64                            : 1
+[11:25:21.557] info:    variableMultisampleRate                : 0
+[11:25:21.557] info:    hostQueryReset                         : 1
+[11:25:21.557] info:    scalarBlockLayout                      : 1
+[11:25:21.557] info:    uniformBufferStandardLayout            : 1
+[11:25:21.557] info:  VK_EXT_4444_formats
+[11:25:21.557] info:    formatA4R4G4B4                         : 1
+[11:25:21.557] info:    formatA4B4G4R4                         : 1
+[11:25:21.557] info:  VK_EXT_custom_border_color
+[11:25:21.557] info:    customBorderColors                     : 1
+[11:25:21.557] info:    customBorderColorWithoutFormat         : 1
+[11:25:21.557] info:  VK_EXT_depth_clip_enable
+[11:25:21.557] info:    depthClipEnable                        : 1
+[11:25:21.557] info:  VK_EXT_extended_dynamic_state
+[11:25:21.557] info:    extendedDynamicState                   : 1
+[11:25:21.557] info:  VK_EXT_memory_priority
+[11:25:21.557] info:    memoryPriority                         : 1
+[11:25:21.557] info:  VK_EXT_robustness2
+[11:25:21.557] info:    robustBufferAccess2                    : 1
+[11:25:21.557] info:    robustImageAccess2                     : 0
+[11:25:21.557] info:    nullDescriptor                         : 1
+[11:25:21.557] info:  VK_EXT_shader_demote_to_helper_invocation
+[11:25:21.557] info:    shaderDemoteToHelperInvocation         : 1
+[11:25:21.557] info:  VK_EXT_transform_feedback
+[11:25:21.557] info:    transformFeedback                      : 1
+[11:25:21.557] info:    geometryStreams                        : 0
+[11:25:21.557] info:  VK_EXT_vertex_attribute_divisor
+[11:25:21.557] info:    vertexAttributeInstanceRateDivisor     : 1
+[11:25:21.557] info:    vertexAttributeInstanceRateZeroDivisor : 1
+[11:25:21.557] info:  VK_KHR_buffer_device_address
+[11:25:21.557] info:    bufferDeviceAddress                    : 1
+[11:25:21.558] info:  Queue families:
+[11:25:21.558] info:    Graphics : 0
+[11:25:21.558] info:    Transfer : 1
+[11:25:21.558] info:    Async Compute : 2
+[11:25:21.558] info:    Present : 0
+[11:25:21.787] info:  DXVK: Read 0 valid state cache entries
+[11:25:21.787] info:  DXVK: Using 10 compiler threads
+[11:25:21.808] info:  [RTX info] Neural Radiance Cache: supported
+[11:25:23.915] info:  Reflex initialized successfully.
+[11:25:23.920] info:  Automatic Graphics Preset in use (Set rtx.graphicsPreset to something other than Auto use a non-automatic preset)
+[11:25:23.920] info:  NVIDIA Blackwell architecture detected, setting default graphics settings to Ultra
+[11:25:23.920] info:  Automatic Raytrace Mode Preset in use (Set rtx.raytraceModePreset to something other than Auto use a non-automatic preset)
+[11:25:23.920] info:  NVIDIA architecture detected, setting default raytrace modes to Trace Ray (Indirect Integrate) and Ray Query (GBuffer, Direct Integrate)
+[11:25:24.011] info:  [RTX info] Opacity Micromap: supported
+[11:25:24.011] info:  [RTX info] Shader Execution Reordering: supported
+[11:25:24.011] info:  [RTX info] Shader Execution Reordering: enabled
+[11:25:24.011] info:  CPU supports SIMD: AVX2
+[11:25:24.013] info:  D3D9DeviceEx::ResetSwapChain:
+[11:25:24.013] info:    Requested Presentation Parameters
+[11:25:24.013] info:      - Width:              854
+[11:25:24.013] info:      - Height:             480
+[11:25:24.013] info:      - Format:             D3D9Format::Unknown
+[11:25:24.013] info:      - Auto Depth Stencil: false
+[11:25:24.013] info:                  ^ Format: D3D9Format::Unknown
+[11:25:24.013] info:      - Windowed:           true
+[11:25:24.034] info:  Presenter: Actual swap chain properties:
+[11:25:24.034] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[11:25:24.034] info:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR
+[11:25:24.034] info:    Buffer size:  854x480
+[11:25:24.034] info:    Image count:  3
+[11:25:24.034] info:    Exclusive FS: 2
+[11:25:24.182] info:  Presenter: Actual swap chain properties:
+[11:25:24.182] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[11:25:24.182] info:    Present mode: VK_PRESENT_MODE_FIFO_KHR
+[11:25:24.182] info:    Buffer size:  854x480
+[11:25:24.182] info:    Image count:  3
+[11:25:24.182] info:    Exclusive FS: 2
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Blanked 0 account values in the process command line
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix API loaded successfully
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix API started
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: GL interop: got Remix info: dxvkDoneSemaphore_Handle=0x132c, clientDoneSemaphore_Handle=0x1804, imageMemory_Handle=0xffffffffffffffff, w=0, h=0
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.gl.TextureOverlay/]: TextureOverlay initialized
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: GL interop created: vkDoneSemaphore=0x1, clientDoneSemaphore=0x2
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.te.ChunkManager/]: ChunkManager init
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.li.LightManager/]: Light manager initialized
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.sk.SkyRenderer/]: Sky renderer initialized (Rayleigh+Mie dome light)
+[11:25:24.292] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\water.conf...
+[11:25:24.292] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\water.conf
+[11:25:24.292] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.underwater (priority 20000.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\water.conf
+[11:25:24.293] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\view_distance.conf...
+[11:25:24.293] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\view_distance.conf
+[11:25:24.293] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.view_distance (priority 3000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\view_distance.conf
+[11:25:24.293] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\volumetrics\settling.conf...
+[11:25:24.294] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\volumetrics\settling.conf
+[11:25:24.294] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.volumetrics.settling (priority 3100.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\volumetrics\settling.conf
+[11:25:24.294] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\thunder.conf...
+[11:25:24.294] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\thunder.conf
+[11:25:24.294] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.weather.thunder (priority 5500.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\thunder.conf
+[11:25:24.295] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\rain.conf...
+[11:25:24.295] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\rain.conf
+[11:25:24.295] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.weather.rain (priority 5000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\rain.conf
+[11:25:24.295] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dawn.conf...
+[11:25:24.296] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dawn.conf
+[11:25:24.296] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.dawn (priority 4000.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dawn.conf
+[11:25:24.296] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\day.conf...
+[11:25:24.296] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\day.conf
+[11:25:24.296] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.day (priority 4001.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\day.conf
+[11:25:24.297] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dusk.conf...
+[11:25:24.297] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dusk.conf
+[11:25:24.297] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.dusk (priority 4002.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dusk.conf
+[11:25:24.297] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\night.conf...
+[11:25:24.298] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\night.conf
+[11:25:24.298] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.night (priority 4003.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\night.conf
+[11:25:24.299] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\biomes\plains.conf...
+[11:25:24.299] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\biomes\plains.conf
+[11:25:24.299] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.biome.plains (priority 6000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\biomes\plains.conf
+[11:25:24.299] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\zones\cave.conf...
+[11:25:24.299] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\zones\cave.conf
+[11:25:24.300] info:  Parsed config file.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.zone.cave (priority 11000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\zones\cave.conf
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Config option-layers acquired - conf-layer blending active
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix renderer initialized successfully!
+[11:25:24] [Render thread/INFO] [RTX Remix/]: RTX Remix renderer created successfully
+[11:25:24.313] warn:  [D3D9WindowProc] Swapchain handle is invalid, some of its values may not be correct.
+[11:25:24.322] info:  [RTX-Compatibility-Info] Trying to raytrace but not detecting a valid camera.
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: imported color image texture=5 size=854x480
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: imported depth image texture=6 size=569x320
+[11:25:24.335] info:  Presenter: Actual swap chain properties:
+[11:25:24.335] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[11:25:24.335] info:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR
+[11:25:24.335] info:    Buffer size:  854x480
+[11:25:24.335] info:    Image count:  3
+[11:25:24.335] info:    Exclusive FS: 2
+[11:25:24.351] info:  Attempting to parse option layer: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\shared.conf...
+[11:25:24.351] info:  No config file found at: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\shared.conf
+[11:25:24.352] info:  Serializing config file: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\shared.conf
+[11:25:24] [Render thread/INFO] [mojang/Library]: OpenAL initialized on device OpenAL Soft on Altavoces (2- INZONE H3)
+[11:25:24] [Render thread/INFO] [minecraft/SoundEngine]: Sound engine started
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x1024x1 minecraft:textures/atlas/blocks.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[11:25:24] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[11:25:24] [Render thread/INFO] [ne.ne.ne.cl.en.an.js.AnimationLoader/]: Loaded 0 entity animations
+[11:25:24] [Render thread/INFO] [co.nv.rt.mi.li.BlockLightRuleManager/]: Loaded 16 block light rules
+[11:42:47.562] info:  Presenter: Actual swap chain properties:
+[11:42:47.562] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[11:42:47.562] info:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR
+[11:42:47.562] info:    Buffer size:  1922x1083
+[11:42:47.562] info:    Image count:  3
+[11:42:47.562] info:    Exclusive FS: 2
+[11:42:47.622] info:  D3D9DeviceEx::ResetSwapChain:
+[11:42:47.622] info:    Requested Presentation Parameters
+[11:42:47.622] info:      - Width:              1922
+[11:42:47.622] info:      - Height:             1083
+[11:42:47.622] info:      - Format:             D3D9Format::X8R8G8B8
+[11:42:47.622] info:      - Auto Depth Stencil: false
+[11:42:47.622] info:                  ^ Format: D3D9Format::Unknown
+[11:42:47.622] info:      - Windowed:           true
+[11:42:47] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: imported color image texture=5 size=1922x1083
+[11:42:47] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: imported depth image texture=6 size=1115x628
+[11:42:54] [Render thread/WARN] [minecraft/Minecraft]: Couldn't acquire next surface texture with config Optional[Configuration[width=1922, height=1083, presentMode=FIFO]]
+com.mojang.renderpearl.api.device.SurfaceException: Cannot acquire minimized window
+	at TRANSFORMER/minecraft@26.3/com.mojang.renderpearl.backend.opengl.GlSurface.acquireNextTexture(GlSurface.java:47) ~[minecraft-patched-26.3.0.103.jar:?] {neoforge:mixin[APP:rtx-remix-renderer.mixins.json:RenderSystemMixin from mod rtx_remix_renderer]}
+	at TRANSFORMER/minecraft@26.3/com.mojang.renderpearl.frontend.FrontendGpuSurface.acquireNextTexture(FrontendGpuSurface.java:77) ~[minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.Minecraft.renderFrame(Minecraft.java:1291) [minecraft-patched-26.3.0.103.jar:?] {neoforge:access_transformer,neoforge:access_transformer,neoforge:mixin[APP:rtx-remix-renderer.mixins.json:MinecraftClientMixin from mod rtx_remix_renderer,APP:rtx-remix-renderer.mixins.json:UnfocusedFramerateMixin from mod rtx_remix_renderer]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.Minecraft.runTick(Minecraft.java:1237) [minecraft-patched-26.3.0.103.jar:?] {neoforge:access_transformer,neoforge:access_transformer,neoforge:mixin[APP:rtx-remix-renderer.mixins.json:MinecraftClientMixin from mod rtx_remix_renderer,APP:rtx-remix-renderer.mixins.json:UnfocusedFramerateMixin from mod rtx_remix_renderer]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.Minecraft.run(Minecraft.java:938) [minecraft-patched-26.3.0.103.jar:?] {neoforge:access_transformer,neoforge:access_transformer,neoforge:mixin[APP:rtx-remix-renderer.mixins.json:MinecraftClientMixin from mod rtx_remix_renderer,APP:rtx-remix-renderer.mixins.json:UnfocusedFramerateMixin from mod rtx_remix_renderer]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.main.Main.main(Main.java:294) [minecraft-patched-26.3.0.103.jar:?] {}
+	at net.neoforged.fml.startup.Client.main(Client.java:19) [loader-12.0.12.jar:12.0] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:57) [DevLaunch-1.0.2.jar:?] {}
+[11:43:09.559] info:  Presenter: Actual swap chain properties:
+[11:43:09.559] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[11:43:09.559] info:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR
+[11:43:09.559] info:    Buffer size:  1922x1083
+[11:43:09.559] info:    Image count:  3
+[11:43:09.559] info:    Exclusive FS: 2
+
+> Task :versions:26.3:neoforge:runClient FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':versions:26.3:neoforge:runClient'.
+> Process 'command 'C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot\bin\java.exe'' finished with non-zero exit value -1
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 27m 21s
+13 actionable tasks: 4 executed, 9 up-to-date
+EXIT 1

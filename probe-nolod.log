@@ -1,0 +1,1152 @@
+Picked up JAVA_TOOL_OPTIONS: -Drtxremix.farTerrainLod=false -Drtxremix.extendedHorizon=false
+
+> Configure project :versions:26.3:neoforge
+Build target arches: win64, arm64 (fat JAR)
+
+> Task :copyRuntimeConfig UP-TO-DATE
+> Task :compileNativeWin64 UP-TO-DATE
+> Task :fetchRuntimeSdkWin64 SKIPPED
+> Task :syncRuntimeSdk UP-TO-DATE
+> Task :versions:26.3:neoforge:createMinecraftArtifacts UP-TO-DATE
+> Task :versions:26.3:neoforge:compileJava UP-TO-DATE
+> Task :versions:26.3:neoforge:processResources
+> Task :versions:26.3:neoforge:migrateDevelopmentResourcePacks
+> Task :versions:26.3:neoforge:downloadAssets UP-TO-DATE
+> Task :versions:26.3:neoforge:prepareClientRun UP-TO-DATE
+> Task :fetchRuntimeTextures
+> Task :syncRuntimeTextures UP-TO-DATE
+> Task :setupRuntime
+> Task :versions:26.3:neoforge:classes
+
+> Task :versions:26.3:neoforge:runClient
+Picked up JAVA_TOOL_OPTIONS: -Drtxremix.farTerrainLod=false -Drtxremix.extendedHorizon=false
+2026-12-08T12:32:36.690350700Z main WARN Advanced terminal features are not available in this environment
+[13:32:36] [main/INFO] [ne.ne.fm.st.Entrypoint/]: JVM Uptime at startup: 113ms
+[13:32:36] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Starting FancyModLoader version 12.0.12 (CLIENT in DEV)
+[13:32:36] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Game directory: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run
+[13:32:36] [main/INFO] [ne.ne.fm.lo.EarlyServiceDiscovery/]: Found 2 early service jars (out of 149) in 16ms
+[13:32:36] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Loading FML Early Services:
+[13:32:36] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/earlydisplay/12.0.12/8437387fd35033b1ea0d3fac7cc28ced4efdc6b/earlydisplay-12.0.12.jar
+[13:32:36] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged.fancymodloader/loader/12.0.12/f097a25d6289aa0b289e7cdb6de83a5c8c72f77e/loader-12.0.12.jar
+[13:32:36] [main/INFO] [ne.ne.fm.lo.ImmediateWindowHandler/]: Loading ImmediateWindowProvider fmlearlywindow
+[13:32:37] [main/INFO] [ne.ne.fm.ea.re.ba.op.GlRenderer/]: GL info: NVIDIA GeForce RTX 5070/PCIe/SSE2 GL version 3.3.0 NVIDIA 621.47, NVIDIA Corporation
+[13:32:37] [ForkJoinPool.commonPool-worker-5/INFO] [ne.ne.fm.lo.mo.lo.GameLocator/]: Detected a joined NeoForge and Minecraft configuration. Applying filtering...
+[13:32:37] [ForkJoinPool.commonPool-worker-5/INFO] [ne.ne.fm.lo.mo.lo.InDevFolderLocator/CORE]: Got mod coordinates rtx_remix_renderer%%C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\build\classes\java\main;rtx_remix_renderer%%C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\versions\26.3\neoforge\build\resources\main from env
+[13:32:37] [ForkJoinPool.commonPool-worker-5/INFO] [ne.ne.fm.lo.mo.lo.JarInJarDependencyLocator/]: Found 35 dependencies adding them to mods collection
+[13:32:37] [ForkJoinPool.commonPool-worker-5/INFO] [ne.ne.fm.lo.mo.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		3d-Skin-Layers 1.11.4 (skinlayers3d)
+		Apollib 1.2.5 (apollib)
+		AppleSkin 3.0.10+mc26.3 (appleskin)
+		Balm 26.3.0.3 (balm)
+		Biomes O' Plenty 26.3.0.0.16 (biomesoplenty)
+		ChoiceTheorem's Overhauled Village 4.2.2b (ctov)
+		e4mc 6.2.3 (e4mc)
+		ElevatorMod 26.3-1.16.6 (elevatorid)
+		Elytra Slot 1.0.1 (elytra_slot)
+		FallingTree 25 (fallingtree)
+		Fast IP Ping 1.0.12 (fastipping)
+		Ferrite Core 9.0.0 (ferritecore)
+		GlitchCore 26.3.0.0.5 (glitchcore)
+		Gravestone Mod 1.0.41+26.3 (gravestone)
+		Jade 26.3.5+neoforge (jade)
+		JamLib 2.3.2+26.3.x (jamlib)
+		Just Enough Items 31.17.0.113 (jei)
+		KotlinLangForge 2.19.0-k2.4.21-3.1+neoforge (klf)
+		KumaAPI 26.3.0.1 (kuma_api)
+		LAN World Plug-n-Play 2.1.4 (mcwifipnp)
+		Lithostitched 2.0.6 (lithostitched)
+		Macaw's Doors 1.1.5 (mcwdoors)
+		Macaw's Fences and Walls 1.2.1 (mcwfences)
+		Macaw's Furniture 3.4.2 (mcwfurnitures)
+		Macaw's Trapdoors 1.1.5 (mcwtrpdoors)
+		Macaw's Windows 2.4.3 (mcwwindows)
+		MezzConfig 0.7.1 (mezz_config)
+		Minecraft 26.3 (minecraft)
+		ModernFix 5.27.23+mc26.3 (modernfix)
+		Moog's Structure Lib 3.4.2 (moogs_structures)
+		MoogsMineshaftsReimagined 1.1.0 (mmr)
+		MoogsVoyagerStructures 5.1.3 (mvs)
+		Mutants and Zombies 1.3.5-NeoForge-mc26.3 (mutantszombies)
+		NeoForge 26.3.0.103 (neoforge)
+		NetherPortalFix 26.3.0.1 (netherportalfix)
+		NotEnoughAnimations 1.12.7 (notenoughanimations)
+		Right Click Harvest 4.7.0+26.3.x (rightclickharvest)
+		RTX Remix for Minecraft 0.1.1-202612081232-0bb650c-dirty (rtx_remix_renderer)
+		SecurityCraft 1.10.2.1-beta4 (securitycraft)
+		ServerCore 1.5.20+26.3 (servercore)
+		Shogi 26.3.0.3 (shogi)
+		Shogi API 26.3.0.3 (shogi_api)
+		StreamsReflowing 2.17.3 (streamsreflowing)
+		TerraBlender 26.3.0.0.9 (terrablender)
+		TRansition 1.0.28 (transition)
+		TRender 1.0.17 (trender)
+		Waystones 26.3.0.2 (waystones)
+		Xaero's Minimap 26.6.2 (xaerominimap)
+		Xaero's World Map 1.47.2 (xaeroworldmap)
+		XaeroLib 1.8.5 (xaerolib)
+		YetAnotherConfigLib 3.9.7+26.3-neoforge (yet_another_config_lib_v3)
+		Zoomify 2.17.0+mc26.3 (zoomify)
+[13:32:38] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/5f66cc9f59b8efaa942155a3d5a30599bf6640dd/sponge-mixin-0.17.4+mixin.0.8.7.jar Service=FML Env=CLIENT
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Loading FML Plugins:
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/e4mc-neoforge-6.2.3.jar > kaleido-config-0.3.3+1.3.2.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > json-0.2.1.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-serialization-core-jvm-1.13.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-coroutines-jdk8-1.11.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > imageio-webp-3.12.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-io-bytestring-jvm-0.9.2.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/servercore-neoforge-1.5.20+26.3.jar > dazzleconf-core-1.3.0-M2.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-io-core-jvm-0.9.2.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > common-lang-3.12.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-coroutines-core-jvm-1.11.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > imageio-metadata-3.12.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/servercore-neoforge-1.5.20+26.3.jar > snakeyaml-2.7.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/lithostitched-2.0.6-neoforge-26.3.jar > apollib-1.2.5-neoforge-26.3.jar > json5-java-3.0.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > common-image-3.12.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-serialization-json-jvm-1.13.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > atomicfu-jvm-0.33.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > imageio-core-3.12.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-datetime-jvm-0.8.0-0.6.x-compat.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/servercore-neoforge-1.5.20+26.3.jar > dazzleconf-ext-snakeyaml-1.3.0-M2.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlinx-serialization-cbor-jvm-1.13.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlin-stdlib-2.4.21.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > common-io-3.12.0.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar > gson-0.2.1.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlin-reflect-2.4.21.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar > net.neoforged.neoforge-coremods-26.3.0.103.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlin-stdlib-jdk8-2.4.21.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]:  - mods/KotlinLangForge-2.19.0-k2.4.21-3.1+neoforge.jar > kotlin-stdlib-jdk7-2.4.21.jar
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Building game content classloader:
+ - apollib (jar(mods/lithostitched-2.0.6-neoforge-26.3.jar > apollib-1.2.5-neoforge-26.3.jar))
+ - appleskin (jar(mods/appleskin-neoforge-mc26.3-3.0.10.jar))
+ - balm (jar(mods/balm-neoforge-26.3-26.3.0.3.jar))
+ - biomesoplenty (jar(mods/BiomesOPlenty-neoforge-26.3-26.3.0.0.16.jar))
+ - ctov (jar(mods/[neoforge]ctov-26-3-4.2.2b-dev-shadow.jar))
+ - e4mc (jar(mods/e4mc-neoforge-6.2.3.jar))
+ - elevatorid (jar(mods/elevatorid-neoforge-26.3-1.16.6.jar))
+ - elytra_slot (jar(mods/elytra_slot-26.3-1.0.1.jar))
+ - fallingtree (jar(mods/FallingTree-26.3-25.jar))
+ - fastipping (jar(mods/fast-ip-ping-v1.0.12-mc26.3.jar))
+ - ferritecore (jar(mods/ferritecore-9.0.0-neoforge.jar))
+ - glitchcore (jar(mods/GlitchCore-neoforge-26.3-26.3.0.0.5.jar))
+ - gravestone (jar(mods/gravestone-neoforge-1.0.41+26.3.jar))
+ - jade (jar(mods/Jade-mc26.3-NeoForge-26.3.5.jar))
+ - jamlib (jar(mods/jamlib-neoforge-2.3.2+26.3.x.jar))
+ - jei (jar(mods/jei-26.3-neoforge-31.17.0.113.jar))
+ - kuma_api (jar(mods/balm-neoforge-26.3-26.3.0.3.jar > kuma-api-neoforge-26.3.0.1.jar))
+ - lithostitched (jar(mods/lithostitched-2.0.6-neoforge-26.3.jar))
+ - mcwdoors (jar(mods/mcw-doors-1.1.5-mc26.3neoforge.jar))
+ - mcwfences (jar(mods/mcw-fences-1.2.1-mc26.3neoforge.jar))
+ - mcwfurnitures (jar(mods/mcw-furniture-3.4.2-mc26.3neoforge.jar))
+ - mcwifipnp (jar(mods/mcwifipnp-2.1.4-26.3-neoforge.jar))
+ - mcwtrpdoors (jar(mods/mcw-trapdoors-1.1.5-mc26.3neoforge.jar))
+ - mcwwindows (jar(mods/mcw-windows-2.4.3-mc26.3neoforge.jar))
+ - mezz_config (jar(mods/jei-26.3-neoforge-31.17.0.113.jar > mezz_config-26.3-neoforge-0.7.1.jar))
+ - minecraft (composite(filtered(jar(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-26.3.0.103.jar)), filtered(jar(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-26.3.0.103.jar))))
+ - mixinextras.neoforge (jar(mods/servercore-neoforge-1.5.20+26.3.jar > mixinextras-neoforge-0.5.5.jar))
+ - mmr (jar(mods/MoogsMineshaftsReimagined-universal-1.21-1.1.0.jar))
+ - modernfix (jar(mods/modernfix-neoforge-5.27.23+mc26.3.jar))
+ - moogs_structures (jar(mods/MoogsStructureLib-neoforge-26.3-3.4.2.jar))
+ - mutantszombies (jar(mods/MutantsZombies-1.3.5-NeoForge-mc26.3.jar))
+ - mvs (jar(mods/MoogsVoyagerStructures-universal-1.21-5.1.3.jar))
+ - neoforge (composite(filtered(jar(C:/Users/ikerm/.gradle/caches/modules-2/files-2.1/net.neoforged/neoforge/26.3.0.103/7f09e9f66ccbf13570ef3cb5f3ff67a231d4d670/neoforge-26.3.0.103-universal.jar))))
+ - net.mezzdev.config.neoforge.distribution (jar(mods/mezz_config-26.3-neoforge-0.7.1-standalone.jar))
+ - net.neoforged.fml.generated (empty(VirtualJar/net.neoforged.fml.generated))
+ - netherportalfix (jar(mods/netherportalfix-neoforge-26.3-26.3.0.1.jar))
+ - notenoughanimations (jar(mods/notenoughanimations-neoforge-1.12.7-mc26.3.jar))
+ - rightclickharvest (jar(mods/rightclickharvest-neoforge-4.7.0+26.3.x.jar))
+ - rtx_remix_renderer (composite(folder(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/classes/java/main), folder(C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/resources/main)))
+ - securitycraft (jar(mods/[26.3] SecurityCraft v1.10.2.1-beta4.jar))
+ - servercore (jar(mods/servercore-neoforge-1.5.20+26.3.jar))
+ - shogi (jar(mods/shogi-neoforge-26.3-26.3.0.3.jar))
+ - shogi_api (jar(mods/shogi-neoforge-26.3-26.3.0.3.jar > net.blay09.mods.shogi-api-26.3.0.3.jar))
+ - skinlayers3d (jar(mods/skinlayers3d-neoforge-1.11.4-mc26.3.jar))
+ - streamsreflowing (jar(mods/StreamsReflowing-26.3-neoforge-2.17.3.jar))
+ - terrablender (jar(mods/TerraBlender-neoforge-26.3-26.3.0.0.9.jar))
+ - transition (jar(mods/notenoughanimations-neoforge-1.12.7-mc26.3.jar > TRansition-1.0.28-26.3-neoforge-SNAPSHOT.jar))
+ - trender (jar(mods/skinlayers3d-neoforge-1.11.4-mc26.3.jar > TRender-1.0.17-26.3-neoforge-SNAPSHOT.jar))
+ - waystones (jar(mods/waystones-neoforge-26.3-26.3.0.2.jar))
+ - xaerolib (jar(mods/xaerominimap-neoforge-26.3-26.6.2.jar > xaerolib-neoforge-26.3-1.8.5.jar))
+ - xaerominimap (jar(mods/xaerominimap-neoforge-26.3-26.6.2.jar))
+ - xaeroworldmap (jar(mods/xaeroworldmap-neoforge-26.3-1.47.2.jar))
+ - yet_another_config_lib_v3 (jar(mods/yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar))
+ - zoomify (jar(mods/zoomify-2.17.0+mc26.3-universal.jar))
+[13:32:38] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Built game content classloader in 49ms
+[13:32:38] [main/WARN] [mixin/]: Reference map 'xaerolib.refmap.json' for xaerolib.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/WARN] [RTX Remix/]: Display adapter query timed out: C:\Windows\System32\reg.exe
+[13:32:53] [main/INFO] [RTX Remix/]: Display adapter (PowerShell): Parsec Virtual Display Adapter (driver 0.45.0.0, unknown MiB video memory)
+[13:32:53] [main/INFO] [RTX Remix/]: Display adapter (PowerShell): NVIDIA GeForce RTX 5070 (driver 32.0.16.2147, unknown MiB video memory)
+[13:32:53] [main/INFO] [RTX Remix/]: Display adapter (PowerShell): AMD Radeon(TM) Graphics (driver 32.0.11034.2, unknown MiB video memory)
+[13:32:53] [main/INFO] [RTX Remix/]: RTX Remix capable GPU found: NVIDIA GeForce RTX 5070
+[13:32:53] [main/WARN] [mixin/]: Reference map 'xaeroworldmap.refmap.json' for xaeroworldmap.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/INFO] [ModernFix/]: Loaded configuration file for ModernFix [unknown]: 76 options available, 0 override(s) found
+[13:32:53] [main/INFO] [ModernFix/]: Applying Nashorn fix
+[13:32:53] [main/WARN] [mixin/]: Reference map 'glitchcore.refmap.json' for glitchcore.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/WARN] [mixin/]: Reference map 'glitchcore.refmap.json' for glitchcore.neoforge.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/WARN] [mixin/]: Reference map 'skinlayers3d.refmap.mixins.json' for skinlayers3d.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/WARN] [mixin/]: Reference map 'terrablender.refmap.json' for terrablender.neoforge.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/WARN] [mixin/]: Reference map 'biomesoplenty.refmap.json' for biomesoplenty.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/WARN] [mixin/]: Reference map 'biomesoplenty.refmap.json' for biomesoplenty.neoforge.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:53] [main/WARN] [mixin/]: Reference map 'yet_another_config_lib_v3.refmap.json' for yacl.mixins.json could not be read. If this is a development environment you can ignore this message
+[13:32:54] [main/WARN] [mixin/]: Error loading class: traben/entity_model_features/models/parts/EMFModelPart (java.lang.ClassNotFoundException: traben.entity_model_features.models.parts.EMFModelPart)
+[13:32:54] [main/WARN] [mixin/]: Error loading class: me/cominixo/betterf3/modules/TargetModule (java.lang.ClassNotFoundException: me.cominixo.betterf3.modules.TargetModule)
+[13:32:54] [main/WARN] [mixin/]: @Mixin target me.cominixo.betterf3.modules.TargetModule was not found securitycraft.mixins.json:f3.BetterF3TargetModuleMixin from mod securitycraft
+[13:32:54] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[13:32:55] [Datafixer Bootstrap #0/INFO] [mojang/DataFixerBuilder]: 310 Datafixer optimizations took 234 milliseconds
+[13:32:55] [main/ERROR] [os.dr.wi.re.HkeyPerformanceDataUtil/]: Unable to locate English counter names in registry Perflib 009. Counters may need to be rebuilt: 
+com.sun.jna.platform.win32.Win32Exception: El parámetro no es correcto.
+	at com.sun.jna.platform.win32.Advapi32Util.registryGetStringArray(Advapi32Util.java:921) ~[jna-platform-5.17.0.jar:5.17.0 (b0)] {}
+	at com.sun.jna.platform.win32.Advapi32Util.registryGetStringArray(Advapi32Util.java:898) ~[jna-platform-5.17.0.jar:5.17.0 (b0)] {}
+	at oshi.driver.windows.registry.HkeyPerformanceDataUtil.mapCounterIndicesFromRegistry(HkeyPerformanceDataUtil.java:274) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.driver.windows.registry.HkeyPerformanceDataUtil.<clinit>(HkeyPerformanceDataUtil.java:51) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.driver.windows.registry.ProcessPerformanceData.buildProcessMapFromRegistry(ProcessPerformanceData.java:45) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.queryProcessMapFromRegistry(WindowsOperatingSystem.java:328) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.util.Memoizer$1.get(Memoizer.java:65) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.processMapToList(WindowsOperatingSystem.java:298) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.windows.WindowsOperatingSystem.getProcess(WindowsOperatingSystem.java:292) [oshi-core-6.9.0.jar:6.9.0] {}
+	at oshi.software.os.OperatingSystem.getCurrentProcess(OperatingSystem.java:246) [oshi-core-6.9.0.jar:6.9.0] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.lambda$putSoftware$0(SystemReport.java:115) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.ignoreErrors(SystemReport.java:120) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.putSoftware(SystemReport.java:115) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.lambda$new$7(SystemReport.java:68) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.ignoreErrors(SystemReport.java:120) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.SystemReport.<init>(SystemReport.java:68) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.CrashReport.<init>(CrashReport.java:32) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.CrashReport.preload(CrashReport.java:226) [minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.main.Main.main(Main.java:160) [minecraft-patched-26.3.0.103.jar:?] {}
+	at net.neoforged.fml.startup.Client.main(Client.java:19) [loader-12.0.12.jar:12.0] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:57) [DevLaunch-1.0.2.jar:?] {}
+[13:32:55] [main/WARN] [os.ut.pl.wi.PerfCounterQuery/]: Unable to locate English counter names in registry Perflib 009. Assuming English counters. Error 0x80070057. See https://support.microsoft.com/en-us/help/300956/how-to-manually-rebuild-performance-counter-library-values
+[13:32:55] [main/WARN] [os.ut.pl.wi.PerfCounterWildcardQuery/]: Failed to locate performance object for Process in the registry. Performance counters may be corrupt. Pdh call failed with error code 0xC0000BB8
+[13:32:55] [main/INFO] [os.ut.pl.wi.PerfCounterWildcardQuery/]: Disabling further attempts to query Process.
+[13:32:56] [pool-18-thread-1/INFO] [minecraft/Bootstrap]: ModernFix reached bootstrap stage (19.80 s after launch)
+[13:32:58] [pool-18-thread-1/INFO] [minecraft/Bootstrap]: Vanilla bootstrap took 2776 milliseconds
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, set, time] and [time, set, timemarker] with inputs: [0, 0s, 0d, 0t]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, set, timemarker] and [time, set, time] with inputs: [012]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, of, clock, set, time] and [time, of, clock, set, timemarker] with inputs: [0, 0s, 0d, 0t]
+[13:32:59] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [time, of, clock, set, timemarker] and [time, of, clock, set, time] with inputs: [012]
+[13:32:59] [modloading-worker-0/INFO] [StreamsReflowing/]: StreamsReflowing initializing on NeoForge (development environment)
+[13:32:59] [modloading-worker-0/INFO] [STDOUT/]: [dev.tr7zw.trender.gui.impl.client.LibGuiClient:onInitializeClient:37]: [TRender] Initializing Client...
+[13:32:59] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 26.3.0.103, for MC 26.3
+[13:32:59] [modloading-worker-0/INFO] [me.fa.fa.FastIpPingMod/]: ping & connect fast!
+[13:32:59] [modloading-worker-0/INFO] [JamLib/]: Initializing JamLib on NeoForge
+[13:32:59] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Registering common data for channel xaerolib:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Registering client data for channel xaerolib:main!
+[13:32:59] [modloading-worker-0/ERROR] [ne.ne.ne.co.OnlyInWarningsHandler/]: The mod jamlib uses the @OnlyIn annotation; the runtime member-stripping behaviour of this annotation is no longer present, which may lead to issues if that behaviour was relied upon
+[13:32:59] [modloading-worker-0/ERROR] [ne.ne.ne.co.OnlyInWarningsHandler/]: @OnlyIn used on class io.github.jamalam360.jamlib.client.impl.keymapping.ScreenKeyMappingHelper
+[13:32:59] [modloading-worker-0/INFO] [co.og.el.ElytraSlotCommon/]: Elytra Slot Mod (NeoForge) Initializing...
+[13:32:59] [modloading-worker-0/INFO] [RTX Remix/]: RTX Remix Renderer v0.1.1-202612081232-0bb650c-dirty initializing...
+[13:32:59] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Loading primary common config for channel xaerolib:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Loading server config profiles for channel xaerolib:main!
+[13:32:59] [modloading-worker-0/WARN] [co.nv.rt.mi.NativeExtractor/]: No native/ directory in mod archive, skipping extraction
+[13:32:59] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Loading primary client config for channel xaerolib:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Loading client config profiles for channel xaerolib:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.hu.mi.MinimapLogs/]: Xaero's Minimap: World Map found!
+[13:32:59] [modloading-worker-0/INFO] [ne.bl.mo.ba.ne.pl.co.in.NeoForgeBalmConfig/]: Registering config for waystones:common (LOCAL) with 32 properties.
+[13:32:59] [modloading-worker-0/INFO] [xa.hu.mi.MinimapLogs/]: No Optifine!
+[13:32:59] [modloading-worker-0/INFO] [xa.hu.mi.MinimapLogs/]: Xaero's Minimap: No Vivecraft!
+[13:32:59] [modloading-worker-0/INFO] [RTX Remix/]: Chunk-load neighbour re-flags: filtered by snapshot mask (rtxremix.chunk.neighbourReflagFilter=true)
+[13:32:59] [modloading-worker-0/INFO] [xa.hu.mi.MinimapLogs/]: Xaero's Minimap: Waystones found!
+[13:32:59] [modloading-worker-0/INFO] [xa.ma.WorldMap/]: Registering common data for channel xaeroworldmap:main!
+[13:32:59] [modloading-worker-0/INFO] [RTX Remix/]: Client light snapshot: live map while RTX capture is on (rtxremix.light.vanillaSnapshot=false)
+[13:32:59] [modloading-worker-0/INFO] [RTX Remix/]: Local chunk batch pacing: permitted while RTX capture is on, 1.0 ms of measured chunk apply or 24 chunks per tick, backlog share 1/10 up to 10.0 ms or 240 chunks (rtxremix.chunk.localBatchPacing=true), unloads 1.0 ms of measured unload per tick (rtxremix.chunk.localUnloadPacing=true)
+[13:32:59] [modloading-worker-0/INFO] [RTX Remix/]: Client sky-light surface scan: seeded from the WORLD_SURFACE heightmap (rtxremix.light.vanillaSurfaceScan=false)
+[13:32:59] [modloading-worker-0/INFO] [xa.ma.WorldMap/]: Registering client data for channel xaeroworldmap:main!
+[13:32:59] [modloading-worker-0/INFO] [me.we.se.co.ServerCore/]: [ServerCore] Loaded V1.5.20+26.3!
+[13:32:59] [modloading-worker-0/INFO] [xa.ma.WorldMap/]: Loading primary common config for channel xaeroworldmap:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.ma.WorldMap/]: Loading server config profiles for channel xaeroworldmap:main!
+[13:32:59] [modloading-worker-0/INFO] [YetAnotherConfigLib/]: Deserializing YACLConfig from 'C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\config\yacl.json5'
+[13:32:59] [modloading-worker-0/INFO] [xa.ma.WorldMap/]: Loading primary client config for channel xaeroworldmap:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.ma.WorldMap/]: Loading client config profiles for channel xaeroworldmap:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.co.HudMod/]: Registering common data for channel xaerominimap:main!
+[13:32:59] [modloading-worker-0/INFO] [Right Click Harvest/]: Initializing Right Click Harvest on NEOFORGE
+[13:32:59] [modloading-worker-0/INFO] [RTX Remix/]: Found RTX Remix SDK at: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\remix-sdk\d3d9.dll
+[13:32:59] [modloading-worker-0/INFO] [xa.co.HudMod/]: Registering client data for channel xaerominimap:main!
+[13:32:59] [modloading-worker-0/INFO] [RTX Remix/]: RTX Remix Renderer mod setup complete
+[13:32:59] [modloading-worker-0/INFO] [xa.co.HudMod/]: Loading primary common config for channel xaerominimap:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.co.HudMod/]: Loading server config profiles for channel xaerominimap:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.co.HudMod/]: Loading primary client config for channel xaerominimap:main!
+[13:32:59] [modloading-worker-0/INFO] [xa.co.HudMod/]: Loading client config profiles for channel xaerominimap:main!
+[13:32:59] [modloading-worker-0/INFO] [me.je.li.lo.PluginCaller/]: Sending ConfigManager...
+[13:32:59] [modloading-worker-0/INFO] [me.je.li.lo.PluginCaller/]: Sending ConfigManager took 1.006 milliseconds
+[13:33:01] [modloading-sync-worker/WARN] [ne.ne.fm.co.ConfigTracker/CONFIG]: Configuration file C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\config\waystones-local.toml is not correct. Correcting
+[13:33:01] [Render thread/INFO] [mojang/MinecraftServicesDiscoveryService]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[13:33:01] [Render thread/INFO] [minecraft/Minecraft]: Setting user: Dev
+[13:33:01] [Render thread/INFO] [minecraft/Minecraft]: Backend library: LWJGL version 3.4.3+4
+[13:33:01] [Render thread/INFO] [RTX Remix/]: OpenGL context: NVIDIA Corporation / NVIDIA GeForce RTX 5070/PCIe/SSE2 / 4.6.0 NVIDIA 621.47
+[13:33:01] [Render thread/INFO] [RTX Remix/]: GL interop sync: GL timeline semaphores (GL_NV_timeline_semaphore)
+[13:33:01] [Render thread/INFO] [minecraft/Minecraft]: Using graphics backend OpenGL, using drivers: 4.6.0 NVIDIA 621.47
+[13:33:01] [Render thread/INFO] [minecraft/Minecraft]: Using graphics device: NVIDIA GeForce RTX 5070/PCIe/SSE2 (NVIDIA Corporation)
+[13:33:01] [Render thread/INFO] [minecraft/Minecraft]: Using graphics device extensions: GL_ARB_multi_draw_indirect, GL_ARB_shader_draw_parameters, GL_ARB_base_instance, GL_KHR_debug, GL_ARB_draw_indirect, GL_ARB_clip_control, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[13:33:02] [Render thread/INFO] [mojang/Window]: Created window using SDL video driver: windows
+[13:33:02] [Render thread/INFO] [co.nv.rt.mi.te.ca.SectionBuildConcurrency/]: Section builders: 8 (vanilla would allocate 16, rtxremix.chunk.sectionBuilders=8)
+[13:33:02] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Loading XaeroLib common 1/2!
+[13:33:02] [modloading-worker-0/INFO] [ne.ne.ne.co.VersionChecker/]: Starting version check for 8 mods
+[13:33:02] [version-checker7/INFO] [ne.ne.ne.co.VersionChecker/]: [mcwfurnitures] Found status: BETA Current: 3.4.2 Target: null
+[13:33:02] [version-checker3/INFO] [ne.ne.ne.co.VersionChecker/]: [mcwtrpdoors] Found status: BETA Current: 1.1.5 Target: null
+[13:33:02] [version-checker1/INFO] [ne.ne.ne.co.VersionChecker/]: [mcwdoors] Found status: BETA Current: 1.1.5 Target: null
+[13:33:02] [version-checker4/INFO] [ne.ne.ne.co.VersionChecker/]: [mcwfences] Found status: BETA Current: 1.2.1 Target: null
+[13:33:02] [version-checker0/INFO] [ne.ne.ne.co.VersionChecker/]: [mcwwindows] Found status: BETA Current: 2.4.3 Target: null
+[13:33:03] [version-checker5/INFO] [ne.ne.ne.co.VersionChecker/]: [gravestone] Found status: UP_TO_DATE Current: 1.0.41+26.3 Target: 1.0.41+26.3
+[13:33:03] [version-checker2/INFO] [ne.ne.ne.co.VersionChecker/]: [ctov] Found status: BETA Current: 4.2.2b Target: null
+[13:33:03] [version-checker6/INFO] [ne.ne.ne.co.VersionChecker/]: [securitycraft] Found status: AHEAD Current: 1.10.2.1-beta4 Target: 1.10.2.1-beta2
+[13:33:03] [modloading-sync-worker/INFO] [terrablender/]: Registered region minecraft:overworld to index 0 for type OVERWORLD
+[13:33:03] [modloading-sync-worker/INFO] [terrablender/]: Registered region minecraft:nether to index 0 for type NETHER
+[13:33:03] [modloading-sync-worker/INFO] [terrablender/]: Registered region biomesoplenty:overworld_primary to index 1 for type OVERWORLD
+[13:33:03] [modloading-sync-worker/INFO] [terrablender/]: Registered region biomesoplenty:overworld_secondary to index 2 for type OVERWORLD
+[13:33:03] [modloading-sync-worker/INFO] [terrablender/]: Registered region biomesoplenty:overworld_rare to index 3 for type OVERWORLD
+[13:33:03] [modloading-sync-worker/INFO] [terrablender/]: Registered region biomesoplenty:nether_common to index 1 for type NETHER
+[13:33:03] [modloading-sync-worker/INFO] [terrablender/]: Registered region biomesoplenty:nether_rare to index 2 for type NETHER
+[13:33:03] [modloading-worker-0/INFO] [xa.ma.WorldMap/]: Loading Xaero's World Map - Stage 1/3
+[13:33:03] [modloading-worker-0/INFO] [xa.mi.XaeroMinimap/]: Loading Xaero's Minimap - Stage 1/3
+[13:33:03] [modloading-worker-0/INFO] [xa.li.XaeroLib/]: Loading XaeroLib client 1/3!
+[13:33:05] [modloading-sync-worker/INFO] [xa.ma.WorldMap/]: Loading Xaero's World Map - Stage 2/3
+[13:33:05] [modloading-sync-worker/INFO] [xa.ma.WorldMap/]: Registered player tracker system: map_synced
+[13:33:05] [modloading-sync-worker/INFO] [xa.ma.WorldMap/]: Xaero's WorldMap Mod: Xaero's minimap found!
+[13:33:05] [modloading-sync-worker/INFO] [xa.ma.WorldMap/]: Registered player tracker system: minimap_synced
+[13:33:05] [modloading-sync-worker/INFO] [xa.ma.WorldMap/]: No Optifine!
+[13:33:05] [modloading-sync-worker/INFO] [xa.ma.WorldMap/]: Xaero's World Map: No Vivecraft!
+[13:33:05] [modloading-sync-worker/INFO] [xa.mi.XaeroMinimap/]: Loading Xaero's Minimap - Stage 2/3
+[13:33:06] [modloading-sync-worker/INFO] [xa.hu.mi.MinimapLogs/]: Registered player tracker system: minimap_synced
+[13:33:06] [modloading-sync-worker/INFO] [xa.li.XaeroLib/]: Loading XaeroLib common 2/2!
+[13:33:06] [modloading-sync-worker/INFO] [xa.li.XaeroLib/]: Loading XaeroLib client 2/3!
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from Balm: net.blay09.mods.balm.platform.compatibility.hudinfo.internal.JadeModIntegration
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: net.blay09.mods.balm.platform.compatibility.hudinfo.internal.JadeModIntegration loaded: 868.7 μs
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from Jade: snownee.jade.addon.access.AccessibilityPlugin
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: snownee.jade.addon.access.AccessibilityPlugin loaded: 4.314 ms
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from Jade: snownee.jade.addon.core.CorePlugin
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: snownee.jade.addon.core.CorePlugin loaded: 2.869 ms
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from Jade: snownee.jade.addon.debug.DebugPlugin
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: snownee.jade.addon.debug.DebugPlugin loaded: 1.938 ms
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from Jade: snownee.jade.addon.universal.UniversalPlugin
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: snownee.jade.addon.universal.UniversalPlugin loaded: 9.381 ms
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from Jade: snownee.jade.addon.vanilla.VanillaPlugin
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: snownee.jade.addon.vanilla.VanillaPlugin loaded: 11.91 ms
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from Gravestone Mod: de.maxhenkel.gravestone.integration.waila.PluginGraveStone
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: de.maxhenkel.gravestone.integration.waila.PluginGraveStone loaded: 367.8 μs
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: Start loading plugin from SecurityCraft: net.geforcemods.securitycraft.compat.hudmods.JadeDataProvider
+[13:33:06] [modloading-sync-worker/INFO] [sn.ja.Jade/]: net.geforcemods.securitycraft.compat.hudmods.JadeDataProvider loaded: 1.020 ms
+[13:33:06] [modloading-sync-worker/INFO] [JamLib/]: Registering config screens for mods
+[13:33:06] [Render thread/INFO] [minecraft/ReloadableResourceManager]: Reloading ResourceManager: vanilla, vanilla, mod_resources, mod/kuma_api, mod/netherportalfix, mod/streamsreflowing, mod/lithostitched, mod/xaerolib, mod/apollib, mod/trender, mod/mcwwindows, mod/rtx_remix_renderer, mod/shogi, mod/waystones, mod/xaeroworldmap, mod/neoforge, mod/modernfix, mod/mcwifipnp, mod/glitchcore, mod/mutantszombies, mod/mcwdoors, mod/balm, mod/shogi_api, mod/skinlayers3d, mod/ctov, mod/zoomify, mod/fastipping, mod/terrablender, mod/jamlib, mod/biomesoplenty, mod/jade, mod/mcwtrpdoors, mod/mcwfences, mod/servercore, mod/mmr, mod/notenoughanimations, mod/elytra_slot, mod/xaerominimap, mod/rightclickharvest, mod/gravestone, mod/securitycraft, mod/elevatorid, mod/mvs, mod/e4mc, mod/appleskin, mod/ferritecore, mod/yet_another_config_lib_v3, mod/mcwfurnitures, mod/transition, mod/moogs_structures, mod/fallingtree, mod/mezz_config, mod/jei, file/RTX Remix Materials, mod/rtx_remix_renderer:resourcepacks/remix_textures
+[13:33:06] [resourceLoad/INFO] [minecraft/UnihexProvider]: Found unifont_all_no_pua-17.0.01.hex, loading
+[13:33:06] [Render thread/INFO] [RTX Remix/]: Minecraft client started
+[13:33:06] [resourceLoad/INFO] [minecraft/UnihexProvider]: Found unifont_pua-17.0.01.hex, loading
+[13:33:06] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Initializing RTX Remix renderer...
+[13:33:06] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: Got window handle: 0xa00568
+[13:33:06] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: GL interop: required GL extensions are supported; sync through GL timeline semaphores
+[13:33:06] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Loading Remix from: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\remix-sdk\d3d9.dll
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.nvidia.rtxremix.RemixAPI in module rtx_remix_renderer (file:/C:/Users/ikerm/Desktop/mod/rtx-remix-minecraft/versions/26.3/neoforge/build/classes/java/main/)
+WARNING: Use --enable-native-access=rtx_remix_renderer to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+[13:33:07.008] info:  Sentry: crash reporting initialized
+[13:33:07.009] info:  Sentry session id (Use this to search for uploaded crash reports): 039b436f-bea4-49c2-fb4c-0b47723171f4
+[13:33:07.010] info:  Attempting to parse option layer: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\65a445ca89a0fcaa.conf...
+[13:33:07.010] info:  Found config file: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\65a445ca89a0fcaa.conf
+[13:33:07.010] info:  Parsed config file.
+[13:33:07.010] info:  Game: java.exe
+[13:33:07.010] info:  DXVK_Remix: remix-main+a00da12a
+[13:33:07.011] info:  System Information Report:
+[13:33:07.011] info:    CPU: (AuthenticAMD) AMD Ryzen 7 9800X3D 8-Core Processor           
+[13:33:07.012] info:    Memory: 18.99 GiB / 30.91 GiB physical, 36.76 GiB / 48.91 GiB committed, 17.73 GiB / 128.00 TiB virtual (current process)
+[13:33:07.012] info:    OS: Windows 10.0 Build 26300
+[13:33:07.012] info:  Initializing RtxOptions...
+[13:33:07.013] info:  Initializing RtxOption system layers...
+[13:33:07.013] info:  Attempting to parse option layer: dxvk.conf...
+[13:33:07.013] info:  No config file found at: dxvk.conf
+[13:33:07.014] info:  Did not find app config for executable: C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot\bin\java.exe
+[13:33:07.014] info:  Attempting to parse option layer: rtx.conf...
+[13:33:07.014] info:  Found config file: rtx.conf
+[13:33:07.014] info:  Parsed config file.
+[13:33:07.015] info:  Effective Combined Config for DXVK Options configuration:
+[13:33:07.015] info:    rtx.remixMenuKeyBinds = CTRL, SHIFT, ALT, PAUSE
+[13:33:07.015] info:    rtx.showUICursor = false
+[13:33:07.015] info:    rtx.hideSplashMessage = true
+[13:33:07.015] info:    rtx.vertexColorIsBakedLighting = false
+[13:33:07.015] info:    rtx.bloom.steps = 8
+[13:33:07.015] info:    rtx.localtonemap.shadows = 1.4
+[13:33:07.015] info:    rtx.viewModel.perspectiveCorrection = true
+[13:33:07.015] info:    rtx.dlfg.presentOnGraphicsQueue = True
+[13:33:07.015] info:    rtx.autoExposure.exposureAverageMode = 0
+[13:33:07.015] info:    rtx.useLegacyACES = False
+[13:33:07.015] info:    rtx.vertexColorStrength = 1.0
+[13:33:07.015] info:    rtx.gpuResidentScene = true
+[13:33:07.015] info:    rtx.viewModel.enable = true
+[13:33:07.015] info:    rtx.spatiallyHashedRadianceCache.queryForThinOpaquePrimaryView = True
+[13:33:07.015] info:    rtx.materials.enableUvBoundsLooping = true
+[13:33:07.015] info:    rtx.enableCulling = false
+[13:33:07.015] info:    rtx.autoExposure.autoExposureSpeed = 10
+[13:33:07.015] info:    rtx.autoExposure.centerMeteringSize = 0.75
+[13:33:07.015] info:    rtx.viewDistance.distanceFadeMax = 1638.4
+[13:33:07.015] info:    rtx.autoExposure.exposureCenterMeteringEnabled = true
+[13:33:07.015] info:    rtx.showLegacyACESOption = true
+[13:33:07.015] info:    rtx.localtonemap.exposure = 0.21405728
+[13:33:07.015] info:    rtx.opacityMicromap.enable = false
+[13:33:07.015] info:    rtx.dlfg.maxInterpolatedFrames = 2
+[13:33:07.015] info:    rtx.localtonemap.highlights = 2.5
+[13:33:07.015] info:    rtx.autoExposure.evMinValue = -2.5
+[13:33:07.015] info:    rtx.neuralRadianceCache.selfTrainingAttenuation = 0.1
+[13:33:07.015] info:    rtx.useAnisotropicFiltering = false
+[13:33:07.015] info:    rtx.neuralRadianceCache.wrapPositionsToSceneBounds = true
+[13:33:07.015] info:    rtx.autoExposure.evMaxValue = 1.5
+[13:33:07.015] info:    rtx.neeCache.enableReshuffleResilience = false
+[13:33:07.015] info:    rtx.dlfg.enable = True
+[13:33:07.015] info:    rtx.localtonemap.exposurePreferenceSigma = 3.5
+[13:33:07.015] info:    rtx.localtonemap.exposurePreferenceOffset = -0.1
+[13:33:07.015] info:    rtx.enableDirectTranslucentShadows = true
+[13:33:07.015] info:    rtx.enableIndirectTranslucentShadows = true
+[13:33:07.015] info:    rtx.subsurface.enableThinOpaqueInRefractions = false
+[13:33:07.015] info:    rtx.neuralRadianceCache.sceneBoundsWidthMeters = 600.0
+[13:33:07.015] info:    rtx.minimizeBlasMerging = true
+[13:33:07.015] info:    rtx.uniqueObjectDistance = 10.0
+[13:33:07.015] info:    rtx.neuralRadianceCache.resetSceneBoundsOnCameraCut = false
+[13:33:07.015] info:    rtx.viewDistance.noiseScale = 20.0
+[13:33:07.015] info:    rtx.volumetrics.enableAtmosphere = false
+[13:33:07.015] info:    rtx.spatiallyHashedRadianceCache.maxNumFramesToAccumulate = 1000
+[13:33:07.015] info:    rtx.spatiallyHashedRadianceCache.staleFrameNumber = 1024
+[13:33:07.015] info:    rtx.sceneScale = 0.01
+[13:33:07.015] info:    rtx.subsurface.disableThinOpaqueInSecondaryRays = True
+[13:33:07.015] info:    rtx.viewDistance.distanceFadeMin = 1433.6
+[13:33:07.015] info:    rtx.materials.smoothReliefMapFiltering = false
+[13:33:07.015] info:    rtx.volumetrics.froxelMaxDistanceMeters = 256.f;
+[13:33:07.015] info:    rtx.volumetrics.atmosphereHeightMeters = 2000.0
+[13:33:07.015] info:    rtx.volumetrics.enableTranslucentShadows = true
+[13:33:07.015] info:    rtx.viewDistance.distanceMode = 3
+[13:33:07.015] info:    rtx.viewDistance.distanceFunction = 1
+[13:33:07.015] info:    rtx.reflexMode = 2
+[13:33:07.015] info:    rtx.ignoreSkyIfCameraInMedium = true
+[13:33:07.015] info:    rtx.bloom.burnIntensity = 0.1
+[13:33:07.015] info:    rtx.rayreconstruction.combineSpecularAlbedo = true
+[13:33:07.015] info:    rtx.sparseRendering.quality = 0.3
+[13:33:07.015] info:    rtx.bloom.luminanceThreshold = 250
+[13:33:07.015] info:    rtx.sparseRendering.enableSparseRendering = true
+[13:33:07.015] info:    rtx.sparseRendering.enableRtxdiReuseForInactivePixels = true
+[13:33:07.015] info:    rtx.enableInputQueuePing = True
+[13:33:07.015] info:    rtx.graphicsPreset = 1
+[13:33:07.015] info:    rtx.qualityDLSS = 2
+[13:33:07.015] info:  Attempting to parse option layer: user.conf...
+[13:33:07.015] info:  Found config file: user.conf
+[13:33:07.016] info:  Parsed config file.
+[13:33:07.016] info:  RtxOption system layer initialization complete.
+[13:33:07.016] info:  [RTX Neural Radiance Cache] Selected Ultra preset mode.
+[13:33:07.016] info:  Geometry generation hash rule:
+[13:33:07.016] info:  	positions
+[13:33:07.016] info:  	indices
+[13:33:07.016] info:  	texcoords
+[13:33:07.016] info:  	geometrydescriptor
+[13:33:07.016] info:  	vertexlayout
+[13:33:07.016] info:  	vertexshader
+[13:33:07.016] info:  Geometry asset hash rule:
+[13:33:07.016] info:  	positions
+[13:33:07.016] info:  	indices
+[13:33:07.016] info:  	geometrydescriptor
+[13:33:07.016] info:  Effective RtxOption values (after all config layers and migrations):
+[13:33:07.016] info:    rtx.enableFirstBounceLobeProbabilityDithering = False
+[13:33:07.016] info:    rtx.autoExposure.exposureAverageMode = 0
+[13:33:07.016] info:    rtx.viewDistance.distanceFadeMax = 1638.4
+[13:33:07.016] info:    rtx.neeCache.enableReshuffleResilience = False
+[13:33:07.016] info:    rtx.autoExposure.autoExposureSpeed = 10
+[13:33:07.017] info:    rtx.viewDistance.distanceFunction = 1
+[13:33:07.017] info:    rtx.bloom.burnIntensity = 0.1
+[13:33:07.017] info:    rtx.minOpaqueSpecularLobeSamplingProbability = 0.05
+[13:33:07.017] info:    rtx.bloom.steps = 8
+[13:33:07.017] info:    rtx.neuralRadianceCache.resetSceneBoundsOnCameraCut = False
+[13:33:07.017] info:    rtx.spatiallyHashedRadianceCache.qualityPreset = 1
+[13:33:07.017] info:    rtx.di.stealBoundaryPixelSamplesWhenOutsideOfScreen = False
+[13:33:07.017] info:    rtx.subsurface.enableThinOpaqueInRefractions = False
+[13:33:07.017] info:    rtx.vertexColorIsBakedLighting = False
+[13:33:07.017] info:    rtx.neuralRadianceCache.sceneBoundsWidthMeters = 600
+[13:33:07.017] info:    rtx.hideSplashMessage = True
+[13:33:07.017] info:    rtx.enableIndirectTranslucentShadows = True
+[13:33:07.017] info:    rtx.neuralRadianceCache.trainingMaxPathBounces = 9
+[13:33:07.017] info:    rtx.localtonemap.highlights = 2.5
+[13:33:07.017] info:    rtx.sparseRendering.quality = 0.3
+[13:33:07.017] info:    rtx.di.initialSampleCount = 3
+[13:33:07.017] info:    rtx.minimizeBlasMerging = True
+[13:33:07.017] info:    rtx.useAnisotropicFiltering = False
+[13:33:07.017] info:    rtx.pathMaxBounces = 2
+[13:33:07.017] info:    rtx.enableInputQueuePing = True
+[13:33:07.017] info:    rtx.localtonemap.shadows = 1.4
+[13:33:07.017] info:    rtx.bloom.luminanceThreshold = 250
+[13:33:07.017] info:    rtx.viewDistance.distanceFadeMin = 1433.6
+[13:33:07.017] info:    rtx.sparseRendering.samplingRateResolutionExponent = 0.83
+[13:33:07.017] info:    rtx.showUICursor = False
+[13:33:07.017] info:    rtx.denoiseDirectAndIndirectLightingSeparately = False
+[13:33:07.017] info:    rtx.localtonemap.exposurePreferenceOffset = -0.1
+[13:33:07.017] info:    rtx.autoExposure.evMinValue = -2.5
+[13:33:07.017] info:    rtx.enableDirectTranslucentShadows = True
+[13:33:07.017] info:    rtx.autoExposure.exposureCenterMeteringEnabled = True
+[13:33:07.017] info:    rtx.autoExposure.centerMeteringSize = 0.75
+[13:33:07.017] info:    rtx.spatiallyHashedRadianceCache.targetNumUpdateRecords = 65566
+[13:33:07.017] info:    rtx.vertexColorStrength = 1
+[13:33:07.017] info:    rtx.materials.enableUvBoundsLooping = True
+[13:33:07.017] info:    rtx.di.enableDenoiserConfidence = False
+[13:33:07.017] info:    rtx.di.disocclusionSamples = 2
+[13:33:07.017] info:    rtx.di.permutationSamplingNthFrame = 1
+[13:33:07.017] info:    rtx.viewDistance.distanceMode = 3
+[13:33:07.017] info:    rtx.useLegacyACES = False
+[13:33:07.017] info:    rtx.uniqueObjectDistance = 10
+[13:33:07.017] info:    rtx.dlfg.presentOnGraphicsQueue = True
+[13:33:07.017] info:    rtx.di.enableBestLightSampling = False
+[13:33:07.017] info:    rtx.viewModel.enable = True
+[13:33:07.017] info:    rtx.subsurface.disableThinOpaqueInSecondaryRays = True
+[13:33:07.017] info:    rtx.demodulate.enableDirectLightBoilingFilter = False
+[13:33:07.017] info:    rtx.graphicsPreset = 4
+[13:33:07.017] info:    rtx.sparseRendering.enableSparseRendering = True
+[13:33:07.017] info:    rtx.viewDistance.noiseScale = 20
+[13:33:07.017] info:    rtx.postFilterThreshold = 10
+[13:33:07.017] info:    rtx.localtonemap.exposure = 0.214057
+[13:33:07.017] info:    rtx.russianRouletteMode = 1
+[13:33:07.017] info:    rtx.di.enableSampleStealing = False
+[13:33:07.017] info:    rtx.volumetrics.atmosphereHeightMeters = 2000
+[13:33:07.017] info:    rtx.minOpaqueDiffuseLobeSamplingProbability = 0.05
+[13:33:07.017] info:    rtx.neeCache.enableModeAfterFirstBounce = 2
+[13:33:07.017] info:    rtx.volumetrics.enableTranslucentShadows = True
+[13:33:07.017] info:    rtx.pathMinBounces = 0
+[13:33:07.017] info:    rtx.spatiallyHashedRadianceCache.staleFrameNumber = 1024
+[13:33:07.017] info:    rtx.enableCulling = False
+[13:33:07.017] info:    rtx.enableTransmissionApproximationInIndirectRays = True
+[13:33:07.017] info:    rtx.autoExposure.evMaxValue = 1.5
+[13:33:07.017] info:    rtx.ignoreSkyIfCameraInMedium = True
+[13:33:07.017] info:    rtx.usePostFilter = False
+[13:33:07.017] info:    rtx.spatiallyHashedRadianceCache.maxNumFramesToAccumulate = 1000
+[13:33:07.017] info:    rtx.volumetrics.froxelMaxDistanceMeters = 256
+[13:33:07.017] info:    rtx.neuralRadianceCache.wrapPositionsToSceneBounds = True
+[13:33:07.017] info:    rtx.neuralRadianceCache.selfTrainingAttenuation = 0.1
+[13:33:07.017] info:    rtx.localtonemap.exposurePreferenceSigma = 3.5
+[13:33:07.017] info:    rtx.spatiallyHashedRadianceCache.queryForThinOpaquePrimaryView = True
+[13:33:07.017] info:    rtx.sceneScale = 0.01
+[13:33:07.017] info:    rtx.opacityMicromap.enable = False
+[13:33:07.018] info:    rtx.remixMenuKeyBinds = CTRL,SHFT,ALT,PAUSE
+[13:33:07.018] info:    rtx.sparseRendering.samplingRate = 0.228
+[13:33:07.018] info:    rtx.showLegacyACESOption = True
+[13:33:07.018] info:    rtx.volumetrics.froxelDepthSlices = 48
+[13:33:07.018] info:  Built-in extension providers:
+[13:33:07.018] info:    Win32 WSI
+[13:33:07.018] info:    OpenVR
+[13:33:07.018] info:    OpenXR
+[13:33:07.018] info:  OpenVR: could not open registry key, status 2
+[13:33:07.021] info:  OpenVR: Failed to locate module
+[13:33:07] [resourceLoad/INFO] [minecraft/UnihexProvider]: Found unifont_jp_patch-17.0.01.hex, loading
+[13:33:07] [resourceLoad/WARN] [minecraft/SpriteLoader]: Texture rtx-remix-renderer:block/copper_beacon_lens_unlit with size 6x6 limits mip level from 4 to 1
+[13:33:07] [resourceLoad/WARN] [minecraft/SpriteLoader]: minecraft:textures/atlas/blocks.png: dropping miplevel from 4 to 1, because of minimum power of two: 2
+[13:33:07.101] info:  Enabled instance extensions:
+[13:33:07.101] info:    VK_KHR_external_memory_capabilities
+[13:33:07.101] info:    VK_KHR_external_semaphore_capabilities
+[13:33:07.101] info:    VK_KHR_get_physical_device_properties2
+[13:33:07.101] info:    VK_KHR_get_surface_capabilities2
+[13:33:07.101] info:    VK_KHR_surface
+[13:33:07.101] info:    VK_KHR_win32_surface
+[13:33:07.101] info:  Enabled Layer Names:
+[13:33:07.187] warn:  Skipping Integrated GPU adapter: AMD Radeon(TM) Graphics
+[13:33:07.209] info:  Vulkan instance layers:
+[13:33:07.209] info:    GalaxyOverlayVkLayer
+[13:33:07.209] info:    GalaxyOverlayVkLayer_DEBUG
+[13:33:07.209] info:    GalaxyOverlayVkLayer_VERBOSE
+[13:33:07.209] info:    VK_LAYER_AMD_switchable_graphics
+[13:33:07.209] info:    VK_LAYER_EOS_Overlay
+[13:33:07.209] info:    VK_LAYER_NV_optimus
+[13:33:07.209] info:    VK_LAYER_NV_present
+[13:33:07.209] info:    VK_LAYER_OBS_HOOK
+[13:33:07.209] info:    VK_LAYER_ROCKSTAR_GAMES_social_club
+[13:33:07.209] info:    VK_LAYER_VALVE_steam_fossilize
+[13:33:07.209] info:    VK_LAYER_VALVE_steam_overlay
+[13:33:07.209] info:    VK_LAYER_WEOBS_HOOK
+[13:33:07.209] info:  Vulkan instance extensions:
+[13:33:07.209] info:    VK_EXT_debug_report
+[13:33:07.209] info:    VK_EXT_debug_utils
+[13:33:07.209] info:    VK_EXT_direct_mode_display
+[13:33:07.209] info:    VK_EXT_surface_maintenance1
+[13:33:07.209] info:    VK_EXT_swapchain_colorspace
+[13:33:07.209] info:    VK_KHR_device_group_creation
+[13:33:07.210] info:    VK_KHR_display
+[13:33:07.210] info:    VK_KHR_external_fence_capabilities
+[13:33:07.210] info:    VK_KHR_external_memory_capabilities
+[13:33:07.210] info:    VK_KHR_external_semaphore_capabilities
+[13:33:07.210] info:    VK_KHR_get_display_properties2
+[13:33:07.210] info:    VK_KHR_get_physical_device_properties2
+[13:33:07.210] info:    VK_KHR_get_surface_capabilities2
+[13:33:07.210] info:    VK_KHR_portability_enumeration
+[13:33:07.210] info:    VK_KHR_surface
+[13:33:07.210] info:    VK_KHR_surface_maintenance1
+[13:33:07.210] info:    VK_KHR_surface_protected_capabilities
+[13:33:07.210] info:    VK_KHR_win32_surface
+[13:33:07.210] info:    VK_LUNARG_direct_driver_loading
+[13:33:07.210] info:    VK_NV_external_memory_capabilities
+[13:33:07.212] info:  D3D9: VK_FORMAT_D16_UNORM_S8_UINT -> VK_FORMAT_D24_UNORM_S8_UINT
+[13:33:07.212] info:  NVIDIA GeForce RTX 5070:
+[13:33:07.212] info:    Driver: 621.47.0
+[13:33:07.212] info:    Vulkan: 1.4.357
+[13:33:07.213] info:    Memory Heap[0]: 
+[13:33:07.213] info:      Size: 11943 MiB
+[13:33:07.213] info:      Flags: 0x1
+[13:33:07.213] info:      Memory Type[1]: Property Flags = 0x1
+[13:33:07.213] info:      Memory Type[4]: Property Flags = 0x7
+[13:33:07.213] info:    Memory Heap[1]: 
+[13:33:07.213] info:      Size: 15826 MiB
+[13:33:07.213] info:      Flags: 0x0
+[13:33:07.213] info:      Memory Type[0]: Property Flags = 0x0
+[13:33:07.213] info:      Memory Type[2]: Property Flags = 0x6
+[13:33:07.213] info:      Memory Type[3]: Property Flags = 0xe
+[13:33:07.213] info:  Process set as DPI aware
+[13:33:07.213] info:  Device properties:
+[13:33:07.213] info:    Device name:     : NVIDIA GeForce RTX 5070
+[13:33:07.213] info:    Vendor name:     : NVIDIA
+[13:33:07.213] info:    Device ID:       : 0x2f04
+[13:33:07.213] info:    Vendor ID:       : 0x10de
+[13:33:07.213] info:    Driver version   : 621.47.0
+[13:33:07.213] info:  Enabled device extensions:
+[13:33:07.213] info:    VK_EXT_4444_formats
+[13:33:07.213] info:    VK_EXT_calibrated_timestamps
+[13:33:07.213] info:    VK_EXT_conservative_rasterization
+[13:33:07.213] info:    VK_EXT_custom_border_color
+[13:33:07.213] info:    VK_EXT_depth_clip_enable
+[13:33:07.213] info:    VK_EXT_extended_dynamic_state
+[13:33:07.213] info:    VK_EXT_full_screen_exclusive
+[13:33:07.213] info:    VK_EXT_memory_priority
+[13:33:07.213] info:    VK_EXT_opacity_micromap
+[13:33:07.213] info:    VK_EXT_robustness2
+[13:33:07.213] info:    VK_EXT_shader_atomic_float
+[13:33:07.213] info:    VK_EXT_shader_demote_to_helper_invocation
+[13:33:07.213] info:    VK_EXT_shader_viewport_index_layer
+[13:33:07.213] info:    VK_EXT_transform_feedback
+[13:33:07.213] info:    VK_EXT_vertex_attribute_divisor
+[13:33:07.213] info:    VK_KHR_acceleration_structure
+[13:33:07.213] info:    VK_KHR_buffer_device_address
+[13:33:07.213] info:    VK_KHR_create_renderpass2
+[13:33:07.213] info:    VK_KHR_deferred_host_operations
+[13:33:07.213] info:    VK_KHR_depth_stencil_resolve
+[13:33:07.213] info:    VK_KHR_draw_indirect_count
+[13:33:07.213] info:    VK_KHR_driver_properties
+[13:33:07.213] info:    VK_KHR_external_memory
+[13:33:07.213] info:    VK_KHR_external_memory_win32
+[13:33:07.214] info:    VK_KHR_external_semaphore
+[13:33:07.214] info:    VK_KHR_external_semaphore_win32
+[13:33:07.214] info:    VK_KHR_image_format_list
+[13:33:07.214] info:    VK_KHR_maintenance4
+[13:33:07.214] info:    VK_KHR_pipeline_library
+[13:33:07.214] info:    VK_KHR_push_descriptor
+[13:33:07.214] info:    VK_KHR_ray_query
+[13:33:07.214] info:    VK_KHR_ray_tracing_pipeline
+[13:33:07.214] info:    VK_KHR_sampler_mirror_clamp_to_edge
+[13:33:07.214] info:    VK_KHR_shader_float16_int8
+[13:33:07.214] info:    VK_KHR_shader_float_controls
+[13:33:07.214] info:    VK_KHR_swapchain
+[13:33:07.214] info:    VK_KHR_synchronization2
+[13:33:07.214] info:    VK_NVX_binary_import
+[13:33:07.214] info:    VK_NVX_image_view_handle
+[13:33:07.214] info:    VK_NV_low_latency
+[13:33:07.214] info:    VK_NV_present_metering
+[13:33:07.214] info:    VK_NV_ray_tracing_invocation_reorder
+[13:33:07.214] info:  Device features:
+[13:33:07.214] info:    robustBufferAccess                     : 1
+[13:33:07.214] info:    fullDrawIndexUint32                    : 1
+[13:33:07.214] info:    imageCubeArray                         : 1
+[13:33:07.214] info:    independentBlend                       : 1
+[13:33:07.214] info:    geometryShader                         : 1
+[13:33:07.214] info:    tessellationShader                     : 0
+[13:33:07.214] info:    sampleRateShading                      : 1
+[13:33:07.214] info:    dualSrcBlend                           : 0
+[13:33:07.214] info:    logicOp                                : 0
+[13:33:07.214] info:    multiDrawIndirect                      : 0
+[13:33:07.214] info:    drawIndirectFirstInstance              : 0
+[13:33:07.214] info:    depthClamp                             : 1
+[13:33:07.214] info:    depthBiasClamp                         : 1
+[13:33:07.214] info:    fillModeNonSolid                       : 1
+[13:33:07.214] info:    depthBounds                            : 1
+[13:33:07.214] info:    multiViewport                          : 1
+[13:33:07.214] info:    samplerAnisotropy                      : 1
+[13:33:07.214] info:    textureCompressionBC                   : 1
+[13:33:07.214] info:    occlusionQueryPrecise                  : 1
+[13:33:07.214] info:    pipelineStatisticsQuery                : 1
+[13:33:07.214] info:    vertexPipelineStoresAndAtomics         : 1
+[13:33:07.214] info:    fragmentStoresAndAtomics               : 0
+[13:33:07.214] info:    shaderImageGatherExtended              : 0
+[13:33:07.214] info:    shaderStorageImageExtendedFormats      : 0
+[13:33:07.214] info:    shaderStorageImageReadWithoutFormat    : 1
+[13:33:07.214] info:    shaderStorageImageWriteWithoutFormat   : 1
+[13:33:07.214] info:    shaderClipDistance                     : 1
+[13:33:07.214] info:    shaderCullDistance                     : 1
+[13:33:07.214] info:    shaderFloat64                          : 0
+[13:33:07.214] info:    shaderInt64                            : 1
+[13:33:07.214] info:    variableMultisampleRate                : 0
+[13:33:07.214] info:    hostQueryReset                         : 1
+[13:33:07.214] info:    scalarBlockLayout                      : 1
+[13:33:07.214] info:    uniformBufferStandardLayout            : 1
+[13:33:07.214] info:  VK_EXT_4444_formats
+[13:33:07.214] info:    formatA4R4G4B4                         : 1
+[13:33:07.214] info:    formatA4B4G4R4                         : 1
+[13:33:07.214] info:  VK_EXT_custom_border_color
+[13:33:07.214] info:    customBorderColors                     : 1
+[13:33:07.214] info:    customBorderColorWithoutFormat         : 1
+[13:33:07.214] info:  VK_EXT_depth_clip_enable
+[13:33:07.214] info:    depthClipEnable                        : 1
+[13:33:07.214] info:  VK_EXT_extended_dynamic_state
+[13:33:07.214] info:    extendedDynamicState                   : 1
+[13:33:07.214] info:  VK_EXT_memory_priority
+[13:33:07.214] info:    memoryPriority                         : 1
+[13:33:07.214] info:  VK_EXT_robustness2
+[13:33:07.214] info:    robustBufferAccess2                    : 1
+[13:33:07.214] info:    robustImageAccess2                     : 0
+[13:33:07.214] info:    nullDescriptor                         : 1
+[13:33:07.214] info:  VK_EXT_shader_demote_to_helper_invocation
+[13:33:07.214] info:    shaderDemoteToHelperInvocation         : 1
+[13:33:07.214] info:  VK_EXT_transform_feedback
+[13:33:07.214] info:    transformFeedback                      : 1
+[13:33:07.214] info:    geometryStreams                        : 0
+[13:33:07.214] info:  VK_EXT_vertex_attribute_divisor
+[13:33:07.214] info:    vertexAttributeInstanceRateDivisor     : 1
+[13:33:07.214] info:    vertexAttributeInstanceRateZeroDivisor : 1
+[13:33:07.214] info:  VK_KHR_buffer_device_address
+[13:33:07.214] info:    bufferDeviceAddress                    : 1
+[13:33:07.214] info:  Queue families:
+[13:33:07.214] info:    Graphics : 0
+[13:33:07.214] info:    Transfer : 1
+[13:33:07.214] info:    Async Compute : 2
+[13:33:07.214] info:    Present : 0
+[13:33:07] [resourceLoad/WARN] [minecraft/TextureSlots$Resolver]: Unresolved texture references in securitycraft:block/inventory_scanner:
+	#bottom-> #top
+
+[13:33:07] [resourceLoad/WARN] [minecraft/TextureSlots$Resolver]: Unresolved texture references in securitycraft:block/inventory_scanner_horizontal:
+	#bottom-> #top
+
+[13:33:07.391] info:  DXVK: Read 728 valid state cache entries
+[13:33:07.391] info:  DXVK: Using 10 compiler threads
+[13:33:07.415] info:  [RTX info] Neural Radiance Cache: supported
+[13:33:07] [resourceLoad/WARN] [minecraft/MaterialBaker]: Missing textures in model mcwwindows:item/window_bar:
+    mcwwindows:item/window_bar
+[13:33:07] [resourceLoad/WARN] [minecraft/MaterialBaker]: Missing texture references in model mcwwindows:block/gothic/iron_bars:
+    particle
+[13:33:07] [resourceLoad/WARN] [minecraft/MaterialBaker]: Missing texture references in model elevatorid:arrow:
+    particle
+[13:33:09.651] info:  Reflex initialized successfully.
+[13:33:09.708] info:  Automatic Raytrace Mode Preset in use (Set rtx.raytraceModePreset to something other than Auto use a non-automatic preset)
+[13:33:09.708] info:  NVIDIA architecture detected, setting default raytrace modes to Trace Ray (Indirect Integrate) and Ray Query (GBuffer, Direct Integrate)
+[13:33:09.814] info:  [RTX info] Opacity Micromap: supported
+[13:33:09.815] info:  [RTX info] Shader Execution Reordering: supported
+[13:33:09.815] info:  [RTX info] Shader Execution Reordering: enabled
+[13:33:09.815] info:  CPU supports SIMD: AVX2
+[13:33:09.818] info:  D3D9DeviceEx::ResetSwapChain:
+[13:33:09.818] info:    Requested Presentation Parameters
+[13:33:09.818] info:      - Width:              3841
+[13:33:09.818] info:      - Height:             2160
+[13:33:09.818] info:      - Format:             D3D9Format::Unknown
+[13:33:09.818] info:      - Auto Depth Stencil: false
+[13:33:09.818] info:                  ^ Format: D3D9Format::Unknown
+[13:33:09.818] info:      - Windowed:           true
+[13:33:09.853] info:  Presenter: Actual swap chain properties:
+[13:33:09.853] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[13:33:09.853] info:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR
+[13:33:09.853] info:    Buffer size:  3841x2160
+[13:33:09.853] info:    Image count:  3
+[13:33:09.853] info:    Exclusive FS: 2
+[13:33:10.030] info:  Presenter: Actual swap chain properties:
+[13:33:10.030] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[13:33:10.030] info:    Present mode: VK_PRESENT_MODE_FIFO_KHR
+[13:33:10.030] info:    Buffer size:  3841x2160
+[13:33:10.030] info:    Image count:  3
+[13:33:10.030] info:    Exclusive FS: 2
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Blanked 0 account values in the process command line
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix API loaded successfully
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix API started
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: GL interop: got Remix info: dxvkDoneSemaphore_Handle=0x1ca8, clientDoneSemaphore_Handle=0x1cdc, imageMemory_Handle=0xffffffffffffffff, w=0, h=0
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.gl.TextureOverlay/]: TextureOverlay initialized
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.gl.MinecraftOpenGlGraphicsIntegration/]: GL interop created: vkDoneSemaphore=0x1, clientDoneSemaphore=0x2
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.te.ChunkManager/]: ChunkManager init
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.li.LightManager/]: Light manager initialized
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.sk.SkyRenderer/]: Sky renderer initialized (Rayleigh+Mie dome light)
+[13:33:10.310] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\water.conf...
+[13:33:10.311] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\water.conf
+[13:33:10.311] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.underwater (priority 20000.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\water.conf
+[13:33:10.311] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\view_distance.conf...
+[13:33:10.311] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\view_distance.conf
+[13:33:10.312] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.view_distance (priority 3000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\view_distance.conf
+[13:33:10.312] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\volumetrics\settling.conf...
+[13:33:10.312] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\volumetrics\settling.conf
+[13:33:10.312] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.volumetrics.settling (priority 3100.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\volumetrics\settling.conf
+[13:33:10.313] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\thunder.conf...
+[13:33:10.313] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\thunder.conf
+[13:33:10.313] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.weather.thunder (priority 5500.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\thunder.conf
+[13:33:10.314] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\rain.conf...
+[13:33:10.314] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\rain.conf
+[13:33:10.314] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.weather.rain (priority 5000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\weather\rain.conf
+[13:33:10.314] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dawn.conf...
+[13:33:10.315] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dawn.conf
+[13:33:10.315] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.dawn (priority 4000.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dawn.conf
+[13:33:10.315] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\day.conf...
+[13:33:10.315] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\day.conf
+[13:33:10.315] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.day (priority 4001.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\day.conf
+[13:33:10.316] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dusk.conf...
+[13:33:10.316] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dusk.conf
+[13:33:10.316] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.dusk (priority 4002.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\dusk.conf
+[13:33:10.316] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\night.conf...
+[13:33:10.317] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\night.conf
+[13:33:10.317] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.time.night (priority 4003.0, threshold 0.5): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\time\night.conf
+[13:33:10.317] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\biomes\plains.conf...
+[13:33:10.317] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\biomes\plains.conf
+[13:33:10.317] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.biome.plains (priority 6000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\biomes\plains.conf
+[13:33:10.318] info:  Attempting to parse option layer: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\zones\cave.conf...
+[13:33:10.318] info:  Found config file: C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\zones\cave.conf
+[13:33:10.318] info:  Parsed config file.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.lo.ConfLayerDriver/]: Acquired mod conf layer mc.zone.cave (priority 11000.0, threshold 0.01): C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\rtx-remix\mods\minecraft-logic\confs\zones\cave.conf
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Config option-layers acquired - conf-layer blending active
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix renderer initialized successfully!
+[13:33:10] [Render thread/INFO] [RTX Remix/]: RTX Remix renderer created successfully
+[13:33:10.336] warn:  [D3D9WindowProc] Swapchain handle is invalid, some of its values may not be correct.
+[13:33:10] [Render thread/INFO] [xa.ma.WorldMap/]: Loading Xaero's World Map - Stage 3/3
+[13:33:10] [Render thread/INFO] [xa.ma.WorldMap/]: New world map region cache hash code: -1235709623
+[13:33:10] [Render thread/INFO] [xa.mi.XaeroMinimap/]: Loading Xaero's Minimap - Stage 3/3
+[13:33:10] [Render thread/INFO] [xa.li.XaeroLib/]: Loading XaeroLib client 3/3!
+[13:33:10.370] info:  [RTX-Compatibility-Info] Trying to raytrace but not detecting a valid camera.
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: imported color image texture=5 size=3841x2160
+[13:33:10] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: imported depth image texture=6 size=1921x1080
+[13:33:10.405] info:  Presenter: Actual swap chain properties:
+[13:33:10.405] info:    Format:       VK_FORMAT_R8G8B8A8_UNORM
+[13:33:10.405] info:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR
+[13:33:10.405] info:    Buffer size:  3841x2160
+[13:33:10.405] info:    Image count:  3
+[13:33:10.405] info:    Exclusive FS: 2
+[13:33:10.446] info:  Attempting to parse option layer: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\shared.conf...
+[13:33:10.448] info:  Found config file: C:\Users\ikerm\AppData\Local\NVIDIA\RTXRemix\user_settings\shared.conf
+[13:33:10.449] info:  Parsed config file.
+[13:33:10] [Render thread/ERROR] [minecraft/SoundManager]: Missing subtitle translation{key='sounds.mutantszombies.roar', args=[]} for sound event: mutantszombies:mob.mutants.roar
+[13:33:10] [Render thread/ERROR] [minecraft/SoundManager]: Missing subtitle translation{key='sounds.mutantszombies.flesh', args=[]} for sound event: mutantszombies:mob.split_head_zombie.flesh
+[13:33:10] [Render thread/ERROR] [minecraft/SoundManager]: Missing subtitle translation{key='sounds.mutantszombies.gurgle', args=[]} for sound event: mutantszombies:mob.split_head_zombie.gurgle
+[13:33:10] [Render thread/INFO] [mojang/Library]: OpenAL initialized on device OpenAL Soft on Altavoces (2- INZONE H3)
+[13:33:10] [Render thread/INFO] [minecraft/SoundEngine]: Sound engine started
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 256x256x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 2048x2048x1 minecraft:textures/atlas/blocks.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x1024x0 minecraft:textures/atlas/items.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 1024x1024x0 minecraft:textures/atlas/chest.png-atlas
+[13:33:10] [Render thread/INFO] [minecraft/TextureAtlas]: Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[13:33:11] [Render thread/INFO] [ne.ne.ne.cl.en.an.js.AnimationLoader/]: Loaded 0 entity animations
+[13:33:11] [Render thread/INFO] [co.nv.rt.mi.li.BlockLightRuleManager/]: Loaded 19 block light rules
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mods loaded with 13 warning(s)
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: loadwarning.neoforge.onlyin
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod streamsreflowing uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod ctov uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod zoomify uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod fastipping uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod jamlib uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod mmr uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod elytra_slot uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod rightclickharvest uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod mvs uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod e4mc uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod ferritecore uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.cl.lo.ClientModLoader/LOADING]: Mod yet_another_config_lib_v3 uses the deprecated `logoFile` property; change to `bannerFile` and/or (for square icons) `iconFile`
+[13:33:11] [Render thread/WARN] [ne.ne.ne.co.CommonHooks/WP]: The following mods have version differences that were not resolved:
+rtx_remix_renderer (version 0.1.1-202612081228-0bb650c-dirty -> 0.1.1-202612081232-0bb650c-dirty)
+Things may not work well.
+[13:33:11] [Render thread/INFO] [co.nv.rt.mi.be.BenchmarkController/]: Auto-benchmark trigger detected, loading world 'rtx-benchmark' via auto-trigger...
+[13:33:11] [Render thread/WARN] [minecraft/WorldOpenFlows]: Failed to read level rtx-benchmark data
+java.io.IOException: El proceso no tiene acceso al archivo porque otro proceso tiene bloqueada una parte del archivo
+	at java.base/sun.nio.ch.FileDispatcherImpl.write0(Native Method) ~[?:?] {}
+	at java.base/sun.nio.ch.FileDispatcherImpl.write(FileDispatcherImpl.java:74) ~[?:?] {}
+	at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137) ~[?:?] {}
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:81) ~[?:?] {}
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:72) ~[?:?] {}
+	at java.base/sun.nio.ch.FileChannelImpl.implWrite(FileChannelImpl.java:355) ~[?:?] {}
+	at java.base/sun.nio.ch.FileChannelImpl.write(FileChannelImpl.java:335) ~[?:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.util.DirectoryLock.create(DirectoryLock.java:25) ~[minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.world.level.storage.LevelStorageSource$LevelStorageAccess.createLock(LevelStorageSource.java:469) ~[minecraft-patched-26.3.0.103.jar:?] {neoforge:mixin[APP:xaeroworldmap.mixins.json:MixinLevelStorageAccess from mod xaeroworldmap,APP:xaerohud.mixins.json:MixinLevelStorageAccess from mod xaerominimap]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.world.level.storage.LevelStorageSource$LevelStorageAccess.<init>(LevelStorageSource.java:465) ~[minecraft-patched-26.3.0.103.jar:?] {neoforge:mixin[APP:xaeroworldmap.mixins.json:MixinLevelStorageAccess from mod xaeroworldmap,APP:xaerohud.mixins.json:MixinLevelStorageAccess from mod xaerominimap]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.world.level.storage.LevelStorageSource.validateAndCreateAccess(LevelStorageSource.java:398) ~[minecraft-patched-26.3.0.103.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.gui.screens.worldselection.WorldOpenFlows.createWorldAccess(WorldOpenFlows.java:137) [minecraft-patched-26.3.0.103.jar:?] {neoforge:mixin[APP:modernfix-modernfix.mixins.json:perf.dedicated_reload_executor.WorldOpenFlowsMixin from mod modernfix,APP:terrablender.mixins.json:MixinWorldOpenFlows from mod terrablender]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.gui.screens.worldselection.WorldOpenFlows.openWorld(WorldOpenFlows.java:310) [minecraft-patched-26.3.0.103.jar:?] {neoforge:mixin[APP:modernfix-modernfix.mixins.json:perf.dedicated_reload_executor.WorldOpenFlowsMixin from mod modernfix,APP:terrablender.mixins.json:MixinWorldOpenFlows from mod terrablender]}
+	at TRANSFORMER/rtx_remix_renderer@0.1.1-202612081232-0bb650c-dirty/com.nvidia.rtxremix.minecraft.benchmark.BenchmarkController.requestBenchmarkWorldLoad(BenchmarkController.java:343) [main/:?] {}
+	at TRANSFORMER/rtx_remix_renderer@0.1.1-202612081232-0bb650c-dirty/com.nvidia.rtxremix.minecraft.benchmark.BenchmarkController.onClientTick(BenchmarkController.java:258) [main/:?] {}
+	at TRANSFORMER/rtx_remix_renderer@0.1.1-202612081232-0bb650c-dirty/com.nvidia.rtxremix.minecraft.MinecraftClientRuntime.onClientTick(MinecraftClientRuntime.java:389) [main/:?] {}
+	at TRANSFORMER/rtx_remix_renderer@0.1.1-202612081232-0bb650c-dirty/com.nvidia.rtxremix.neoforge.NeoForgeClientBootstrap.onClientTick(NeoForgeClientBootstrap.java:130) [main/:?] {}
+	at net.neoforged.bus.ConsumerEventHandler.invoke(ConsumerEventHandler.java:27) [bus-8.0.5.jar:?] {}
+	at net.neoforged.bus.EventBus.post(EventBus.java:360) [bus-8.0.5.jar:?] {}
+	at net.neoforged.bus.EventBus.post(EventBus.java:328) [bus-8.0.5.jar:?] {}
+	at TRANSFORMER/neoforge@26.3.0.103/net.neoforged.neoforge.client.ClientHooks.fireClientTickPost(ClientHooks.java:884) [neoforge-26.3.0.103-universal.jar:?] {}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.Minecraft.tick(Minecraft.java:1948) [minecraft-patched-26.3.0.103.jar:?] {neoforge:access_transformer,neoforge:access_transformer,neoforge:access_transformer,neoforge:mixin[APP:rtx-remix-renderer.mixins.json:MinecraftClientMixin from mod rtx_remix_renderer,APP:rtx-remix-renderer.mixins.json:UnfocusedFramerateMixin from mod rtx_remix_renderer,APP:xaeroworldmap.mixins.json:MixinMinecraftClient from mod xaeroworldmap,APP:xaeroworldmap.neoforge.mixins.json:MixinForgeMinecraftClient from mod xaeroworldmap,APP:modernfix-modernfix.mixins.json:bugfix.world_leaks.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:devenv.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:feature.measure_time.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:feature.measure_time.MinecraftMixin_Forge from mod modernfix,APP:modernfix-modernfix.mixins.json:perf.dedicated_reload_executor.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:perf.encoder_cache_leak.MinecraftMixin from mod modernfix,APP:glitchcore.mixins.json:client.MixinMinecraft from mod glitchcore,APP:balm.neoforge.mixins.json:MinecraftMixin from mod balm,APP:skinlayers3d.mixins.json:HttpTextureMixin from mod skinlayers3d,APP:xaerohud.mixins.json:MixinMinecraftClient from mod xaerominimap,APP:yacl.mixins.json:MinecraftMixin from mod yet_another_config_lib_v3,APP:transition.mixins.json:MinecraftMixin from mod transition,APP:modernfix-modernfix.mixins.json:feature.remove_telemetry.MinecraftMixin_Telemetry from mod modernfix,APP:securitycraft.mixins.json:camera.MinecraftMixin from mod securitycraft]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.Minecraft.runTick(Minecraft.java:1215) [minecraft-patched-26.3.0.103.jar:?] {neoforge:access_transformer,neoforge:access_transformer,neoforge:access_transformer,neoforge:mixin[APP:rtx-remix-renderer.mixins.json:MinecraftClientMixin from mod rtx_remix_renderer,APP:rtx-remix-renderer.mixins.json:UnfocusedFramerateMixin from mod rtx_remix_renderer,APP:xaeroworldmap.mixins.json:MixinMinecraftClient from mod xaeroworldmap,APP:xaeroworldmap.neoforge.mixins.json:MixinForgeMinecraftClient from mod xaeroworldmap,APP:modernfix-modernfix.mixins.json:bugfix.world_leaks.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:devenv.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:feature.measure_time.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:feature.measure_time.MinecraftMixin_Forge from mod modernfix,APP:modernfix-modernfix.mixins.json:perf.dedicated_reload_executor.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:perf.encoder_cache_leak.MinecraftMixin from mod modernfix,APP:glitchcore.mixins.json:client.MixinMinecraft from mod glitchcore,APP:balm.neoforge.mixins.json:MinecraftMixin from mod balm,APP:skinlayers3d.mixins.json:HttpTextureMixin from mod skinlayers3d,APP:xaerohud.mixins.json:MixinMinecraftClient from mod xaerominimap,APP:yacl.mixins.json:MinecraftMixin from mod yet_another_config_lib_v3,APP:transition.mixins.json:MinecraftMixin from mod transition,APP:modernfix-modernfix.mixins.json:feature.remove_telemetry.MinecraftMixin_Telemetry from mod modernfix,APP:securitycraft.mixins.json:camera.MinecraftMixin from mod securitycraft]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.Minecraft.run(Minecraft.java:938) [minecraft-patched-26.3.0.103.jar:?] {neoforge:access_transformer,neoforge:access_transformer,neoforge:access_transformer,neoforge:mixin[APP:rtx-remix-renderer.mixins.json:MinecraftClientMixin from mod rtx_remix_renderer,APP:rtx-remix-renderer.mixins.json:UnfocusedFramerateMixin from mod rtx_remix_renderer,APP:xaeroworldmap.mixins.json:MixinMinecraftClient from mod xaeroworldmap,APP:xaeroworldmap.neoforge.mixins.json:MixinForgeMinecraftClient from mod xaeroworldmap,APP:modernfix-modernfix.mixins.json:bugfix.world_leaks.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:devenv.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:feature.measure_time.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:feature.measure_time.MinecraftMixin_Forge from mod modernfix,APP:modernfix-modernfix.mixins.json:perf.dedicated_reload_executor.MinecraftMixin from mod modernfix,APP:modernfix-modernfix.mixins.json:perf.encoder_cache_leak.MinecraftMixin from mod modernfix,APP:glitchcore.mixins.json:client.MixinMinecraft from mod glitchcore,APP:balm.neoforge.mixins.json:MinecraftMixin from mod balm,APP:skinlayers3d.mixins.json:HttpTextureMixin from mod skinlayers3d,APP:xaerohud.mixins.json:MixinMinecraftClient from mod xaerominimap,APP:yacl.mixins.json:MinecraftMixin from mod yet_another_config_lib_v3,APP:transition.mixins.json:MinecraftMixin from mod transition,APP:modernfix-modernfix.mixins.json:feature.remove_telemetry.MinecraftMixin_Telemetry from mod modernfix,APP:securitycraft.mixins.json:camera.MinecraftMixin from mod securitycraft]}
+	at TRANSFORMER/minecraft@26.3/net.minecraft.client.main.Main.main(Main.java:294) [minecraft-patched-26.3.0.103.jar:?] {}
+	at net.neoforged.fml.startup.Client.main(Client.java:19) [loader-12.0.12.jar:12.0] {}
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[?:?] {}
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[?:?] {}
+	at net.neoforged.devlaunch.Main.main(Main.java:57) [DevLaunch-1.0.2.jar:?] {}
+[13:33:11] [Worker-ResourceReload-10/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'mvs' on the fly (first: minecraft:worldgen/processor_list mvs:blue_to_water). It still works, but the mod should ship 26.3-format data.
+[13:33:11] [Worker-ResourceReload-10/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'mmr' on the fly (first: minecraft:worldgen/processor_list mmr:nether_mineshaft_no_basalt). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-4/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'biomesoplenty' on the fly (first: minecraft:loot_table biomesoplenty:advancements/all_biomes). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-1/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'mcwtrpdoors' on the fly (first: minecraft:loot_table mcwtrpdoors:blocks/acacia_bamboo_trapdoor). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-1/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'mcwfences' on the fly (first: minecraft:loot_table mcwfences:blocks/acacia_curved_gate). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-4/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'wares' on the fly (first: minecraft:loot_table wares:agreement/village/badlands_payment_buy). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-8/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'mcwwindows' on the fly (first: minecraft:loot_table mcwwindows:blocks/black_mosaic_glass). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-0/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'rtx-remix-renderer' on the fly (first: minecraft:loot_table rtx-remix-renderer:blocks/copper_beacon). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-4/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'elevatorid' on the fly (first: minecraft:loot_table elevatorid:blocks/elevator_black). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-7/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'gravestone' on the fly (first: minecraft:loot_table gravestone:blocks/gravestone). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-4/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'ctov' on the fly (first: minecraft:loot_table ctov:chests/village/village_mountain_house). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-3/INFO] [co.fi.mo.MoogsStructuresCommon/]: Upgrading pre-26.3 data from 'monobank' on the fly (first: minecraft:loot_table monobank:monobank/village/mushroom). It still works, but the mod should ship 26.3-format data.
+[13:33:12] [Worker-ResourceReload-2/INFO] [minecraft/AdvancementTree]: Loaded 3589 advancements
+[13:33:13] [Render thread/INFO] [ne.ne.ne.co.cr.RecipePriorityManager/]: Loaded 0 recipe priority overrides
+[13:33:13] [Render thread/INFO] [sn.ja.Jade/]: LootTableMineableCollector took 4.179 ms
+[13:33:13] [Render thread/WARN] [ModernFix/]: Initial datapack load took 1.872 s
+[13:33:13] [Render thread/INFO] [co.nv.rt.mi.be.BenchmarkController/]: Resetting benchmark state after disconnect (state=IDLE, pending=true, joinRequested=true)
+[13:33:13] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: World clear requested (will execute on render thread)
+[13:33:13] [Render thread/INFO] [fr.ra.fa.co.ne.PacketUtils/]: Disconnected from server, resetting proxy config values
+[13:33:13] [Server thread/INFO] [minecraft/IntegratedServer]: Starting integrated minecraft server version 26.3
+[13:33:13] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[13:33:13] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Clearing world resources...
+[13:33:13] [Render thread/INFO] [co.nv.rt.mi.li.LightManager/]: Light manager cleared
+[13:33:13] [Render thread/INFO] [co.nv.rt.mi.te.ChunkManager/]: ChunkManager cleared
+[13:33:13] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: World resources cleared
+[13:33:13] [Server thread/INFO] [ne.pe.mu.MutantsZombies/]: Loading mutantszombies server config
+[13:33:13] [Server thread/INFO] [terrablender/]: Initialized TerraBlender biomes for level stem minecraft:the_nether
+[13:33:13] [Server thread/INFO] [terrablender/]: Initialized TerraBlender biomes for level stem minecraft:overworld
+[13:33:13] [Server thread/INFO] [minecraft/LoggingLevelLoadListener]: Loading 0 persistent chunks...
+[13:33:13] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[13:33:13] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[13:33:13] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[13:33:13] [Server thread/INFO] [ne.ne.ne.se.pe.PermissionAPI/]: Successfully initialized permission handler neoforge:default_handler
+[13:33:14] [Server thread/INFO] [minecraft/LoggingLevelLoadListener]: Loading 49 chunks for player spawn...
+[13:33:14] [Server thread/INFO] [minecraft/LoggingLevelLoadListener]: Preparing spawn area: 16%
+[13:33:14] [Server thread/INFO] [minecraft/LoggingLevelLoadListener]: Preparing spawn area: 16%
+[13:33:14] [Server thread/INFO] [minecraft/LoggingLevelLoadListener]: Preparing spawn area: 16%
+[13:33:14] [Server thread/INFO] [minecraft/LoggingLevelLoadListener]: Time elapsed: 1088 ms
+[13:33:15] [Server thread/INFO] [minecraft/PlayerList]: Dev[local:E:427c8455] logged in with entity id 33 at (814.7226158452424, 77.0, 110.47588377892154)
+[13:33:15] [Server thread/INFO] [minecraft/MinecraftServer]: System chat: Dev joined the game
+[13:33:15] [Server thread/INFO] [JamLib/]: Sending 1 network capability to Dev
+[13:33:15] [Render thread/INFO] [xa.ma.WorldMap/]: Fullscreen map required item set to nothing.
+[13:33:15] [Render thread/INFO] [xa.ma.WorldMap/]: New world map session initialized!
+[13:33:15] [Render thread/INFO] [xa.hu.mi.MinimapLogs/]: Minimap required item set to nothing.
+[13:33:15] [Render thread/INFO] [xa.hu.mi.MinimapLogs/]: New Xaero hud session initialized!
+[13:33:15] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: World clear requested (will execute on render thread)
+[13:33:15] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Clearing world resources...
+[13:33:15] [Render thread/INFO] [co.nv.rt.mi.li.LightManager/]: Light manager cleared
+[13:33:15] [Render thread/INFO] [co.nv.rt.mi.te.ChunkManager/]: ChunkManager cleared
+[13:33:15] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: World resources cleared
+[13:33:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [SecurityCraft] Thanks for using SecurityCraft v1.10.2.1-beta4! Tip: Have a suggestion for SecurityCraft or found a bug? Join the official SecurityCraft Discord server (English only)! You'll also receive important updates and announcements regarding SecurityCraft there. https://discord.gg/U8DvBAW
+[13:33:15] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Starting JEI...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Configuring JEI...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Configuring JEI took 453.9 microseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering item subtypes...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering item subtypes took 1.180 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering fluid subtypes...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering fluid subtypes took 121.1 microseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering ingredients...
+[13:33:15] [Render thread/WARN] [me.je.li.pl.va.in.ItemStackListFactory/]: 2 duplicate items were found in 'Tools & Utilities' creative tab's: displayItems
+This may indicate that these types of item need a subtype interpreter added to JEI:
+[minecraft:brush]
+[13:33:15] [Render thread/WARN] [me.je.li.pl.va.in.ItemStackListFactory/]: 1 duplicate items were found in 'SecurityCraft: Technical' creative tab's: displayItems
+This may indicate that these types of item need a subtype interpreter added to JEI:
+[securitycraft:lens]
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCallerTimerRunnable/]: Registering ingredients: jei:minecraft took 115.5 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering ingredients took 115.8 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering extra ingredients...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering extra ingredients took 131.2 microseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering search ingredient aliases...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering search ingredient aliases took 106.3 microseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering slot display interpreters...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering slot display interpreters took 3.917 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering Mod Info...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering Mod Info took 145.3 microseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering advanced search...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering advanced search took 149.0 microseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering categories...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering categories took 12.39 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering vanilla category extensions...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering vanilla category extensions took 1.746 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering recipe catalysts...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering recipe catalysts took 1.019 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building recipe registry...
+[13:33:15] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building recipe registry took 6.564 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering advanced plugins...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.re.AdvancedRegistration/]: Added typed recipe manager plugin: class mezz.jei.library.plugins.vanilla.crafting.FireworkStarRecipeManagerPlugin
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering advanced plugins took 9.845 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering recipes...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCallerTimerRunnable/]: Registering recipes: jei:minecraft took 317.2 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCallerTimerRunnable/]: Registering recipes: jei:internal took 125.4 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering recipes took 450.7 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering recipes transfer handlers...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering recipes transfer handlers took 2.171 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building runtime...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering gui handlers...
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering gui handlers took 6.488 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering Runtime...
+[13:33:15] [Render thread/INFO] [me.je.gu.st.JeiGuiStarter/]: Starting JEI GUI
+[13:33:15] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building ingredient list...
+[13:33:15] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building ingredient list took 22.62 milliseconds
+[13:33:15] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building ingredient filter...
+[13:33:15] [Render thread/INFO] [me.je.gu.in.IngredientFilter/]: Adding 5173 ingredients
+dic 08, 2026 1:33:16 P.�M. mezz.jei.modshade.org.apache.lucene.internal.vectorization.VectorizationProvider lookup
+ADVERTENCIA: Java vector incubator module is not readable. For optimal vector performance, pass '--add-modules jdk.incubator.vector' to enable Vector API.
+[13:33:16] [Render thread/INFO] [me.je.gu.in.IngredientFilter/]: Added 5173 ingredients
+[13:33:16] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building ingredient filter took 407.5 milliseconds
+[13:33:16] [Render thread/INFO] [me.je.li.lo.PluginCallerTimerRunnable/]: Registering Runtime: jei:neoforge_gui took 515.8 milliseconds
+[13:33:16] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Registering Runtime took 516.3 milliseconds
+[13:33:16] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Building runtime took 526.9 milliseconds
+[13:33:16] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Sending Runtime...
+[13:33:16] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Sending Runtime took 246.6 microseconds
+[13:33:16] [Render thread/INFO] [me.je.co.ut.LoggedTimer/]: Starting JEI took 1.185 seconds
+[13:33:16] [Render thread/WARN] [minecraft/ClientPacketListener]: Ignoring chat session from Dev due to missing Services public key
+[13:33:16] [Render thread/INFO] [xa.hu.mi.MinimapLogs/]: Minimap updated server level id: 809799155 for world ResourceKey[minecraft:dimension / minecraft:overworld]
+[13:33:16] [Render thread/INFO] [JamLib/]: Received 1 network capability from server (responded with 1)
+[13:33:16] [Render thread/INFO] [sn.ja.Jade/]: Received config from the server: {}
+[13:33:16] [Server thread/INFO] [co.nv.rt.mi.lo.MarkerBlockScanner/]: Zone rescan complete: 441 loaded chunks scanned, 0 zones registered
+[13:33:16] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Reloading textures, materials, and terrain
+[13:33:16] [Render thread/INFO] [co.nv.rt.mi.te.AtlasAnimationForwarder/]: AtlasAnimationForwarder cleared
+[13:33:16] [Render thread/INFO] [co.nv.rt.mi.te.ChunkManager/]: ChunkManager cleared
+[13:33:16] [Server thread/INFO] [JamLib/]: Received 1 capability from Dev
+[13:33:16] [Render thread/INFO] [co.nv.rt.mi.te.BlockTextureManager/]: Atlas 2048x2048 (stitched from 2899 sprites)
+[13:33:16] [Server thread/INFO] [StreamsReflowing/]: Streams Reflowing: minecraft:overworld builds from y=-64 to y=320, sea level 63, terrain accuracy MEDIUM.
+[13:33:16] [Server thread/INFO] [StreamsReflowing/]: Streams Reflowing: fast terrain mode OFF for minecraft:overworld.
+[13:33:16] [Server thread/INFO] [StreamsReflowing/]: Streams Reflowing: streams spawn what minecraft:river spawns.
+[13:33:16] [Server thread/INFO] [minecraft/IntegratedServer]: Changing view distance to 16, from 10
+[13:33:16] [Server thread/INFO] [minecraft/IntegratedServer]: Changing simulation distance to 12, from 0
+[13:33:17] [sr-chunkfill-calibrate/INFO] [StreamsReflowing/]: Streams Reflowing: a chunk's heights cost 10.50 reads here, so chunks are filled after 8 reads (86.3 ms a fill, 8.2 ms a read).
+[13:33:17] [Render thread/INFO] [co.nv.rt.mi.te.BlockTextureManager/]: 2899 sprites indexed (2899 by id), 562 with LabPBR, 54 emissive
+[13:33:17] [Render thread/INFO] [co.nv.rt.mi.te.BlockTextureManager/]: Atlas materials created (normal=true height=true emissive=true sss=true, sssSprites=243
+  minecraft:block/seagrass (maxSSS=255)
+  minecraft:block/dead_tube_coral_fan (maxSSS=255)
+  minecraft:block/shroomlight (maxSSS=255)
+  minecraft:block/dead_brain_coral_block (maxSSS=255)
+  minecraft:block/horn_coral (maxSSS=255)
+  minecraft:block/wheat_stage0 (maxSSS=255)
+  minecraft:block/wheat_stage1 (maxSSS=255)
+  minecraft:block/wheat_stage2 (maxSSS=255)
+  minecraft:block/wheat_stage3 (maxSSS=255)
+  minecraft:block/wheat_stage4 (maxSSS=255)
+  minecraft:block/wheat_stage5 (maxSSS=255)
+  minecraft:block/wheat_stage6 (maxSSS=255)
+  minecraft:block/wheat_stage7 (maxSSS=255)
+  minecraft:block/stripped_mangrove_log_top (maxSSS=255)
+  minecraft:block/dead_horn_coral_block (maxSSS=255)
+  minecraft:block/stripped_bamboo_block_top (maxSSS=255)
+  minecraft:block/fern (maxSSS=255)
+  minecraft:block/azalea_top (maxSSS=255)
+  minecraft:block/cut_sandstone (maxSSS=255)
+  minecraft:block/birch_sapling (maxSSS=255)
+  minecraft:block/jungle_leaves (maxSSS=255)
+  minecraft:block/bee_nest_side (maxSSS=255))
+[13:33:18] [Render thread/INFO] [co.nv.rt.mi.te.BlockTextureManager/]: Generated water normal flipbook in 1.0198142 seconds and created its Remix texture in 1.0784617 seconds total (251658240 bytes)
+[13:33:18] [Render thread/INFO] [co.nv.rt.mi.te.BlockTextureManager/]: Water surface and camera-medium materials created (ior=1.33, surfaceTransmittance=(0.6, 0.9, 0.89), distance=1.0, cameraTransmittance=0.98, cameraDistance=1.0, tileSize=10.0)
+[13:33:18] [Render thread/INFO] [co.nv.rt.mi.te.BlockTextureManager/]: Animated LabPBR cache: 26 sprites
+[13:33:18] [Render thread/INFO] [co.nv.rt.mi.te.AtlasAnimationForwarder/]: AtlasAnimationForwarder initialized (26 LabPBR sprites, 2899 atlas sprites)
+[13:33:18] [Render thread/WARN] [minecraft/ShaderManager]: Requested post effect does not exist: minecraft:end_of_frame
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.te.ParticleAtlasManager/]: Particle atlas initialized (512x256, 400 sprites, normal=false, height=false, emissive=true)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.te.ParticleAtlasManager/]: Particle atlas initialized (1024x1024, 1459 sprites, normal=true, height=true, emissive=false)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Camera medium updated: clear
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/bat/bat.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/squid/glow_squid.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/player/slim/efe.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/sheep/sheep.png (mode=CUTOUT, LabPBR=true, normal=true, height=true, specular=true, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/sheep/sheep_wool.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/fish/salmon.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/squid/squid.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.sk.SkyRenderer/]: Loaded overcast dome texture C:\Users\ikerm\Desktop\mod\rtx-remix-minecraft\run\textures\overcast_thunderstorm_bc6u.dds
+[13:33:19.199] info:  RenderPass GBuffer Raytrace Mode: Ray Query (CS)
+[13:33:19.199] info:  RenderPass Integrate Direct Raytrace Mode: Ray Query (CS)
+[13:33:19.199] info:  RenderPass Integrate Indirect Raytrace Mode: Trace Ray (RGS)
+[13:33:19.299] info:  [RTX] Integrate Indirect Mode: Spatially Hashed Radiance Cache - activated
+[13:33:19] [Render thread/INFO] [minecraft/DynamicGpuDataStorageMapped]: Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[13:33:19] [Render thread/INFO] [minecraft/DynamicGpuDataStorageMapped]: Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[13:33:19] [Render thread/INFO] [minecraft/AdvancementTree]: Loaded 58 advancements
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/sheep/sheep_wool_undercoat.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity atlas textures for minecraft:textures/atlas/items.png (1024x1024, 1459 sprites, LabPBR=true)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/atlas/items.png (mode=CUTOUT, LabPBR=true, normal=true, height=true, specular=true, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: imported depth image texture=6 size=2228x1253
+[13:33:19] [Render thread/INFO] [minecraft/DynamicGpuDataStorageMapped]: Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/horse/horse_brown.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:19] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/horse/horse_markings_whitedots.png (mode=TRANSLUCENT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/cow/cow_temperate.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/chicken/chicken_temperate.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity atlas textures for minecraft:textures/atlas/chest.png (1024x1024, 32 sprites, LabPBR=true)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/atlas/chest.png (mode=CUTOUT, LabPBR=true, normal=true, height=true, specular=true, emissive=true, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/minecart/minecart.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/pig/pig_temperate.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/horse/horse_zombie.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/villager/villager.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/villager/type/plains.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/villager/profession/fisherman.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/villager/profession_level/stone.png (mode=CUTOUT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.en.RemixEntitySubmitter/]: Created entity material minecraft:textures/entity/horse/horse_markings_white.png (mode=TRANSLUCENT, LabPBR=false, normal=false, height=false, specular=false, emissive=false, sss=false, sssProfile=none)
+[13:33:20] [Render thread/WARN] [ModernFix/]: Time from main menu to in-game was 7.414764 seconds
+[13:33:20] [Render thread/WARN] [ModernFix/]: Total time to load game and open world was 6.414764 seconds
+[13:33:20] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: World-join burst settled after 654 ms (8 consecutive frames under 100 ms)
+[13:33:20] [Render thread/INFO] [xa.hu.mi.MinimapLogs/]: Reloading radar icon resources...
+[13:33:20] [Render thread/INFO] [xa.hu.mi.MinimapLogs/]: Reloaded radar icon resources!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 160!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 320!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 640!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 160!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 320!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 640!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 1280!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 1024!
+[13:33:20] [Render thread/INFO] [minecraft/DynamicGpuDataStorageMapped]: Resizing Dynamic Transforms UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[13:33:20] [Render thread/WARN] [ModernFix/]: Game took 44.573 seconds to start
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 1280!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 2560!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 2048!
+[13:33:20] [Render thread/INFO] [xa.li.XaeroLib/]: Resized a dynamic immediate buffer to 5120!
+[13:33:24] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Shutting down RTX Remix renderer...
+[13:33:24] [Render thread/INFO] [co.nv.rt.mi.te.AtlasAnimationForwarder/]: AtlasAnimationForwarder cleared
+[13:33:24] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: Clearing world resources...
+[13:33:24] [Render thread/INFO] [co.nv.rt.mi.li.LightManager/]: Light manager cleared
+[13:33:24] [Render thread/INFO] [co.nv.rt.mi.te.ChunkManager/]: ChunkManager cleared
+[13:33:25] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: World resources cleared
+[13:33:25] [Render thread/INFO] [co.nv.rt.mi.te.ChunkManager/]: ChunkManager cleared
+[13:33:25] [Render thread/INFO] [co.nv.rt.mi.gl.TextureOverlay/]: TextureOverlay shutdown
+[13:33:25] [Render thread/INFO] [co.nv.rt.mi.gl.GlInterop/]: GlInterop: destroyed
+[13:33:25] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix native runtime shutdown deferred until Minecraft window close
+[13:33:25] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix renderer shut down
+[13:33:25] [Render thread/INFO] [me.je.li.st.JeiStarter/]: Stopping JEI
+[13:33:25] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Sending Runtime Unavailable...
+[13:33:25] [Render thread/INFO] [me.je.ne.pl.ne.NeoForgeGuiPlugin/]: Stopping JEI GUI
+[13:33:25] [Render thread/INFO] [me.je.li.lo.PluginCaller/]: Sending Runtime Unavailable took 3.387 milliseconds
+[13:33:25] [Render thread/INFO] [minecraft/Minecraft]: Stopping!
+[13:33:25] [Render thread/INFO] [xa.ma.WorldMap/]: Finalizing world map session...
+[13:33:25] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: Dev lost connection: Disconnected
+[13:33:25] [Server thread/INFO] [minecraft/MinecraftServer]: System chat: Dev left the game
+[13:33:25] [Server thread/INFO] [minecraft/ServerCommonPacketListenerImpl]: Stopping singleplayer server as player logged out
+[13:33:25] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[13:33:25] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[13:33:25] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[13:33:25] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[13:33:25] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[13:33:25] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[13:33:25] [Thread-2/INFO] [xa.ma.WorldMap/]: World map cleaned normally!
+[13:33:25] [Render thread/INFO] [xa.ma.WorldMap/]: World map session finalized.
+[13:33:25] [Render thread/INFO] [xa.hu.mi.MinimapLogs/]: Xaero hud session finalized.
+[13:33:25] [Render thread/INFO] [fr.ra.fa.co.ne.PacketUtils/]: Disconnected from server, resetting proxy config values
+[13:33:26] [Render thread/INFO] [co.nv.rt.mi.RemixRenderer/]: RTX Remix native runtime shut down
+[13:33:26] [Render thread/INFO] [ne.ne.fm.lo.FMLLoader/]: Closing FML Loader 5bb673ac
+[13:33:26] [Render thread/INFO] [ne.ne.fm.ModLoader/]: Clearing ModLoader
+[13:33:27.257] info:  filewatch: uninstalled all directory watches
+[13:33:27.257] err:   [42] common device objects were not disposed of.
+
+BUILD SUCCESSFUL in 53s
+12 actionable tasks: 4 executed, 8 up-to-date

@@ -1,0 +1,101 @@
+{
+ "version": 1,
+ "shots": [
+  {
+   "name": "up0",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 0.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  },
+  {
+   "name": "up90",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 90.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  },
+  {
+   "name": "up180",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 180.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  },
+  {
+   "name": "up-90",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": -90.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  },
+  {
+   "name": "up45",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 45.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  },
+  {
+   "name": "up-45",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": -45.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  },
+  {
+   "name": "up135",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": 135.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  },
+  {
+   "name": "up-135",
+   "x": 759.5,
+   "y": 70.0,
+   "z": 75.5,
+   "yaw": -135.0,
+   "pitch": -35.0,
+   "timeOfDay": 6000,
+   "weather": "clear",
+   "rtx": true,
+   "proceduralClouds": false
+  }
+ ]
+}
