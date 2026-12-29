@@ -1,6 +1,7 @@
 package com.nvidia.rtxremix.installer.gui;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nvidia.rtxremix.installer.bundle.BundledAssets;
 import com.nvidia.rtxremix.installer.core.InstallMode;
 import com.nvidia.rtxremix.installer.download.DownloadManager;
 import com.nvidia.rtxremix.installer.download.VerifiedDownloader;
@@ -31,12 +32,17 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -432,19 +438,11 @@ public class HudWindow extends Application {
         form.setVgap(14);
         form.setAlignment(Pos.CENTER);
 
-        // Load project state for version/loader choices
-        loadProjectState();
-
         // Build version choices from project-state.json
-        List<String> versionChoices = new java.util.ArrayList<>();
-        if (projectState != null && projectState.versions() != null) {
-            for (String ver : projectState.versions().keySet()) {
-                versionChoices.add(ver);
-            }
-        }
-        // Fallback to hardcoded if project state not loaded
+        List<String> versionChoices = buildVersionChoices();
+        // Fallback to guaranteed minimum if buildVersionChoices returned empty (should not happen since we hardcode 1.18)
         if (versionChoices.isEmpty()) {
-            versionChoices = List.of("26.3", "1.21.1", "1.20.1");
+            versionChoices = List.of("1.18", "1.18.1", "1.18.2");
         }
 
         // Build loader choices per version from project-state.json
@@ -585,6 +583,65 @@ public class HudWindow extends Application {
             if (LOG != null) LOG.warning("Failed to load project-state.json: " + e.getMessage());
             projectState = null;
         }
+    }
+
+    /** Build version choices: guaranteed minimum 1.18/1.18.1/1.18.2 + dynamic Mojang API list. */
+    private List<String> buildVersionChoices() {
+        List<String> choices = new ArrayList<>();
+        // Always include the three guaranteed minimum versions
+        choices.add("1.18");
+        choices.add("1.18.1");
+        choices.add("1.18.2");
+
+        // If project state loaded, also include its versions
+        if (projectState != null && projectState.versions() != null) {
+            for (String ver : projectState.versions().keySet()) {
+                if (!choices.contains(ver)) {
+                    choices.add(ver);
+                }
+            }
+        }
+
+        // Attempt to fetch available versions from Mojang installer API
+        try {
+            URL api = new URL("https://launchermeta.mojang.com/mc/game/version_manifest.json");
+            HttpURLConnection conn = (HttpURLConnection) api.openConnection();
+            conn.setConnectTimeout(10_000);
+            conn.setReadTimeout(10_000);
+            conn.setRequestMethod("GET");
+            if (conn.getResponseCode() == 200) {
+                StringBuilder body = new StringBuilder();
+                try (var in = conn.getInputStream()) {
+                    body.append(new String(in.readAllBytes(), "UTF-8"));
+                }
+                // Parse JSON manually for version list (no extra dep)
+                ObjectMapper mapper = new ObjectMapper();
+                Map<String, Object> manifest = mapper.readValue(body.toString(), Map.class);
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> versions = (List<Map<String, Object>>) manifest.get("versions");
+                if (versions != null) {
+                    for (Map<String, Object> v : versions) {
+                        String id = (String) v.get("id");
+                        if (id != null) {
+                            // Only add versions >= 1.18 and not already in choices
+                            if (!choices.contains(id) && id.compareTo("1.18") >= 0) {
+                                choices.add(id);
+                            }
+                        }
+                    }
+                }
+            }
+            conn.disconnect();
+        } catch (Exception ignored) {
+            // API failed — keep guaranteed minimum + project-state versions already added
+        }
+
+        // Deduplicate while preserving order
+        List<String> dedup = new ArrayList<>();
+        for (String v : choices) {
+            if (!dedup.contains(v)) dedup.add(v);
+        }
+        return dedup;
     }
 
     private Path defaultInstallDir() {

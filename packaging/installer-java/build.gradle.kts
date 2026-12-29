@@ -2,7 +2,6 @@ plugins {
     id("java")
     id("application")
     id("org.jetbrains.kotlin.jvm") version "2.0.0"
-    id("com.github.johnrengelman.shadow") version "8.1.1"
 }
 
 group = "com.nvidia.rtxremix"
@@ -66,24 +65,14 @@ tasks.withType<Test> {
     }
 }
 
-tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
-    archiveClassifier.set("")
+tasks.register<Jar>("fatJar") {
     manifest {
         attributes(
-            "Main-Class" to "com.nvidia.rtxremix.installer.Main",
-            "Class-Path" to ".",
+            "Main-Class" to "com.nvidia.rtxremix.installer.Launcher",
             "Implementation-Version" to project.version.toString(),
             "Implementation-Title" to "RTX Remix Minecraft Installer"
         )
     }
-    mergeServiceFiles()
-    transform(com.github.jengelman.gradle.plugins.shadow.transformers.Log4j2PluginsCacheFileTransformer())
-}
-
-tasks.named<Jar>("jar") {
-    manifest {
-        attributes(
-            "Main-Class" to "com.nvidia.rtxremix.installer.Main"
-        )
-    }
+    from(sourceSets.main.get().output)
+    from(configurations.runtimeClasspath.get())
 }
