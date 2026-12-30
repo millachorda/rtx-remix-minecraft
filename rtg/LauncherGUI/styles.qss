@@ -1,0 +1,156 @@
+/* Plug & Play Launcher - Minimalist TLauncher Style */
+
+/* Main window background */
+QMainWindow, QWidget {
+    background-color: #2b2b2b;
+    color: #ffffff;
+}
+
+/* Font */
+QLabel {
+    font-size: 10pt;
+    font-family: "Segoe UI", "Segoe UI Symbol", sans-serif;
+}
+
+QPushButton {
+    font-size: 10pt;
+    font-family: "Segoe UI", "Segoe UI Symbol", sans-serif;
+    border: none;
+    border-radius: 4px;
+    background-color: #3c3c3c;
+    color: #ffffff;
+    padding: 6px 12px;
+    min-height: 28px;
+}
+
+QPushButton:hover {
+    background-color: #4a4a4a;
+}
+
+QPushButton:pressed {
+    background-color: #242424;
+}
+
+QPushButton#installBtn {
+    background-color: #ff6b35;
+    font-weight: bold;
+    min-height: 40px;
+}
+
+QPushButton#installBtn:hover {
+    background-color: #ff7c44;
+}
+
+QPushButton#installBtn:disabled {
+    background-color: #555555;
+    color: #aaaaaa;
+}
+
+/* QComboBox */
+QComboBox {
+    background-color: #3c3c3c;
+    border: 1px solid #555555;
+    border-radius: 4px;
+    padding: 4px 8px;
+    min-width: 150px;
+    max-width: 300px;
+    color: #ffffff;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #3c3c3c;
+    color: #ffffff;
+    selection-background-color: #ff6b35;
+    selection-color: #ffffff;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 20px;
+}
+
+QComboBox::down-arrow {
+    image: none;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 4px solid #aaaaaa;
+}
+
+/* QGroupBox */
+QGroupBox {
+    border: 1px solid #555555;
+    border-radius: 4px;
+    margin-top: 12px;
+    padding-top: 8px;
+    background-color: #3c3c3c;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 4px 0 4px;
+    color: #aaaaaa;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+/* QProgressBar */
+QProgressBar {
+    border: 1px solid #555555;
+    border-radius: 4px;
+    text-align: center;
+    background-color: #3c3c3c;
+    color: #ffffff;
+    height: 8px;
+}
+
+QProgressBar::chunk {
+    background-color: #ff6b35;
+    border-radius: 3px;
+    margin: 0px;
+}
+
+/* QRadioButton */
+QRadioButton {
+    font-size: 10pt;
+    color: #ffffff;
+    spacing: 4px;
+    margin: 4px 0;
+}
+
+QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #555555;
+    border-radius: 3px;
+    background-color: #3c3c3c;
+}
+
+QRadioButton::indicator:hover {
+    border-color: #ff6b35;
+    background-color: #444444;
+}
+
+QRadioButton::indicator:checked {
+    border-color: #ff6b35;
+    background-color: #ff6b35;
+    image: none;
+}
+
+QRadioButton::indicator:checked:hover {
+    background-color: #ff7c44;
+}
+
+/* Status bar area */
+#statusLabel {
+    font-size: 9pt;
+    color: #ff6b35;
+    margin-top: 4px;
+}
+
+/* Error message */
+#errorLabel {
+    color: #e87979;
+    font-size: 9pt;
+    margin-top: 4px;
+}

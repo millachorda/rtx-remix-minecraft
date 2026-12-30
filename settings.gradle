@@ -149,3 +149,5 @@ if (projectPaths.toSet().size() != projectPaths.size()
 
 rootProject.name = state.mod.id
 include state.loaders.collect { loaderId, loader -> loader.projectPath } as String[]
+include 'packaging:installer-java'
+project(':packaging:installer-java').projectDir = file('packaging/installer-java')

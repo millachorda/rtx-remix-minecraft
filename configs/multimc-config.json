@@ -1,0 +1,14 @@
+{
+  "name": "NVIDIA RTX Remix 26.3 Neoforge",
+  "mcVersion": "26.3",
+  "loader": "neoforge",
+  "loaderVersion": "21.1.265",
+  "jvmArgs": [
+    "-Xmx8G",
+    "-Xms2G"
+  ],
+  "resourcePacks": [
+    "RTX-Remix-Materials-26.3.zip"
+  ],
+  "modJar": null
+}

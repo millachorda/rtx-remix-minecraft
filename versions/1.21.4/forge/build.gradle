@@ -14,7 +14,7 @@ buildscript {
         maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
     }
     dependencies {
-        classpath "org.spongepowered:mixinggradle:" +
+        classpath "org.spongepowered:mixingradle:" +
                 loaderEntry.value.mixinGradleVersion
     }
 }
@@ -187,7 +187,7 @@ verifyPackageJarTask.configure {
                     throw new GradleException("Forge package is missing ${className}")
                 }
                 String constantPool = new String(zip.getInputStream(entry).bytes,
-                        java.nio.charset.StandardCharsets.ISO_88_96_1)
+                        java.nio.charset.StandardCharsets.ISO_8859_1)
                 if (!constantPool.contains(mojmapSelector)) {
                     throw new GradleException(
                             "${className} lost Mojmap selector '${mojmapSelector}'; " +

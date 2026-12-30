@@ -1,0 +1,13 @@
+{
+  "instance_name": "NVIDIA RTX Remix for Minecraft 26.3 Neoforge",
+  "mc_version": "26.3",
+  "loader": "net.neoforged",
+  "loader_version": "21.1.265",
+  "main_class": "com.nvidia.rtxremix.minecraft.neoforge.Renderer",
+  "jvm_args": "-Xmx8G -Xms2G",
+  "resource_packs": [
+    "RTX-Remix-Materials-26.3.zip"
+  ],
+  "enable_mod": true,
+  "game_dir": "C:\\Users\\ikerm\\Desktop\\mod\\minecraft-rtx"
+}

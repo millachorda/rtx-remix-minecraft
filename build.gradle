@@ -421,3 +421,20 @@ tasks.register('stageReleaseAssets', Sync) {
     from(worldArchiveTask)
     from(releaseArchiveTask)
 }
+
+def fatInstallerJarTask = tasks.register('fatInstallerJar') {
+    dependsOn ':packaging:installer-java:fatJar'
+    doLast {
+        copy {
+            from file('packaging/installer-java/build/libs/installer-java-1.0.0.jar')
+            into layout.buildDirectory.dir('release/installer')
+        }
+    }
+}
+
+tasks.named('stageReleaseArchive') {
+    dependsOn fatInstallerJarTask
+    from(layout.buildDirectory.dir('release/installer')) {
+        into 'installer'
+    }
+}
