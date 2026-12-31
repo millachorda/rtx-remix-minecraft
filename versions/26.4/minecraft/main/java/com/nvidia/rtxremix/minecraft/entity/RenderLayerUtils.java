@@ -228,6 +228,12 @@ final class RenderLayerUtils {
      * has no material for. Its texels are either fully opaque grey or fully
      * transparent, so alpha blending them over the surface is the closest surface
      * behaviour and it is classified as translucent.
+     *
+     * <p>The beacon beam is light, not a lit surface: vanilla draws it unlit at
+     * full brightness. Its translucent glow stays a blended emitter, while its
+     * opaque core keeps the alpha-tested surface it had and glows as
+     * {@link EntitySurfaceMode#EMISSIVE_CUTOUT}, so the core still occludes what is
+     * behind it where the beam runs through glass.
      */
     static EntitySurfaceMode surfaceMode(RenderType layer) {
         RenderPipeline pipeline = layer.nonOitPipeline;
@@ -241,6 +247,7 @@ final class RenderLayerUtils {
         return classifySurfaceMode(
                 usesProgramOf(pipeline, EYES)
                         || usesProgramOf(pipeline, ENTITY_TRANSLUCENT_EMISSIVE),
+                usesProgramOf(pipeline, BEACON_BEAM),
                 blend.filter(BlendFunction.ADDITIVE::equals).isPresent(),
                 blend.filter(BlendFunction.TRANSLUCENT::equals).isPresent()
                         || (blend.isPresent() && blend.equals(CRUMBLING_BLEND)),
@@ -255,9 +262,14 @@ final class RenderLayerUtils {
      * not. Cutout keeps those quads out of the blended path, so text and maps are opaque
      * hits that cast shadows and appear in reflections instead of ghosted decals.
      */
-    static EntitySurfaceMode classifySurfaceMode(boolean emissiveProgram, boolean additiveTransparency,
-                                           boolean translucentTransparency, boolean solidProgram,
-                                           boolean textProgram) {
+    static EntitySurfaceMode classifySurfaceMode(boolean emissiveProgram, boolean beaconBeamProgram,
+                                                 boolean additiveTransparency,
+                                                 boolean translucentTransparency, boolean solidProgram,
+                                                 boolean textProgram) {
+        if (beaconBeamProgram) {
+            return translucentTransparency
+                    ? EntitySurfaceMode.EMISSIVE : EntitySurfaceMode.EMISSIVE_CUTOUT;
+        }
         if (emissiveProgram || additiveTransparency) {
             return EntitySurfaceMode.EMISSIVE;
         }

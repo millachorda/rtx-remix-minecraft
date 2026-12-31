@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nvidia.rtxremix.ErrorCode;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.HardcodedVertex;
 import com.nvidia.rtxremix.MaterialInfo;
 import com.nvidia.rtxremix.core.terrain.TerrainCategory;
@@ -500,9 +502,17 @@ class LodColumnBuilderTest {
         assertEquals(-3, decoded.cx);
         assertEquals(-5, decoded.cz);
         assertEquals(75, decoded.canopyHeight[0]);
-        com.nvidia.rtxremix.Transform transform = ColumnPublicationOrchestrator.columnTransform(-3, -5);
+        com.nvidia.rtxremix.Transform transform = com.nvidia.rtxremix.Transform.identity();
+        RenderOrigin origin = new RenderOrigin((x, y, z) -> ErrorCode.SUCCESS);
+        ColumnPublicationOrchestrator.placeColumn(transform, origin, -3, -5);
         assertEquals(-48f, transform.get(0, 3));
         assertEquals(0f, transform.get(1, 3), "far vertices carry absolute Y");
+        assertEquals(-80f, transform.get(2, 3));
+
+        origin.update(new Object(), 1_000_000.0, 600.0, -80.0);
+        ColumnPublicationOrchestrator.placeColumn(transform, origin, 62_500, -5);
+        assertEquals((float) (1_000_000.0 - origin.x()), transform.get(0, 3));
+        assertEquals(-512f, transform.get(1, 3), "the origin's height comes off as well");
         assertEquals(-80f, transform.get(2, 3));
     }
 

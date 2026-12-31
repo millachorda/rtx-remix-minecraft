@@ -23,6 +23,10 @@ public interface CapturedEntityGeometry {
     Object getPartSprite(int part);
     int getPartTint(int part);
     int getPartBlockItemLayer(int part);
+    /** Whether the part is a hand-held item whose lit element is out; false where a version cannot tell. */
+    default boolean isPartDoused(int part) {
+        return false;
+    }
     int cardFaceOfPartStartingAt(int start);
 
     int getVertexCount();

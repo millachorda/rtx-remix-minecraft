@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nvidia.rtxremix.ErrorCode;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.minecraft.asset.RemixInstance;
 import com.nvidia.rtxremix.minecraft.asset.RemixMesh;
@@ -20,6 +22,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class FarTerrainZoneTest {
+    private static final RenderOrigin ORIGIN = new RenderOrigin((x, y, z) -> ErrorCode.SUCCESS);
+
 
     @Test
     void radiusClampsToItsRangeAndTheRenderDistance() {
@@ -47,7 +51,7 @@ class FarTerrainZoneTest {
 
     @Test
     void columnSwapsOnlyToAnInstalledRepresentation() throws Exception {
-        ColumnPublicationOrchestrator manager = new ColumnPublicationOrchestrator(new TerrainState(128));
+        ColumnPublicationOrchestrator manager = new ColumnPublicationOrchestrator(new TerrainState(128), ORIGIN);
         try {
             Object state = invoke(manager, "markDirty",
                     new Class<?>[]{int.class, int.class, int.class, boolean.class},
@@ -92,7 +96,7 @@ class FarTerrainZoneTest {
 
     @Test
     void culledBandsHideOnlyTheirFullDetailPages() throws Exception {
-        ColumnPublicationOrchestrator manager = new ColumnPublicationOrchestrator(new TerrainState(128));
+        ColumnPublicationOrchestrator manager = new ColumnPublicationOrchestrator(new TerrainState(128), ORIGIN);
         try {
             Object state = invoke(manager, "markDirty",
                     new Class<?>[]{int.class, int.class, int.class, boolean.class},
