@@ -149,8 +149,7 @@ Renderer behavior lives in `renderer-core/`, and version-specific Minecraft
 integration lives under `versions/<version>/minecraft/`. Loader modules
 declared by `project-state.json` only register events, translate signatures,
 and provide genuine loader differences. The neutral root enumerates that
-catalog for build, test, package, and release tasks; Minecraft 26.3 currently
-declares NeoForge only. See
+catalog for build, test, package, and release tasks. See
 [Multi-Loader Architecture](docs/MULTI_LOADER_ARCHITECTURE.md) for the
 approachable overview and [AGENTS.md](AGENTS.md) for detailed invariants and
 validation rules.

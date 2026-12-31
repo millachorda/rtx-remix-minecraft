@@ -89,6 +89,17 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 
 *Probada en el juego*: se ha abierto justo ese archivo en una RTX 5070, ha entrado en un mundo, lo ha dibujado de día, de noche y sin RTX, y se ha cerrado bien. No es una partida completa. *Compilada*: compila y pasa sus pruebas automáticas, pero todavía no ha pasado esa comprobación en el juego, así que el instalador la muestra como "pronto".
 
+## Qué hace
+
+- **Todo se ilumina con trazado de rayos:** bloques, criaturas y objetos. La luz rebota en las paredes, atraviesa el cristal y sale de las antorchas. Las sombras y los reflejos se calculan, no están pintados.
+- **La luz sigue al juego:** la hora, el tiempo y estar bajo el agua cambian el aspecto sin que tengas que tocar nada.
+- **Un bloque nuevo:** el faro de cobre es una lámpara con haz de luz real, que puedes colocar o llevar en la mano.
+- **Recorridos de cámara:** graba un camino andando y repítelo, para hacer vídeos o comparar.
+
+## Privacidad
+
+El mod no recoge ningún dato por su cuenta. El motor RTX Remix que lleva dentro puede enviar a NVIDIA información básica de la sesión e informes de errores. Su guía de primer uso pregunta por las dos cosas, que vienen activadas, y se cambian cuando quieras en la pestaña Permissions de los ajustes gráficos de RTX Remix. En [Crash Reports And Privacy](docs/PLAYING.md#crash-reports-and-privacy) (en inglés) está la lista de lo que se envía.
+
 ## Límites conocidos
 
 - La primera vez que entras en un mundo el juego se puede congelar varios segundos, mientras la gráfica prepara sus sombreadores.
