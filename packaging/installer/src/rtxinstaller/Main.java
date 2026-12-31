@@ -35,7 +35,9 @@ public final class Main {
     final JFrame frame = new JFrame(Tr.t("RTX Remix para Minecraft", "RTX Remix for Minecraft"));
     private final Map<Ui.Pill, Core.Target> pills = new LinkedHashMap<>();
     private final JPanel list = new Tall();
-    private final JScrollPane versions = Ui.scroll(list);
+    /** What scrolls: the versions, and in a low window the options below them. */
+    private final JPanel page = new Tall();
+    private final JScrollPane versions = Ui.scroll(page);
     private final List<Ui.Fold> folds = new ArrayList<>();
     private final JTextArea gpu = Ui.paragraph(Tr.t("Mirando tu gráfica...", "Checking your graphics card..."), Ui.text(13), Ui.DIM);
     private final JSlider ram;
@@ -124,8 +126,10 @@ public final class Main {
         content.add(heading, BorderLayout.NORTH);
         list.add(Ui.label(Tr.t("Buscando versiones...", "Looking for versions..."), Ui.text(14), Ui.DIM));
         content.add(versions, BorderLayout.CENTER);
+        page.add(list);
         options = Ui.column(memory(max, recommended), Ui.gap(10), Ui.row(materials, Box.createHorizontalGlue()), Ui.gap(8), advanced(), Ui.gap(12));
-        content.add(Ui.column(options, footer()), BorderLayout.SOUTH);
+        JPanel bottom = Ui.column(options, footer());
+        content.add(bottom, BorderLayout.SOUTH);
 
         JPanel logo = Ui.column(new Ui.Logo());
         logo.setBorder(BorderFactory.createEmptyBorder(28, 32, 0, 32));
@@ -138,13 +142,20 @@ public final class Main {
         picture.add(new Ui.Island(), BorderLayout.CENTER);
         picture.add(card, BorderLayout.SOUTH);
 
-        JPanel page = new JPanel(new BorderLayout());
-        page.add(picture, BorderLayout.WEST);
-        page.add(content, BorderLayout.CENTER);
-        frame.setContentPane(page);
+        JPanel window = new JPanel(new BorderLayout());
+        window.add(picture, BorderLayout.WEST);
+        window.add(content, BorderLayout.CENTER);
+        frame.setContentPane(window);
         frame.setIconImages(Ui.icons());
-        frame.setSize(1160, 790);
-        frame.setMinimumSize(new Dimension(1100, 660));
+        Rectangle room = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        frame.setSize(Math.min(1240, room.width), Math.min(790, room.height));
+        frame.setMinimumSize(new Dimension(Math.min(800, room.width), Math.min(480, room.height)));
+        window.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                fit(window, picture, bottom);
+            }
+        });
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -160,6 +171,19 @@ public final class Main {
             List<Core.Target> targets = Core.catalog(jars);
             SwingUtilities.invokeLater(() -> show(targets));
         }, this::summary);
+    }
+
+    /** In a narrow window the picture goes; in a low one the options scroll with the versions. */
+    private void fit(JPanel window, JPanel picture, JPanel bottom) {
+        picture.setVisible(window.getWidth() >= 1080);
+        boolean low = window.getHeight() < 640;
+        JPanel home = low ? page : bottom;
+        if (options.getParent() != home) {
+            options.setBorder(BorderFactory.createEmptyBorder(low ? 18 : 0, 0, 0, low ? 8 : 0));
+            home.add(options, low ? -1 : 0);
+        }
+        window.revalidate();
+        window.repaint();
     }
 
     // ---- Versions ----

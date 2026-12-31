@@ -9,6 +9,7 @@
     "MinecraftForgeMixin",
     "MultipartBakedModelForgeMixin",
     "WeightedBakedModelForgeMixin",
+    "WindowForgeMixin",
     "WorldRendererForgeMixin"
   ],
   "injectors": {

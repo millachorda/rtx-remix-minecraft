@@ -60,8 +60,8 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 | 26.1.1 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 26.1 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21.11 | Probada en el juego | Probada en el juego | Compilada |
-| 1.21.10 | Probada en el juego | Probada en el juego | Compilada |
-| 1.21.9 | Compilada | Compilada | Compilada |
+| 1.21.10 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 1.21.9 | Probada en el juego | Compilada | Compilada |
 | 1.21.8 | Compilada | Probada en el juego | Probada en el juego |
 | 1.21.7 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21.6 | Probada en el juego | Probada en el juego | Probada en el juego |
@@ -72,14 +72,14 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 | 1.21.1 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21 | Probada en el juego | Compilada | Probada en el juego |
 | 1.20.6 | Probada en el juego | Compilada | Compilada |
-| 1.20.5 | Compilada | - | Compilada |
+| 1.20.5 | Probada en el juego | - | Compilada |
 | 1.20.4 | Compilada | Compilada | Compilada |
 | 1.20.3 | Probada en el juego | Compilada | Compilada |
 | 1.20.2 | Compilada | Compilada | Compilada |
 | 1.20.1 | Compilada | Compilada | Compilada |
-| 1.20 | Compilada | Compilada | - |
+| 1.20 | Probada en el juego | Compilada | - |
 | 1.19.4 | Compilada | Compilada | - |
-| 1.19.3 | Compilada | Compilada | - |
+| 1.19.3 | Probada en el juego | Compilada | - |
 | 1.19.2 | Compilada | Compilada | - |
 | 1.19.1 | Compilada | Compilada | - |
 | 1.19 | Compilada | Compilada | - |

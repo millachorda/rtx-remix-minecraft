@@ -57,6 +57,7 @@ final class Ui {
     private static final String SIGN = family("Bahnschrift", STRONG);
 
     private static final FontRenderContext SMOOTH = new FontRenderContext(null, true, false);
+    private static final FontRenderContext SCALED = new FontRenderContext(null, true, true);
 
     private Ui() {
     }
@@ -84,6 +85,10 @@ final class Ui {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        // On a scaled screen, letters placed on whole points are unevenly spaced; there they get their exact place.
+        if (g2.getTransform().getScaleX() != 1) {
+            g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        }
         return g2;
     }
 
@@ -120,7 +125,8 @@ final class Ui {
                 Dimension size = super.getPreferredSize();
                 Insets in = getInsets();
                 // Measured as it is painted: Swing's own width is for unsmoothed text and cuts the end off.
-                size.width = (int) Math.ceil(getFont().getStringBounds(getText(), SMOOTH).getWidth()) + in.left + in.right + 2;
+                size.width = (int) Math.ceil(Math.max(getFont().getStringBounds(getText(), SMOOTH).getWidth(),
+                        getFont().getStringBounds(getText(), SCALED).getWidth())) + in.left + in.right + 2;
                 return size;
             }
 
@@ -310,7 +316,7 @@ final class Ui {
             setRolloverEnabled(true);
             if (why != null) setToolTipText(why);
             if (available) setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            Dimension size = new Dimension(118, 34);
+            Dimension size = new Dimension(164, 34);
             setPreferredSize(size);
             setMinimumSize(size);
             setMaximumSize(size);
@@ -591,8 +597,11 @@ final class Ui {
 
     /** The island, always turning slowly. It is only a picture: the mouse and keyboard do nothing to it. */
     static final class Island extends JPanel {
-        /** Detail levels: picture pixels per screen pixel, and rays per pixel along each side. */
-        private static final double[][] DETAIL = {{1, 2}, {1, 1}, {.6, 1}, {.4, 1}};
+        /** What a frame may cost, in milliseconds, for the island to turn smoothly. */
+        private static final double BUDGET = 18;
+        /** Picture pixels along a side: from what a very slow computer manages to what is still worth drawing. */
+        private static final double SMALLEST = 110;
+        private static final double LARGEST = 1100;
         /** Radians per second: one turn takes about half a minute. */
         private static final double SPEED = .21;
         private static final double PITCH = .55;
@@ -603,10 +612,10 @@ final class Ui {
         private double yaw = Math.PI / 4;
         private double time;
         private float fade;
-        private int detail = 1;
-        private int best;
-        private int slow;
-        private int fast;
+        private double pixels = 260;
+        private int grid = 1;
+        private int steady;
+        private long begun;
         private boolean drawing;
         private long last;
 
@@ -641,21 +650,20 @@ final class Ui {
             if (drawing || shown != null && (!isShowing() || minimised)) return;
             fade = Math.min(1, fade + .08f);
             double screen = getGraphicsConfiguration() == null ? 1 : getGraphicsConfiguration().getDefaultTransform().getScaleX();
-            int size = Math.max(64, (int) (side() * screen * DETAIL[detail][0]));
-            int grid = (int) DETAIL[detail][1];
+            int size = (int) Math.min(side() * screen, pixels);
+            int rays = grid;
             BufferedImage image = spare != null && spare.getWidth() == size ? spare
                     : new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
             double[] view = {yaw, .35 * Math.sin(time * 1.1), time};
             drawing = true;
             Thread thread = new Thread(() -> {
                 long start = System.nanoTime();
-                scene.draw(image, view[0], PITCH, view[1], view[2], grid);
-                long took = (System.nanoTime() - start) / 1000000;
+                scene.draw(image, view[0], PITCH, view[1], view[2], rays);
                 javax.swing.SwingUtilities.invokeLater(() -> {
                     spare = shown;
                     shown = image;
                     drawing = false;
-                    adapt(took);
+                    begun = start;
                     repaint();
                 });
             }, "island-frame");
@@ -663,16 +671,18 @@ final class Ui {
             thread.start();
         }
 
-        /** Trades detail for speed until a frame costs little; a level that proved too slow is not tried again. */
-        private void adapt(long took) {
-            slow = took > 22 ? slow + 1 : 0;
-            fast = took < 9 ? fast + 1 : 0;
-            if (slow > 5 && detail < DETAIL.length - 1) {
-                best = ++detail;
-                slow = 0;
-            } else if (fast > 25 && detail > best) {
-                detail--;
-                fast = 0;
+        /** Fits the picture's size to what a frame cost, drawing and painting; down at once, up little by little. */
+        private void adapt(double took, int size) {
+            double fits = size * Math.sqrt(BUDGET / Math.max(1, took));
+            steady = took > BUDGET * 1.4 || took < BUDGET * .5 ? steady + 1 : 0;
+            if (steady < (took > BUDGET ? 2 : 12)) return;
+            steady = 0;
+            if (grid == 2 && took > BUDGET) {
+                grid = 1;
+            } else if (grid == 1 && pixels >= LARGEST && took < BUDGET / 5) {
+                grid = 2;
+            } else {
+                pixels = Math.max(SMALLEST, Math.min(LARGEST, Math.min(fits, pixels * 1.3)));
             }
         }
 
@@ -689,6 +699,10 @@ final class Ui {
                 g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(fade));
                 g2.drawImage(shown, (getWidth() - side) / 2, (getHeight() - side) / 2, side, side, null);
                 g2.setComposite(java.awt.AlphaComposite.SrcOver);
+                if (begun != 0) {
+                    adapt((System.nanoTime() - begun) / 1e6, shown.getWidth());
+                    begun = 0;
+                }
             }
             g2.dispose();
         }

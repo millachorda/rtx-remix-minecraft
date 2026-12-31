@@ -291,6 +291,16 @@ public final class GpuSupport {
     }
 
     /**
+     * The adapters to decide on when Windows did not answer every query. A missing answer may be the
+     * capable GPU, so only a supported NVIDIA card already found settles it; otherwise the list is
+     * empty, which leaves the decision to the GL context.
+     */
+    public static List<Adapter> trustedAdapters(List<Adapter> adapters, boolean complete) {
+        return complete || classifyAdapters(adapters, false).status() == Status.SUPPORTED_NVIDIA
+                ? adapters : List.of();
+    }
+
+    /**
      * Classifies the machine's display adapters before any window exists, picking the best
      * one: an NVIDIA RTX GPU with a current driver, then an AMD RDNA 2+ GPU, then an Intel
      * Arc. A hybrid laptop's integrated GPU never counts against its discrete one.

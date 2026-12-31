@@ -350,4 +350,17 @@ class GpuSupportTest {
         assertEquals(0L, GpuSupport.parseRegistryNumber("REG_BINARY", "123"));
         assertEquals(0x0100L, GpuSupport.parseRegistryNumber("REG_BINARY", "0001"));
     }
+
+    @Test
+    void anUnansweredAdapterQueryNeverRulesOutTheMissingCard() {
+        Adapter integrated = new Adapter("AMD Radeon(TM) Graphics", "32.0.11034.2");
+        Adapter virtual = new Adapter("Parsec Virtual Display Adapter", "0.45.0.0");
+        Adapter rtx = new Adapter("NVIDIA GeForce RTX 5070", "32.0.16.2147");
+        List<Adapter> withoutRtx = List.of(virtual, integrated);
+
+        assertEquals(Status.UNKNOWN,
+                GpuSupport.classifyAdapters(GpuSupport.trustedAdapters(withoutRtx, false), true).status());
+        assertEquals(withoutRtx, GpuSupport.trustedAdapters(withoutRtx, true));
+        assertEquals(List.of(virtual, rtx), GpuSupport.trustedAdapters(List.of(virtual, rtx), false));
+    }
 }

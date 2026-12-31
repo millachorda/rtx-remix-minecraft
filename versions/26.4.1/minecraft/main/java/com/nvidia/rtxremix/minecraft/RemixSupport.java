@@ -317,19 +317,26 @@ public final class RemixSupport {
         // One key per adapter, never the whole class with /s: a driver keeps thousands of values
         // below its key, and dumping them all took over 13 seconds of every start.
         StringBuilder registry = new StringBuilder();
+        boolean complete = true;
         for (int index = 0, missing = 0; index < 32 && missing < 3; index++) {
             String key = run(List.of(systemRoot + "\\System32\\reg.exe", "query",
                     DISPLAY_CLASS_KEY + String.format(Locale.ROOT, "\\%04d", index)), nativeCharset());
+            if (key == null) {
+                complete = false;
+                key = "";
+            }
             missing = key.isBlank() ? missing + 1 : 0;
             registry.append(key).append('\n');
         }
         List<GpuSupport.Adapter> adapters = GpuSupport.parseRegistryQuery(registry.toString());
         String source = "registry";
         if (adapters.isEmpty()) {
-            adapters = GpuSupport.parseAdapterLines(run(
+            String lines = run(
                     List.of(systemRoot + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
                             "-NoProfile", "-NonInteractive", "-Command", ADAPTER_QUERY),
-                    StandardCharsets.UTF_8));
+                    StandardCharsets.UTF_8);
+            complete = lines != null;
+            adapters = GpuSupport.parseAdapterLines(complete ? lines : "");
             source = "PowerShell";
         }
         for (GpuSupport.Adapter adapter : adapters) {
@@ -337,7 +344,7 @@ public final class RemixSupport {
                     adapter.windowsDriverVersion().isEmpty() ? "unknown" : adapter.windowsDriverVersion(),
                     adapter.memoryBytes() == 0 ? "unknown" : Long.toString(adapter.memoryBytes() >> 20));
         }
-        return adapters;
+        return GpuSupport.trustedAdapters(adapters, complete);
     }
 
     private static Charset nativeCharset() {
@@ -348,7 +355,7 @@ public final class RemixSupport {
         }
     }
 
-    /** Runs a command and returns its standard output, or an empty string on failure or timeout. */
+    /** Runs a command and returns its standard output, an empty string on failure, or null on timeout. */
     private static String run(List<String> command, Charset charset) {
         Process process = null;
         try {
@@ -366,7 +373,7 @@ public final class RemixSupport {
             });
             if (!process.waitFor(ADAPTER_QUERY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 LOGGER.warn("Display adapter query timed out: {}", command.get(0));
-                return "";
+                return null;
             }
             return new String(output.get(ADAPTER_QUERY_TIMEOUT_SECONDS, TimeUnit.SECONDS), charset);
         } catch (IOException | ExecutionException | TimeoutException e) {

@@ -104,6 +104,7 @@ class ForgeLoaderResourcesTest {
                 Set.of(
                         "MultipartBakedModelForgeMixin",
                         "WeightedBakedModelForgeMixin",
+                        "WindowForgeMixin",
                         "WorldRendererForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);

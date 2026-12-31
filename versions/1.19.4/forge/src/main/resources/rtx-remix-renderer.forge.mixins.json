@@ -8,6 +8,7 @@
   "client": [
     "MultipartBakedModelForgeMixin",
     "WeightedBakedModelForgeMixin",
+    "WindowForgeMixin",
     "WorldRendererForgeMixin"
   ],
   "injectors": {

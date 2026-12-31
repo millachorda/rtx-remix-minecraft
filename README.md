@@ -62,8 +62,8 @@ All three can be changed in Minecraft's Controls.
 | 26.1.1 | Tested in game | Tested in game | Tested in game |
 | 26.1 | Tested in game | Tested in game | Tested in game |
 | 1.21.11 | Tested in game | Tested in game | Built |
-| 1.21.10 | Tested in game | Tested in game | Built |
-| 1.21.9 | Built | Built | Built |
+| 1.21.10 | Tested in game | Tested in game | Tested in game |
+| 1.21.9 | Tested in game | Built | Built |
 | 1.21.8 | Built | Tested in game | Tested in game |
 | 1.21.7 | Tested in game | Tested in game | Tested in game |
 | 1.21.6 | Tested in game | Tested in game | Tested in game |
@@ -74,14 +74,14 @@ All three can be changed in Minecraft's Controls.
 | 1.21.1 | Tested in game | Tested in game | Tested in game |
 | 1.21 | Tested in game | Built | Tested in game |
 | 1.20.6 | Tested in game | Built | Built |
-| 1.20.5 | Built | - | Built |
+| 1.20.5 | Tested in game | - | Built |
 | 1.20.4 | Built | Built | Built |
 | 1.20.3 | Tested in game | Built | Built |
 | 1.20.2 | Built | Built | Built |
 | 1.20.1 | Built | Built | Built |
-| 1.20 | Built | Built | - |
+| 1.20 | Tested in game | Built | - |
 | 1.19.4 | Built | Built | - |
-| 1.19.3 | Built | Built | - |
+| 1.19.3 | Tested in game | Built | - |
 | 1.19.2 | Built | Built | - |
 | 1.19.1 | Built | Built | - |
 | 1.19 | Built | Built | - |
