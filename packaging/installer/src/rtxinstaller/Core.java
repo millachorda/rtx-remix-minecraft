@@ -1234,6 +1234,7 @@ final class Core {
         if (needsOwnWindow(target)) {
             text += Tr.t(". En config/fml.toml pon earlyWindowControl = false", ". In config/fml.toml, set earlyWindowControl = false");
         }
+        text += Tr.t(". Quita Sodium e Iris de esa carpeta de mods: con ellos el juego se cierra", ". Take Sodium and Iris out of that mods folder: the game closes with them");
         log.accept(text + ".");
         return text + ".";
     }

@@ -100,11 +100,36 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 
 El mod no recoge ningún dato por su cuenta. El motor RTX Remix que lleva dentro puede enviar a NVIDIA información básica de la sesión e informes de errores. Su guía de primer uso pregunta por las dos cosas, que vienen activadas, y se cambian cuando quieras en la pestaña Permissions de los ajustes gráficos de RTX Remix. En [Crash Reports And Privacy](docs/PLAYING.md#crash-reports-and-privacy) (en inglés) está la lista de lo que se envía.
 
+## Mods que no funcionan con este
+
+Este mod sustituye la forma en que Minecraft dibuja el mundo, así que no puede ir junto a otro que haga lo mismo. El instalador aparta los de esta tabla, y **Deshacer** los devuelve.
+
+| Mod | Qué pasa | Cómo lo sabemos |
+|---|---|---|
+| Sodium | Desaparece el terreno cercano | Visto en el juego |
+| Iris | El juego se cierra al arrancar | Visto en el juego |
+| Embeddium, Rubidium, Magnesium | Lo mismo que Sodium: son versiones suyas | Sin probar |
+| Oculus | Lo mismo que Iris: es una versión suya | Sin probar |
+| OptiFine, OptiFabric | Sustituyen los gráficos | Sin probar |
+| Indium, Nvidium, Canvas, VulkanMod | Sustituyen los gráficos o necesitan Sodium | Sin probar |
+| Sodium Extra, Reese's Sodium Options y otros complementos de Sodium | Necesitan Sodium | Se apartan con él |
+
+Los shaders tampoco funcionan, porque necesitan Iris, Oculus u OptiFine.
+
+**Funciona, con límites**
+
+- **Distant Horizons** carga, pero este mod todavía no es compatible con su terreno lejano. NVIDIA tiene una [petición abierta](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/107) para él y para Voxy.
+- Los mods con modelos propios pueden verse descolocados o no verse ([aviso](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/72)).
+- Los paquetes de recursos Stratum y Yitality tienen avisos abiertos en el mod de NVIDIA ([Stratum](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/104), [Yitality](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/82)).
+
+**Abiertos juntos una vez sin problemas,** en 26.3 NeoForge: Biomes O' Plenty, Continuity, Distant Horizons, Falling Tree, Jade, JEI, Macaw's Doors, Fences, Furniture, Trapdoors y Windows, ModernFix, Mutants and Zombies, Not Enough Animations, SecurityCraft, 3D Skin Layers, Waystones, Xaero's Minimap y World Map, los mods de estructuras de Moog, y Zoomify.
+
+Esta lista no puede estar completa: hay miles de mods y la mayoría no se han probado. Si uno falla, [abre un aviso](https://github.com/millachorda/rtx-remix-minecraft/issues) con su nombre, tus versiones y `latest.log`.
+
 ## Límites conocidos
 
 - La primera vez que entras en un mundo el juego se puede congelar varios segundos, mientras la gráfica prepara sus sombreadores.
 - La lava se ve demasiado blanca de cerca.
-- Se ha probado poco junto a otros mods. Los que cambian los gráficos seguramente choquen con este.
 - Antes de la 1.19.4 no hay luces de entidades decorativas, porque Minecraft no las tenía.
 
 ## Materiales y mundo de demostración de NVIDIA

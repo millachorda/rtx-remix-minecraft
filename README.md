@@ -118,11 +118,36 @@ Graphics Settings menu changes them at any time.
 [Crash Reports And Privacy](docs/PLAYING.md#crash-reports-and-privacy) lists
 what is sent.
 
+## Mods that do not work with it
+
+This mod replaces how Minecraft draws the world, so no other mod that does the same can run beside it. The installer sets the ones below aside, and **Undo** puts them back.
+
+| Mod | What happens | How we know |
+|---|---|---|
+| Sodium | Nearby terrain disappears | Seen in game |
+| Iris | The game closes while starting | Seen in game |
+| Embeddium, Rubidium, Magnesium | Same as Sodium: they are versions of it | Not tested |
+| Oculus | Same as Iris: it is a version of it | Not tested |
+| OptiFine, OptiFabric | They replace the renderer | Not tested |
+| Indium, Nvidium, Canvas, VulkanMod | They replace the renderer or need Sodium | Not tested |
+| Sodium Extra, Reese's Sodium Options and other Sodium add-ons | They need Sodium | They are set aside with it |
+
+Shader packs do not work either, since they need Iris, Oculus or OptiFine.
+
+**Works, with limits**
+
+- **Distant Horizons** loads, but this mod has no support for its far terrain yet. NVIDIA has an [open request](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/107) for it and Voxy.
+- Mods with their own models can show them in the wrong place or not at all ([report](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/72)).
+- The Stratum and Yitality resource packs have open reports on NVIDIA's mod ([Stratum](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/104), [Yitality](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/82)).
+
+**Opened together once without problems,** on 26.3 NeoForge: Biomes O' Plenty, Continuity, Distant Horizons, Falling Tree, Jade, JEI, Macaw's Doors, Fences, Furniture, Trapdoors and Windows, ModernFix, Mutants and Zombies, Not Enough Animations, SecurityCraft, 3D Skin Layers, Waystones, Xaero's Minimap and World Map, Moog's structure mods, and Zoomify.
+
+This cannot be a complete list: there are thousands of mods, and most have not been tried. If one fails, [open an issue](https://github.com/millachorda/rtx-remix-minecraft/issues) with its name, your versions and `latest.log`.
+
 ## Known limits
 
 - The first time you enter a world the game can freeze for several seconds, while the graphics card prepares its shaders.
 - Lava looks too white up close.
-- It has had little testing next to other mods. Anything else that changes rendering is likely to conflict.
 - In versions before 1.19.4 there are no lights from display entities, because Minecraft did not have them.
 
 ## NVIDIA's materials and showcase world
