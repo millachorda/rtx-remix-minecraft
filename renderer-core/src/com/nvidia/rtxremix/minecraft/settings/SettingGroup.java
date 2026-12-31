@@ -14,9 +14,11 @@ public enum SettingGroup {
     SKY(SettingCategory.LIGHTING, "rtxremix.settings.group.sky"),
     CLOUDS(SettingCategory.LIGHTING, "rtxremix.settings.group.clouds"),
     BLOCK_LIGHTS(SettingCategory.LIGHTING, "rtxremix.settings.group.blockLights"),
+    HELD_LIGHTS(SettingCategory.LIGHTING, "rtxremix.settings.group.heldLights"),
     TONEMAPPING(SettingCategory.IMAGE, "rtxremix.settings.group.tonemapping"),
     EYE_ADAPTATION(SettingCategory.IMAGE, "rtxremix.settings.group.eyeAdaptation"),
-    MATERIALS(SettingCategory.MATERIALS, "rtxremix.settings.group.materials");
+    MATERIALS(SettingCategory.MATERIALS, "rtxremix.settings.group.materials"),
+    SOUND(SettingCategory.SOUND, "rtxremix.settings.group.sound");
 
     private final SettingCategory category;
     private final String labelKey;

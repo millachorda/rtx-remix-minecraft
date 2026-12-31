@@ -280,6 +280,10 @@ final class RtxOptionFactory {
     }
 
     static Component intValueText(String settingId, int value) {
+        String soundName = com.nvidia.rtxremix.minecraft.sound.SoundSettings.valueKey(settingId, value);
+        if (soundName != null) {
+            return Component.translatable(soundName);
+        }
         if (UNFOCUSED_FRAMERATE_ID.equals(settingId)) {
             // Vanilla's own Max Framerate wording, so the two read alike.
             return value == UnfocusedFramerateLimit.UNLIMITED

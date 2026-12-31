@@ -617,7 +617,8 @@ public final class LodColumnBuilder {
     }
 
     private static boolean isWaterBucket(String bucket) {
-        return bucket != null && (bucket.equals("water") || bucket.equals("water_sss"));
+        return bucket != null && (bucket.equals("water") || bucket.equals("water_sss")
+                || bucket.equals(TerrainMaterialSet.STILL_WATER_BUCKET));
     }
 
     private static Result mesh(int chunkX, int chunkZ, Layers layers,

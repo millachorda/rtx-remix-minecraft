@@ -24,6 +24,9 @@ public final class RemixMixinPlugin implements IMixinConfigPlugin {
      * and Fabric menu opening are gameplay shared with servers.
      */
     static final Set<String> KEPT_WHEN_DISABLED = Set.of(
+            "ChannelAccessor",
+            "LibraryMixin",
+            "SoundEngineMixin",
             "WallBlockMixin",
             "CopperBeaconBlockEntityFabricMixin");
 

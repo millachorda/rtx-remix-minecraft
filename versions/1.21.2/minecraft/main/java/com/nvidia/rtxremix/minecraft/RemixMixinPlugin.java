@@ -22,11 +22,14 @@ public final class RemixMixinPlugin implements IMixinConfigPlugin {
     /**
      * Mixins that stay when Remix is disabled: the copper beacon's wall placement
      * and Fabric menu opening are gameplay shared with servers, and the sidecar
-     * filter keeps the mod's built-in LabPBR sidecars out of vanilla's atlases.
+     * filter keeps the mod's built-in LabPBR sidecars out of vanilla's atlases. Realistic sound does not need Remix.
      */
     static final Set<String> KEPT_WHEN_DISABLED = Set.of(
             "WallBlockMixin",
             "CopperBeaconBlockEntityFabricMixin",
+            "ChannelAccessor",
+            "LibraryMixin",
+            "SoundEngineMixin",
             "SpriteSourceListMixin");
 
     private boolean remixDisabled;
