@@ -6,6 +6,7 @@ package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.minecraft.entity.EntityRenderContext;
+import com.nvidia.rtxremix.minecraft.entity.HeldItemEffectsRenderer;
 import com.nvidia.rtxremix.minecraft.entity.ItemStackRenderSource;
 import com.nvidia.rtxremix.minecraft.entity.RemixVertexConsumerProvider;
 import com.nvidia.rtxremix.minecraft.terrain.capture.BlockQuadEmitter;
@@ -26,7 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Records the terrain layer of the block item being rendered, tells the capture who
- * holds it, and owes the capture the lit element of a hand-held item.
+ * holds it and whether its lit element is out, and owes the capture the lit element of
+ * a hand-held item.
  *
  * <p>Minecraft routes ordinary opaque items through its translucent item layer,
  * and clear glass through its cutout one, so the render layer alone cannot tell
@@ -85,6 +87,7 @@ public class ItemRendererMixin implements ItemStackRenderSource {
         if (rtxremix$holder != null) {
             context.setHeldItemHolder(rtxremix$holder);
         }
+        context.setHeldItemDoused(HeldItemEffectsRenderer.isDoused(rtxremix$stack));
         RemixVertexConsumerProvider provider = RemixVertexConsumerProvider.of(buffers);
         if (provider != null && activeLayerCount > 0) {
             // The display transform of the item's first layer is the item model's
@@ -105,6 +108,7 @@ public class ItemRendererMixin implements ItemStackRenderSource {
             return;
         }
         context.setBlockItemLayer(EntityRenderContext.NO_BLOCK_ITEM);
+        context.setHeldItemDoused(false);
         if (rtxremix$holder != null) {
             context.clearHeldItemHolder();
         }
