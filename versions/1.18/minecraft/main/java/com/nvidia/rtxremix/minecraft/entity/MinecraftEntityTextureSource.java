@@ -89,6 +89,7 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
                 TextureAtlasSprite sprite = entry.getValue();
                 EntityTextureKey spriteId = entityTextureKey(entry.getKey());
                 sprites.add(new SpriteSnapshot(
+                        spriteId.path(),
                         sprite.getX(),
                         sprite.getY(),
                         sprite.getWidth(),

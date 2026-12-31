@@ -73,6 +73,9 @@ Without a sidecar a surface gets a flat normal, a height of 255, no metal, no
 scattering, no emission, and a matte finish (`BlockTextureManager`,
 `ParticleAtlasManager`).
 
+That is the result with **Texture Detail** off, and for the textures it leaves
+alone; see [Generated Detail](#generated-detail).
+
 A sidecar does not have to match the resolution of the texture it describes. It
 is sampled with a wrap, so a 16x16 sidecar tiles across a 32x32 base colour.
 That makes a plain 16x16 `_s` a workable way to say "this whole block is
@@ -82,10 +85,40 @@ A sidecar is read from its file and is not a texture of its own. Minecraft
 would stitch it into the atlas beside the texture it describes, where its
 colours blend into its neighbours once a surface is far enough away to be read
 from a coarse mip level, so the mod keeps sidecars out of every atlas
-(`LabPBRSidecarFilter`). The rule goes by name: where `stone.png` is in an
-atlas, `stone_n.png`, `stone_s.png`, and `stone_sss.png` are its sidecars, and
-a model cannot use one of them as a texture. A suffixed texture with no base
-beside it, such as a `pipe_n.png` without a `pipe.png`, is left alone.
+(`LabPBRSidecarFilter`). The rule goes by name and file: a suffixed sprite is
+kept out of an atlas only when another sprite in that same atlas has the base
+name and a directory source in that atlas maps the suffixed sprite to a real
+texture file (`textures/<source>/<name without prefix>.png`). The filter runs for
+every atlas, including those whose directory source has an empty prefix such
+as particles. A sidecar cannot be used as a model texture. A suffixed
+texture with no base beside it, such as a `pipe_n.png` without a `pipe.png`,
+is left alone, as is a colour sprite that only borrows a sidecar name: an
+atlas `single` alias such as `panel_n` for stone has no texture file of its
+own name behind it, so it stays a texture.
+
+## Generated Detail
+
+A creature, item, or block texture that no enabled pack gives a `_n` gets a
+finer albedo, a normal map, and roughness made in memory from its own pixels
+(`DetailSynthesizer`). Your sidecars always win: a block's or a stitched
+sprite's `_n` or `_s` replaces what would have been generated for that channel,
+and a creature texture with either one is not touched at all. The player sets
+the amount under Materials, Texture Detail, and
+`-Drtxremix.textureDetail=false` turns it off.
+
+What each texture is made of comes from
+`assets/rtx-remix-renderer/texture_detail.json` in the mod. `materials` holds
+the surface classes (`DetailMaterial` documents every number) and `rules` maps
+texture paths to them. The first matching rule wins and `*` matches any run of
+characters. A rule can also name `parts`, rectangles of the vanilla layout with
+a class of their own such as a hoof, and `colors`, which give each texel the
+class of the nearest listed colour. `"use": "none"` leaves a texture alone.
+`TextureDetailTest` fails when a vanilla creature or armour texture has no rule.
+
+Player skins, glowing overlays, banner and shield patterns, armour trims, and
+animated block textures are left alone. Video memory is capped in
+`TextureDetail`: past the budget, new textures get a smaller upscale and then
+none.
 
 ## Animated Textures
 

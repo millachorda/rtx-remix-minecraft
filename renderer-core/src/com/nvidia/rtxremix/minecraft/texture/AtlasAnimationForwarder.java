@@ -63,6 +63,16 @@ public final class AtlasAnimationForwarder {
     private static final int kInitialScratchBytes = 64 * 64 * 4;
     private static byte[] scratch = new byte[kInitialScratchBytes];
 
+    /** How much larger the albedo and roughness atlases are than the game's. */
+    private static int albedoScale = 1;
+    private static int roughnessScale = 1;
+
+    /** Render thread only. */
+    static void setDetailScale(int albedo, int roughness) {
+        albedoScale = albedo;
+        roughnessScale = roughness;
+    }
+
     private static final class PatchRecord {
         final String name;
         final int dstX;
@@ -232,12 +242,7 @@ public final class AtlasAnimationForwarder {
                         srcBuf, p.rowPitch,
                         p.width, p.height);
                 }
-                ByteBuffer albedoDst = DirectBufferPool.acquire(patchBytes);
-                albedoDst.put(scratch, 0, patchBytes);
-                albedoDst.flip();
-                ownedBuffers.add(albedoDst);
-
-                albedoPatches[i] = createPatch(p, albedoDst, patchRowBytes, TextureFormat.RGBA8_UNORM);
+                albedoPatches[i] = createDetailPatch(p, albedoScale, 4, TextureFormat.RGBA8_UNORM, ownedBuffers);
 
                 // --- _s RGB material channels ---
                 // LabPBR packs roughness/metallic/SSS into _s.rgb. These
@@ -253,11 +258,7 @@ public final class AtlasAnimationForwarder {
                         labPbrSampling.next.x, labPbrSampling.next.y,
                         labPbrSampling.nextBlend,
                         p.width, p.height);
-                    ByteBuffer roughnessDst = DirectBufferPool.acquire(patchR8Bytes);
-                    roughnessDst.put(scratch, 0, patchR8Bytes);
-                    roughnessDst.flip();
-                    ownedBuffers.add(roughnessDst);
-                    roughnessPatches.add(createPatch(p, roughnessDst, p.width, TextureFormat.R8_UNORM));
+                    roughnessPatches.add(createDetailPatch(p, roughnessScale, 1, TextureFormat.R8_UNORM, ownedBuffers));
                 }
 
                 if (pbr != null && pbr.sMetallicTable != null && metallicHandle != 0) {
@@ -367,6 +368,35 @@ public final class AtlasAnimationForwarder {
         patch.pixelData = data;
         patch.rowPitch = rowPitch;
         patch.format = format;
+        return patch;
+    }
+
+    /** A patch of {@link #scratch} for an atlas that detail enlarges, each texel repeated to fill its place. */
+    private static TexturePatch createDetailPatch(
+            PatchRecord p, int scale, int channels, int format, List<ByteBuffer> ownedBuffers) {
+        int row = p.width * scale * channels;
+        ByteBuffer data = DirectBufferPool.acquire(row * p.height * scale);
+        for (int y = 0; y < p.height; y++) {
+            for (int repeat = 0; repeat < scale; repeat++) {
+                if (scale == 1) {
+                    data.put(scratch, y * row, row);
+                    continue;
+                }
+                for (int x = 0; x < p.width; x++) {
+                    int texel = (y * p.width + x) * channels;
+                    for (int s = 0; s < scale; s++) {
+                        data.put(scratch, texel, channels);
+                    }
+                }
+            }
+        }
+        data.flip();
+        ownedBuffers.add(data);
+        TexturePatch patch = createPatch(p, data, row, format);
+        patch.dstX *= scale;
+        patch.dstY *= scale;
+        patch.width *= scale;
+        patch.height *= scale;
         return patch;
     }
 

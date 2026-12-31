@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.settings;
 
 import com.mojang.serialization.Codec;
+import com.nvidia.rtxremix.minecraft.texture.detail.TextureDetail;
 import com.nvidia.rtxremix.minecraft.UnfocusedFramerateLimit;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +58,12 @@ final class RtxOptionFactory {
         "rtxremix.settings.value.dlss.performance",
         "rtxremix.settings.value.dlss.balanced",
         "rtxremix.settings.value.dlss.quality",
+    };
+    /** Value names by texture detail level. */
+    static final String[] TEXTURE_DETAIL_NAMES = {
+        "rtxremix.settings.value.off",
+        "rtxremix.settings.value.detail.normal",
+        "rtxremix.settings.value.detail.high",
     };
 
     private RtxOptionFactory() {}
@@ -305,6 +312,10 @@ final class RtxOptionFactory {
         if (PerformanceProfile.DLSS_QUALITY_ID.equals(settingId)
                 && value >= 0 && value < DLSS_QUALITY_NAMES.length) {
             return Component.translatable(DLSS_QUALITY_NAMES[value]);
+        }
+        if (TextureDetail.SETTING_ID.equals(settingId)
+                && value >= 0 && value < TEXTURE_DETAIL_NAMES.length) {
+            return Component.translatable(TEXTURE_DETAIL_NAMES[value]);
         }
         if (value == 0 && sentinelSliderValue(settingId) > 0) {
             return Component.translatable("rtxremix.settings.value.auto");

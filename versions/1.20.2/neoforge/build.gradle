@@ -37,11 +37,6 @@ tasks.named('createMinecraftArtifacts') {
     }
 }
 
-// Without this, jarJar nests the 0.3 build that NeoForge itself depends on.
-configurations.configureEach {
-    resolutionStrategy.force 'io.github.llamalad7:mixinextras-neoforge:0.4.1'
-}
-
 dependencies {
     // NeoForge nests MixinExtras 0.3 here, which has no @WrapMethod; the newest nested copy wins.
     jarJar('io.github.llamalad7:mixinextras-neoforge') {

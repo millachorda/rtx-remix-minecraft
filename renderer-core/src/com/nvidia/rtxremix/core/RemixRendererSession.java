@@ -9,6 +9,7 @@ import com.nvidia.rtxremix.PresentInfo;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.StartupInfo;
+import com.nvidia.rtxremix.minecraft.texture.detail.TextureDetail;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -45,6 +46,7 @@ public final class RemixRendererSession {
             Map<String, String> configOverrides) throws RemixException {
         int redacted = RemixAPI.redactCommandLineOptions(runtimePath, commandLineOptions);
         RemixAPI.setProcessEnvironment(runtimePath, runtimeHome.environment());
+        TextureDetail.useGameFolder(runtimeHome.home());
         boolean crashDirectorySet = RemixAPI.setCrashDirectory(
                 runtimePath, runtimeHome.crashDirectory().toString());
         RemixAPI api = RemixAPI.load(runtimePath);

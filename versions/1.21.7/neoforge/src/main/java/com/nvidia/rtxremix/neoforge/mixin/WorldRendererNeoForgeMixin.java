@@ -13,9 +13,12 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.SortedSet;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -73,5 +76,26 @@ abstract class WorldRendererNeoForgeMixin {
     private int rtxremix$blockBreakingStage(BlockPos pos) {
         SortedSet<BlockDestructionProgress> progressions = destructionProgress.get(pos.asLong());
         return progressions.last().getProgress();
+    }
+
+    /**
+     * NeoForge tests every block entity's render bounds against the frustum,
+     * the global ones included, which vanilla draws wherever the camera looks.
+     * The second call in {@code renderBlockEntities} is the global loop.
+     */
+    @WrapOperation(
+            method = "renderBlockEntities",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/neoforged/neoforge/client/ClientHooks;isBlockEntityRendererVisible(Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/client/renderer/culling/Frustum;)Z",
+                    ordinal = 1),
+            remap = false)
+    private boolean rtxremix$drawGlobalBlockEntitiesOffScreen(
+            BlockEntityRenderDispatcher dispatcher,
+            BlockEntity blockEntity,
+            Frustum frustum,
+            Operation<Boolean> original) {
+        return MinecraftRuntime.shouldDrawOffScreenBlockEntities()
+                || original.call(dispatcher, blockEntity, frustum);
     }
 }

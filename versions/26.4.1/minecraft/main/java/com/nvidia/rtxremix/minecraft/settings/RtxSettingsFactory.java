@@ -7,7 +7,10 @@ package com.nvidia.rtxremix.minecraft.settings;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
+import com.nvidia.rtxremix.minecraft.light.HeldLightPolicy;
+import com.nvidia.rtxremix.minecraft.light.HeldLightState;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
+import com.nvidia.rtxremix.minecraft.texture.detail.TextureDetail;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
 import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
@@ -235,6 +238,8 @@ public final class RtxSettingsFactory {
                     control::set));
         }
 
+        list.add(underwaterFlames());
+
         // --- DLSS and frame generation (runtime options; hidden when the runtime lacks them) ---
         // NVIDIA only: on an experimental AMD or Intel GPU these rows are not offered, and
         // the runtime was started with them off.
@@ -282,6 +287,17 @@ public final class RtxSettingsFactory {
                 "rtx.materials.smoothReliefMapFiltering",
                 remix::getConfigVariableResolved, remix::setConfigVariable)
                 .ifPresent(list::add);
+        list.add(RtxSetting.ofInt(TextureDetail.SETTING_ID, SettingGroup.MATERIALS,
+                "rtxremix.setting.materials.textureDetail",
+                "rtxremix.setting.materials.textureDetail.tip",
+                TextureDetail.OFF, TextureDetail.HIGH, TextureDetail.DEFAULT,
+                TextureDetail::level,
+                value -> {
+                    if (TextureDetail.setLevel(value)) {
+                        renderer.requestMaterialSettingsReload();
+                    }
+                })
+                .deferSliderApply());
 
         // --- Tonemapping ---
         list.add(floatSetting("post.exposure", SettingGroup.TONEMAPPING,
@@ -322,6 +338,20 @@ public final class RtxSettingsFactory {
                 UnfocusedFramerateLimit.DEFAULT,
                 UnfocusedFramerateLimit::get, UnfocusedFramerateLimit::set)
                 .withStep(UnfocusedFramerateLimit.STEP);
+    }
+
+    /**
+     * Whether a held open flame keeps burning under water. The default is the
+     * policy's own rather than the live value, because {@code /rtx heldlights
+     * underwater} writes the same switch and may have run before this.
+     */
+    static RtxSetting<Boolean> underwaterFlames() {
+        return RtxSetting.ofBool("heldLights.underwaterFlames", SettingGroup.HELD_LIGHTS,
+                "rtxremix.setting.heldLights.underwaterFlames",
+                "rtxremix.setting.heldLights.underwaterFlames.tip",
+                HeldLightPolicy.DEFAULT_FLAMES_ALLOWED_UNDERWATER,
+                HeldLightState::areFlamesAllowedUnderwater,
+                HeldLightState::setFlamesAllowedUnderwater);
     }
 
     /**
