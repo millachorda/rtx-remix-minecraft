@@ -152,9 +152,9 @@ This cannot be a complete list: there are thousands of mods, and most have not b
 
 ## NVIDIA's materials and showcase world
 
-NVIDIA publishes two extras for its own mod, in the [releases of rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases). This installer does not add them yet.
+NVIDIA publishes two extras for its own mod, in the [releases of rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases). The installer adds the first one.
 
-- **RTX Remix Materials** is a texture pack by an art team at NVIDIA, with detailed materials for more than 500 blocks and many mobs. It was made for 1.21.1. To try it, put `RTX-Remix-Materials-0.61.0.zip` in the `resourcepacks` folder of your profile and turn it on under Options, Resource Packs. Newer blocks keep the simpler built-in materials.
+- **RTX Remix Materials** is a texture pack by an art team at NVIDIA, with detailed materials for more than 500 blocks and many mobs. It was made for 1.21.1, so newer blocks keep the simpler built-in materials. It goes below your own packs. Untick **NVIDIA's materials** in the installer to leave it out, or turn it off in Options, Resource Packs.
 - **RTX Remix Showcase World** was built by [BlockWorks](https://www.blockworks.uk/) for Minecraft 1.21.1. Unzip it into the `saves` folder.
 
 Both are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
