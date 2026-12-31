@@ -101,7 +101,7 @@ public abstract class ChunkDataSenderMixin {
         int batch = LocalChunkBatchPacing.batchSize(pendingChunks.size());
         List<LevelChunk> selected = LocalChunkBatchPacing.takeNearest(pendingChunks, batch,
                 chunkLoadingManager::getChunkToSend,
-                chunk -> chunk.getPos().pack(),
+                chunk -> chunk.getPos().toLong(),
                 chunk -> playerPos.distanceSquared(chunk.getPos()));
         batchQuota = selected.size() + 1.0f;
         LocalChunkBatchPacing.recordBatch(selected.size(), pendingChunks.size());
@@ -119,7 +119,7 @@ public abstract class ChunkDataSenderMixin {
             rtxremix$unloads.clear();
             return;
         }
-        long key = pos.pack();
+        long key = pos.toLong();
         rtxremix$unloads.dropPending(key, pendingChunks.contains(key) && player.isAlive());
     }
 
@@ -138,13 +138,13 @@ public abstract class ChunkDataSenderMixin {
             original.call(handler, packet);
             return;
         }
-        rtxremix$unloads.enqueue(pos.pack());
+        rtxremix$unloads.enqueue(pos.toLong());
     }
 
     // Ungated: the queue may still hold keys from before an RTX toggle.
     @Inject(method = "markChunkPendingToSend", at = @At("HEAD"))
     private void rtxremix$cancelQueuedUnload(LevelChunk chunk, CallbackInfo ci) {
-        rtxremix$unloads.cancelForResend(chunk.getPos().pack());
+        rtxremix$unloads.cancelForResend(chunk.getPos().toLong());
     }
 
     /** Every chunk-data send, paced or vanilla, passes here: the client's copy is current again. */
@@ -154,7 +154,7 @@ public abstract class ChunkDataSenderMixin {
                     target = "Lnet/minecraft/server/network/PlayerChunkSender;sendChunk(Lnet/minecraft/server/network/ServerGamePacketListenerImpl;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/LevelChunk;)V"))
     private void rtxremix$markSent(ServerGamePacketListenerImpl handler, ServerLevel world, LevelChunk chunk,
                                    Operation<Void> original) {
-        rtxremix$unloads.markSent(chunk.getPos().pack());
+        rtxremix$unloads.markSent(chunk.getPos().toLong());
         original.call(handler, world, chunk);
     }
 
@@ -173,7 +173,7 @@ public abstract class ChunkDataSenderMixin {
             return;
         }
         ServerGamePacketListenerImpl handler = player.connection;
-        LongConsumer send = key -> handler.send(new ClientboundForgetLevelChunkPacket(ChunkPos.unpack(key)));
+        LongConsumer send = key -> handler.send(new ClientboundForgetLevelChunkPacket(new ChunkPos(key)));
         if (!MinecraftRuntime.isRtxEnabled()) {
             // Counted so the totals stay right; the terrain counters that read them are
             // off with capture, so the flush shows in the first frame after it returns.
@@ -181,7 +181,7 @@ public abstract class ChunkDataSenderMixin {
             return;
         }
         ChunkPos centre = player.chunkPosition();
-        int ringRadius = LocalChunkBatchPacing.clientRingRadius(player.level().getServer().getPlayerList().getViewDistance());
+        int ringRadius = LocalChunkBatchPacing.clientRingRadius(player.server.getPlayerList().getViewDistance());
         int sent = rtxremix$unloads.drain(
                 LocalChunkBatchPacing.unloadBatchSize(rtxremix$unloads.size()),
                 key -> centre.getChessboardDistance(ChunkPos.getX(key), ChunkPos.getZ(key)) >= ringRadius,

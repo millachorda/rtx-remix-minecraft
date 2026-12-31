@@ -29,23 +29,19 @@ neoForge {
     }
 }
 
-repositories {
-    mavenCentral()
-    maven {
-        name = 'NeoForge'
-        url = 'https://maven.neoforged.net/releases/'
+// Minecraft's own tooling asks for exactly Java 17; the JDK 21 the build runs on does the job.
+tasks.named('createMinecraftArtifacts') {
+    toolsJavaExecutable = javaToolchains.launcherFor(java.toolchain).map {
+        it.executablePath.asFile.absolutePath
     }
 }
 
 dependencies {
-    // Minecraft and NeoForge
-    implementation 'net.neoforged:neoforge:21.1.265'
-
-    // Testing
-    testImplementation 'net.neoforged:neoforge:21.1.265'
-
     compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
     annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
+    testImplementation files(sourceSets.main.compileClasspath)
+    testRuntimeOnly files(sourceSets.main.runtimeClasspath)
+    testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
 }
 
 test {
@@ -60,7 +56,9 @@ jar {
         attributes(
             'Implementation-Title': 'RTX Remix for Minecraft (NeoForge)',
             'Implementation-Version': resolvedBuildVersion,
-            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.neoforge.mixins.json'
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,'
+                    + 'rtx-remix-renderer.vanilla-section.mixins.json,'
+                    + 'rtx-remix-renderer.neoforge.mixins.json'
         )
     }
 }
@@ -82,6 +80,7 @@ verifyPackageJarTask.configure {
         try {
             [
                 'rtx-remix-renderer.mixins.json',
+                'rtx-remix-renderer.vanilla-section.mixins.json',
                 'rtx-remix-renderer.neoforge.mixins.json'
             ].each { name ->
                 def entry = zip.getEntry(name)

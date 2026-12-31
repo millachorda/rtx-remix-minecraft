@@ -4,15 +4,15 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.visibility;
 
+import java.util.List;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Arrays;
-import java.util.List;
 import net.minecraft.client.renderer.SectionOcclusionGraph.SectionToNodeMap;
-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 
 /**
  * The buffers behind vanilla's visibility state, kept across walks instead of allocated per
- * walk: the reached-section set, the per-slot info list, the unbuilt-neighbour map and the
+ * walk: the per-slot node map, the map of sections waiting for their neighbour chunks, and the
  * {@link ChunkInfoPool}. Two sets of them alternate, because at most two states exist at
  * once: the published one the render thread reads and extends incrementally, and the one a
  * full walk is filling on the visibility thread. Vanilla submits a full walk only from the
@@ -20,27 +20,27 @@ import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
  * when a walk starts refilling a buffer set, the render thread has already moved to the
  * other.
  *
+ * <p>Vanilla's section octree is not among them: its nodes are created per walk inside
+ * {@code Octree} and are what the frame's frustum pass visits.
+ *
  * <p>{@link #rotate} is called when a full walk begins, before its state is constructed;
  * {@link #configure} when the storage changes size, which also drops the old buffers.
  */
 public final class VisibilityGraphBuffers {
     /** One state's worth of buffers. */
     public static final class Buffers {
-        public final ReachedChunkSet chunks;
         public final SectionToNodeMap infos;
-        public final Long2ObjectOpenHashMap<List<SectionRenderDispatcher.RenderSection>> unbuiltNeighbours = new Long2ObjectOpenHashMap<>();
+        public final Long2ObjectOpenHashMap<List<SectionRenderDispatcher.RenderSection>> waitingForNeighbors = new Long2ObjectOpenHashMap<>();
         public final ChunkInfoPool infoPool;
 
         Buffers(int chunkCount) {
-            chunks = new ReachedChunkSet(chunkCount);
             infos = new SectionToNodeMap(Math.max(1, chunkCount));
             infoPool = new ChunkInfoPool(chunkCount);
         }
 
         void reset() {
-            chunks.clear();
             Arrays.fill(infos.nodes, null);
-            unbuiltNeighbours.clear();
+            waitingForNeighbors.clear();
             infoPool.beginWalk();
         }
     }

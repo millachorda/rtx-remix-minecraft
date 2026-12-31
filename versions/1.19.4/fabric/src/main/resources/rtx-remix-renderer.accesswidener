@@ -37,22 +37,6 @@ accessible	field	net/minecraft/client/renderer/texture/SpriteContents	animatedTe
 accessible	field	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	frames	Ljava/util/List;
 accessible	field	net/minecraft/client/renderer/texture/SpriteContents$FrameInfo	index	I
 accessible	field	net/minecraft/client/renderer/texture/SpriteContents$FrameInfo	time	I
-accessible	class	net/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap
-accessible	class	net/minecraft/client/renderer/SectionOcclusionGraph$GraphStorage
-accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$Node	<init>	(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;Lnet/minecraft/core/Direction;I)V
-accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$Node	setDirections	(BLnet/minecraft/core/Direction;)V
-accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$Node	hasDirection	(Lnet/minecraft/core/Direction;)Z
-accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$Node	addSourceDirection	(Lnet/minecraft/core/Direction;)V
-accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$Node	hasSourceDirection	(I)Z
-accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$Node	hasSourceDirections	()Z
-accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	section	Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;
-accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	directions	B
-accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	step	I
-accessible	method	net/minecraft/client/renderer/ViewArea	getRenderSectionAt	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;
-accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap	<init>	(I)V
-accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap	nodes	[Lnet/minecraft/client/renderer/SectionOcclusionGraph$Node;
-accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	sourceDirections	B
-mutable	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	step	I
 accessible	field	net/minecraft/world/level/lighting/DataLayerStorageMap	map	Lit/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap;
 accessible	field	net/minecraft/world/level/lighting/SkyLightSectionStorage$SkyDataLayerStorageMap	topSections	Lit/unimi/dsi/fastutil/longs/Long2IntOpenHashMap;
 accessible	field	net/minecraft/world/level/lighting/SkyLightSectionStorage$SkyDataLayerStorageMap	currentLowestY	I
@@ -63,5 +47,22 @@ accessible	field	net/minecraft/server/level/ServerChunkCache$ChunkAndHolder	chun
 accessible	class	net/minecraft/client/renderer/chunk/RenderChunk
 accessible	class	net/minecraft/world/level/chunk/PalettedContainer$Data
 accessible	field	net/minecraft/world/level/chunk/PalettedContainer	data	Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
-accessible	class	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$SectionTaskResult
-accessible	class	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask
+accessible	field	net/minecraft/client/renderer/RenderType	sortOnUpload	Z
+accessible	class	net/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard
+accessible	field	com/mojang/blaze3d/vertex/BufferBuilder	buffer	Ljava/nio/ByteBuffer;
+accessible	method	net/minecraft/world/entity/Display$BlockDisplay	getBlockState	()Lnet/minecraft/world/level/block/state/BlockState;
+accessible	class	net/minecraft/client/renderer/LevelRenderer$RenderChunkStorage
+accessible	class	net/minecraft/client/renderer/LevelRenderer$RenderInfoMap
+accessible	method	net/minecraft/client/renderer/LevelRenderer$RenderInfoMap	<init>	(I)V
+accessible	field	net/minecraft/client/renderer/LevelRenderer$RenderInfoMap	infos	[Lnet/minecraft/client/renderer/LevelRenderer$RenderChunkInfo;
+accessible	class	net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo
+accessible	method	net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo	<init>	(Lnet/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk;Lnet/minecraft/core/Direction;I)V
+accessible	field	net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo	chunk	Lnet/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk;
+accessible	field	net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo	sourceDirections	B
+accessible	field	net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo	directions	B
+accessible	field	net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo	step	I
+accessible	method	net/minecraft/client/renderer/ViewArea	getRenderChunkAt	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk;
+accessible	field	net/minecraft/server/network/ServerGamePacketListenerImpl	connection	Lnet/minecraft/network/Connection;
+accessible	class	net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$ChunkTaskResult
+accessible	class	net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$RebuildTask
+mutable	field	net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo	step	I

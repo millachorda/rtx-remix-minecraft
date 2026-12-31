@@ -9,7 +9,6 @@ import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.tags.FluidTags;
@@ -55,7 +54,7 @@ public final class WaterRapidParticleSpawner {
             return;
         }
 
-        RandomSource random = world.getRandom();
+        RandomSource random = world.random;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         SpawnBudget budget = currentTickBudget(world);
         if (!budget.hasRemaining()) {
@@ -269,9 +268,8 @@ public final class WaterRapidParticleSpawner {
     }
 
     private static void tint(Particle particle, float[] color) {
-        // Colour lives on the quad particle; the rapid particles are all quads.
-        if (particle instanceof SingleQuadParticle quad) {
-            quad.setColor(color[0], color[1], color[2]);
+        if (particle != null) {
+            particle.setColor(color[0], color[1], color[2]);
         }
     }
 

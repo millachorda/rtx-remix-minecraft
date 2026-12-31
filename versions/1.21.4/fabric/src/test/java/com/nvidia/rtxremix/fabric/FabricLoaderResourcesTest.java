@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FabricLoaderResourcesTest {
     private static final Path ROOT = Path.of("").toAbsolutePath().normalize();
-    private static final Path FABRIC = ROOT.resolve("versions/1.21.1/fabric");
+    private static final Path FABRIC = ROOT.resolve("versions/1.21.4/fabric");
     private static final Path RESOURCES = FABRIC.resolve("src/main/resources");
 
     @Test

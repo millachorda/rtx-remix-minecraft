@@ -21,6 +21,7 @@ import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -297,6 +298,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
         context.renderOutline(leftPos, topPos, imageWidth, imageHeight, 0xFF8B8B8B);
         for (var slot : menu.slots) {
             context.blitSprite(
+                    RenderPipelines.GUI_TEXTURED,
                     SLOT_TEXTURE,
                     leftPos + slot.x - 1,
                     topPos + slot.y - 1,

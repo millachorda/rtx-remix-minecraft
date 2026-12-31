@@ -65,7 +65,7 @@ public final class ZonePersistentState extends SavedData {
 
     /** No data fixer: the zone schema is versioned by {@link #VERSION_KEY} alone. */
     private static final SavedDataType<ZonePersistentState> TYPE =
-            new SavedDataType<>(DATA_ID, ZonePersistentState::new, CODEC);
+            new SavedDataType<>(DATA_ID, ZonePersistentState::new, CODEC, null);
 
     private final Map<String, ZoneDefinition> zonesByName = new HashMap<>();
     private final boolean writable;

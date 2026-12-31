@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBuildConcurrency;
 import net.minecraft.client.renderer.SectionBufferBuilderPool;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +21,9 @@ public abstract class BlockBufferBuilderPoolMixin {
 
     @ModifyVariable(method = "allocate", at = @At("HEAD"), argsOnly = true)
     private static int rtxremix$capSectionBuilders(int max) {
+        if (RemixSupport.isDisabled()) {
+            return max;
+        }
         return SectionBuildConcurrency.cap(max);
     }
 }

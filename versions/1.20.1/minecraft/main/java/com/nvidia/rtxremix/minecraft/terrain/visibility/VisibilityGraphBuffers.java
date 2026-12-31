@@ -4,15 +4,13 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.visibility;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Arrays;
-import java.util.List;
-import net.minecraft.client.renderer.SectionOcclusionGraph.SectionToNodeMap;
-import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
+import java.util.LinkedHashSet;
+import net.minecraft.client.renderer.LevelRenderer.RenderInfoMap;
 
 /**
  * The buffers behind vanilla's visibility state, kept across walks instead of allocated per
- * walk: the reached-section set, the per-slot info list, the unbuilt-neighbour map and the
+ * walk: the reached-section set, the per-slot info list and the
  * {@link ChunkInfoPool}. Two sets of them alternate, because at most two states exist at
  * once: the published one the render thread reads and extends incrementally, and the one a
  * full walk is filling on the visibility thread. Vanilla submits a full walk only from the
@@ -27,20 +25,18 @@ public final class VisibilityGraphBuffers {
     /** One state's worth of buffers. */
     public static final class Buffers {
         public final ReachedChunkSet chunks;
-        public final SectionToNodeMap infos;
-        public final Long2ObjectOpenHashMap<List<ChunkRenderDispatcher.RenderChunk>> unbuiltNeighbours = new Long2ObjectOpenHashMap<>();
+        public final RenderInfoMap infos;
         public final ChunkInfoPool infoPool;
 
         Buffers(int chunkCount) {
             chunks = new ReachedChunkSet(chunkCount);
-            infos = new SectionToNodeMap(Math.max(1, chunkCount));
+            infos = new RenderInfoMap(Math.max(1, chunkCount));
             infoPool = new ChunkInfoPool(chunkCount);
         }
 
         void reset() {
             chunks.clear();
-            Arrays.fill(infos.nodes, null);
-            unbuiltNeighbours.clear();
+            Arrays.fill(infos.infos, null);
             infoPool.beginWalk();
         }
     }
@@ -68,6 +64,16 @@ public final class VisibilityGraphBuffers {
         sets[current].reset();
     }
 
+    /** The info pool of the state that owns {@code chunks}; an empty one for a state already dropped. */
+    public static synchronized ChunkInfoPool infoPool(LinkedHashSet<?> chunks) {
+        for (Buffers buffers : sets) {
+            if (buffers.chunks == chunks) {
+                return buffers.infoPool;
+            }
+        }
+        return new ChunkInfoPool(0);
+    }
+
     /** The buffers the state being constructed should use. */
     public static synchronized Buffers current() {
         if (sets.length == 0) {
@@ -76,5 +82,3 @@ public final class VisibilityGraphBuffers {
         return sets[current];
     }
 }
-
-

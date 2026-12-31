@@ -5,16 +5,16 @@
 package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(SpriteContents.class)
+@Mixin(TextureAtlasSprite.class)
 public interface SpriteContentsAccessor {
-    @Accessor("originalImage")
-    NativeImage getImage();
+    @Accessor("mainImage")
+    NativeImage[] getMipLevels();
 
     @Accessor("animatedTexture")
-    @Nullable SpriteContents.AnimatedTexture getAnimation();
+    @Nullable TextureAtlasSprite.AnimatedTexture getAnimation();
 }

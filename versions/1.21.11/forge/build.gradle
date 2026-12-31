@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle'
+}
+apply from: rootProject.file('gradle/loader-module.gradle')
+
+// Forge's development module must expose classes and resources from one root.
+// Separate roots make Forge's module layer lose Java type identity across them.
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourceSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
+def forgeVersion = loaderState.loader.version
+def isSingleArchJar = archProperty != null
+logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
+        (isSingleArchJar ? ' (single-arch JAR mode)' : ' (fat JAR)'))
+
+minecraft {
+    mappings channel: 'official', version: minecraftVersion
+    accessTransformer.from(file('src/main/resources/META-INF/accesstransformer.mojmap.cfg'))
+    runs {
+        register('client') {
+            workingDir = rootProject.file('run')
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}")
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+    testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+}
+
+jar {
+    manifest {
+        attributes(
+            'Implementation-Title': 'RTX Remix for Minecraft (Forge)',
+            'Implementation-Version': resolvedBuildVersion,
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.forge.mixins.json'
+        )
+    }
+}

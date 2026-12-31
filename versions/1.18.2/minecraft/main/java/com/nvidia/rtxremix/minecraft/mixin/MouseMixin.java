@@ -7,9 +7,8 @@ package com.nvidia.rtxremix.minecraft.mixin;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.input.RemixMouseAccess;
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.MouseHandler;
-import net.minecraft.client.input.MouseButtonInfo;
+import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,23 +30,27 @@ public abstract class MouseMixin implements RemixMouseAccess {
     private Minecraft minecraft;
 
     @Shadow
-    private MouseButtonInfo activeButton;
+    private int activeButton;
 
     @Shadow
-    public abstract void onButton(long handle, MouseButtonInfo rawButtonInfo, int action);
+    private int clickDepth;
+
+    @Shadow
+    private void onPress(long window, int button, int action, int mods) { }
 
     private boolean rtxremix$releasingActiveButton;
 
     @Override
     public void rtxremix$releaseActiveButton() {
-        MouseButtonInfo button = activeButton;
-        if (button == null) {
+        if (activeButton == -1) {
             return;
         }
 
+        // Touchscreen mode counts outstanding presses and suppresses intermediate releases.
+        clickDepth = minecraft.options.touchscreen ? 1 : 0;
         rtxremix$releasingActiveButton = true;
         try {
-            onButton(minecraft.getWindow().handle(), button, InputConstants.RELEASE);
+            onPress(minecraft.getWindow().getWindow(), activeButton, GLFW.GLFW_RELEASE, 0);
         } finally {
             rtxremix$releasingActiveButton = false;
         }
@@ -64,7 +67,7 @@ public abstract class MouseMixin implements RemixMouseAccess {
 
     @Inject(method = "onMove", at = @At("HEAD"), cancellable = true)
     private void rtxremix$blockMovementWhileMenuOpen(
-            long window, double cursorX, double cursorY, double relativeX, double relativeY, CallbackInfo ci) {
+            long window, double cursorX, double cursorY, CallbackInfo ci) {
         if (MinecraftRuntime.inputGate().isCaptureSessionOpen()) {
             xpos = cursorX;
             ypos = cursorY;
@@ -95,12 +98,11 @@ public abstract class MouseMixin implements RemixMouseAccess {
         }
     }
 
-    @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$blockClickWhileMenuOpen(long window, MouseButtonInfo button, int action, CallbackInfo ci) {
+    @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
+    private void rtxremix$blockClickWhileMenuOpen(long window, int button, int action, int mods, CallbackInfo ci) {
         boolean syntheticRelease = rtxremix$releasingActiveButton
-                && action == InputConstants.RELEASE
-                && activeButton != null
-                && button.button() == activeButton.button();
+                && action == GLFW.GLFW_RELEASE
+                && button == activeButton;
         if (MinecraftRuntime.inputGate().isCaptureSessionOpen() && !syntheticRelease) {
             ci.cancel();
         }

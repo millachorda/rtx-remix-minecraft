@@ -5,19 +5,21 @@
 package com.nvidia.rtxremix.minecraft.light;
 
 import com.google.gson.JsonParser;
+import com.nvidia.rtxremix.minecraft.GameRegistries;
 import com.nvidia.rtxremix.minecraft.light.IndexedRuleCatalog.CandidatePlan;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -26,19 +28,13 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiPredicate;
-import java.util.stream.Collectors;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.MetadataSectionType;
-import net.minecraft.server.packs.repository.KnownPack;
-import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimpleResource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -48,10 +44,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BlockLightRuleManagerTest {
+    @BeforeAll
+    static void allowRegistries() throws ReflectiveOperationException {
+        GameRegistries.allow();
+    }
+
 
     @Test
     void parseJsonRulePreservesTheAuthoredRectSpec() throws Exception {
-        Identifier id = Identifier.fromNamespaceAndPath("custom", "rtx_remix/block_lights/daylight_panel.json");
+        ResourceLocation id = new ResourceLocation("custom", "rtx_remix/block_lights/daylight_panel.json");
         BlockLightRuleManager.Rule rule = BlockLightRuleManager.parseJsonRule(id, JsonParser.parseString("""
                 {
                   "blocks": ["minecraft:daylight_detector"],
@@ -106,7 +107,7 @@ class BlockLightRuleManagerTest {
 
     @Test
     void parseJsonRuleRejectsAnInvalidRadius() {
-        Identifier id = Identifier.fromNamespaceAndPath("custom", "rtx_remix/block_lights/bad.json");
+        ResourceLocation id = new ResourceLocation("custom", "rtx_remix/block_lights/bad.json");
 
         assertThrows(RuntimeException.class, () -> BlockLightRuleManager.parseJsonRule(id, JsonParser.parseString("""
                 {
@@ -121,7 +122,7 @@ class BlockLightRuleManagerTest {
 
     @Test
     void loadRulesReplacesASamePathResourceInPackOrder() throws Exception {
-        Identifier ruleId = Identifier.fromNamespaceAndPath("custom", "rtx_remix/block_lights/replaced.json");
+        ResourceLocation ruleId = new ResourceLocation("custom", "rtx_remix/block_lights/replaced.json");
         Resource lowPriority = jsonResource("low", """
                 {
                   "blocks": ["minecraft:torch"],
@@ -138,7 +139,7 @@ class BlockLightRuleManagerTest {
 
         BlockLightRuleManager.Rule rule = BlockLightRuleManager.loadRules(manager, Map.of()).get(ruleId);
 
-        assertEquals(Set.of(Identifier.fromNamespaceAndPath("minecraft", "lantern")), parsedBlockIds(rule));
+        assertEquals(Set.of(new ResourceLocation("minecraft", "lantern")), parsedBlockIds(rule));
     }
 
     @Test
@@ -218,7 +219,7 @@ class BlockLightRuleManagerTest {
         Future<?> reload = null;
         try {
             Object oldCatalog = activeCatalogField.get(null);
-            Identifier newRuleId = Identifier.fromNamespaceAndPath("test", "new-rule");
+            ResourceLocation newRuleId = new ResourceLocation("test", "new-rule");
             BlockLightRuleManager.Rule newRule = BlockLightRuleManager.rule(
                     newRuleId, state -> false, (id, state, pos, sampler) -> List.of());
 
@@ -243,15 +244,15 @@ class BlockLightRuleManagerTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static Set<Identifier> parsedBlockIds(BlockLightRuleManager.Rule rule) throws Exception {
+    private static Set<ResourceLocation> parsedBlockIds(BlockLightRuleManager.Rule rule) throws Exception {
         Method method = rule.getClass().getDeclaredMethod("blockIds");
         method.setAccessible(true);
-        return (Set<Identifier>) method.invoke(rule);
+        return (Set<ResourceLocation>) method.invoke(rule);
     }
 
     private static Resource jsonResource(String packId, String json) {
-        IoSupplier<InputStream> input = () -> new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
-        return new Resource(new FakePack(packId), input);
+        return new SimpleResource(packId, new ResourceLocation("custom", packId),
+                new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)), null);
     }
 
     private static <S, R> List<R> matchingCandidates(
@@ -292,34 +293,17 @@ class BlockLightRuleManagerTest {
         for (Future<?> future : futures) future.get(5, TimeUnit.SECONDS);
     }
 
-    private static final class BlockingResourceManager implements ResourceManager {
+    private static final class BlockingResourceManager extends FakeResourceManager {
         private final CountDownLatch findEntered = new CountDownLatch(1);
         private final CountDownLatch releaseFind = new CountDownLatch(1);
 
-        @Override
-        public Set<String> getNamespaces() {
-            return Set.of();
+        private BlockingResourceManager() {
+            super(Map.of());
         }
 
         @Override
-        public Optional<Resource> getResource(Identifier identifier) {
-            return Optional.empty();
-        }
-
-        @Override
-        public List<Resource> getResourceStack(Identifier id) {
-            return List.of();
-        }
-
-        @Override
-        public Map<Identifier, Resource> listResources(String startingPath,
-                                                       ResourceManager.Selector allowedPathPredicate) {
-            return Map.of();
-        }
-
-        @Override
-        public Map<Identifier, List<Resource>> listResourceStacks(String startingPath,
-                                                                ResourceManager.Selector allowedPathPredicate) {
+        public Collection<ResourceLocation> listResources(
+                String startingPath, Predicate<String> allowedNamePredicate) {
             findEntered.countDown();
             try {
                 if (!releaseFind.await(5, TimeUnit.SECONDS)) {
@@ -329,83 +313,55 @@ class BlockLightRuleManagerTest {
                 Thread.currentThread().interrupt();
                 throw new AssertionError("Resource reload interrupted", e);
             }
-            return Map.of();
-        }
-
-        @Override
-        public Stream<PackResources> listPacks() {
-            return Stream.empty();
+            return List.of();
         }
     }
 
-    private record FakeResourceManager(Map<Identifier, List<Resource>> resources) implements ResourceManager {
+    private static class FakeResourceManager implements ResourceManager {
+        private final Map<ResourceLocation, List<Resource>> resources;
+
+        private FakeResourceManager(Map<ResourceLocation, List<Resource>> resources) {
+            this.resources = resources;
+        }
+
         @Override
         public Set<String> getNamespaces() {
             return Set.of("custom");
         }
 
         @Override
-        public Optional<Resource> getResource(Identifier identifier) {
-            List<Resource> found = resources.get(identifier);
-            return found == null || found.isEmpty() ? Optional.empty() : Optional.of(found.getLast());
+        public boolean hasResource(ResourceLocation id) {
+            return resources.containsKey(id);
         }
 
         @Override
-        public List<Resource> getResourceStack(Identifier id) {
-            return resources.getOrDefault(id, List.of());
+        public Resource getResource(ResourceLocation id) throws IOException {
+            List<Resource> found = getResources(id);
+            return found.get(found.size() - 1);
         }
 
         @Override
-        public Map<Identifier, Resource> listResources(String startingPath, ResourceManager.Selector allowedPathPredicate) {
-            return Map.of();
+        public List<Resource> getResources(ResourceLocation id) throws IOException {
+            if (!hasResource(id)) {
+                throw new FileNotFoundException(id.toString());
+            }
+            return resources.get(id);
         }
 
+        /** Tests the file name alone, as Minecraft's own packs do. */
         @Override
-        public Map<Identifier, List<Resource>> listResourceStacks(String startingPath, ResourceManager.Selector allowedPathPredicate) {
-            return resources.entrySet().stream()
-                    .filter(entry -> entry.getKey().getPath().startsWith(startingPath))
-                    .filter(entry -> allowedPathPredicate.isIncluded(entry.getKey()))
-                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        public Collection<ResourceLocation> listResources(
+                String startingPath, Predicate<String> allowedNamePredicate) {
+            return resources.keySet().stream()
+                    .filter(id -> id.getPath().startsWith(startingPath))
+                    .filter(id -> allowedNamePredicate.test(
+                            id.getPath().substring(id.getPath().lastIndexOf('/') + 1)))
+                    .toList();
         }
 
         @Override
         public Stream<PackResources> listPacks() {
             return Stream.empty();
-        }
-    }
-
-    private record FakePack(String id) implements PackResources {
-        @Override
-        public IoSupplier<InputStream> getRootResource(String... segments) {
-            return null;
-        }
-
-        @Override
-        public IoSupplier<InputStream> getResource(PackType type, Identifier id) {
-            return null;
-        }
-
-        @Override
-        public void listResources(PackType type, String namespace, String prefix, ResourceOutput consumer) {
-        }
-
-        @Override
-        public Set<String> getNamespaces(PackType type) {
-            return Set.of();
-        }
-
-        @Override
-        public <T> T getMetadataSection(MetadataSectionType<T> metaReader) throws IOException {
-            return null;
-        }
-
-        @Override
-        public PackLocationInfo location() {
-            return new PackLocationInfo(id, Component.literal(id), PackSource.DEFAULT, Optional.<KnownPack>empty());
-        }
-
-        @Override
-        public void close() {
         }
     }
 }

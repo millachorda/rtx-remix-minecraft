@@ -42,7 +42,7 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
         try (NativeImage image = NativeImage.read(resource.get().open())) {
             EntityTextureKey spriteId = RemixEntitySubmitter.deriveLabPBRSpriteId(textureId);
             return new TextureSnapshot(
-                    abgrToRgba(image),
+                    argbToRgba(image),
                     image.getWidth(),
                     image.getHeight(),
                     loadVariant(resources, spriteId, "_n"),
@@ -159,18 +159,18 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
                 : ResourceLocation.fromNamespaceAndPath(key.namespace(), key.path());
     }
 
-    private static byte[] abgrToRgba(NativeImage image) {
+    private static byte[] argbToRgba(NativeImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
         byte[] rgba = new byte[width * height * 4];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int abgr = image.getPixelRGBA(x, y);
+                int argb = image.getPixel(x, y);
                 int index = (y * width + x) * 4;
-                rgba[index] = (byte) (abgr & 0xFF);
-                rgba[index + 1] = (byte) ((abgr >> 8) & 0xFF);
-                rgba[index + 2] = (byte) ((abgr >> 16) & 0xFF);
-                rgba[index + 3] = (byte) ((abgr >> 24) & 0xFF);
+                rgba[index] = (byte) ((argb >>> 16) & 0xFF);
+                rgba[index + 1] = (byte) ((argb >> 8) & 0xFF);
+                rgba[index + 2] = (byte) (argb & 0xFF);
+                rgba[index + 3] = (byte) ((argb >> 24) & 0xFF);
             }
         }
         return rgba;

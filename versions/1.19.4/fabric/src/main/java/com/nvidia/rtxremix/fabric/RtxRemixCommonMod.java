@@ -4,8 +4,8 @@
  */
 package com.nvidia.rtxremix.fabric;
 
-import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.MinecraftMenus;
+import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import net.fabricmc.api.ModInitializer;
 
 /**

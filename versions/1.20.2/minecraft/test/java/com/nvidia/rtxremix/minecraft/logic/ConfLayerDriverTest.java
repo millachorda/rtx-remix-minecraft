@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.logic;
 
 import com.nvidia.rtxremix.RemixException;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,6 +18,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +35,13 @@ import static org.junit.jupiter.api.Assertions.fail;
  * runtime needed; the layer catalog itself is plain data.
  */
 class ConfLayerDriverTest {
+    /** This version's registries refuse to load outside a bootstrapped game. */
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
 
     @Test
     void layerSpecsRetainRecordValueSemantics() {
@@ -331,8 +341,8 @@ class ConfLayerDriverTest {
         // 1 water + 1 view-distance controller + 1 volumetric settling
         // controller + 2 weather + 4 time profiles. Optional biome and zone
         // rows are discovered from disk.
-        assertEquals(67, MinecraftGameplayFrameContext.vanillaBiomeNames().size(),
-                "vanilla 26.3 biome count (Biomes)");
+        assertEquals(64, MinecraftGameplayFrameContext.vanillaBiomeNames().size(),
+                "vanilla 1.21.1 biome count (BiomeKeys)");
         assertEquals(9, ConfLayerDriver.STATIC_LAYER_TABLE.size());
         Set<String> names = new HashSet<>();
         Set<String> paths = new HashSet<>();

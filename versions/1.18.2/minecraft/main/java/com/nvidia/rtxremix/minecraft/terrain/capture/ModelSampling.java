@@ -4,20 +4,13 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
-import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager;
-import java.util.ArrayList;
-import java.util.List;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.BlockStateModelSet;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.core.BlockPos;
+import java.util.Random;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
-import org.joml.Vector3fc;
 
 /**
  * Samples the baked model of the block currently being meshed, so a block light
@@ -36,18 +29,21 @@ import org.joml.Vector3fc;
  */
 public final class ModelSampling implements BlockLightRuleManager.ModelSampler {
 
-    /** Matches the emission loop, so a sampled part list is the drawn part list. */
-    private static final Direction[] DIRECTIONS = Direction.values();
+    /** Matches the emission loop, so a sampled variant is the drawn variant. */
+    private static final Direction[] DIRECTIONS = {
+        null, Direction.UP, Direction.DOWN, Direction.NORTH,
+        Direction.SOUTH, Direction.EAST, Direction.WEST
+    };
 
     /** Own random, so sampling cannot perturb the emitter's model randomisation. */
-    private final SingleThreadedRandomSource random = new SingleThreadedRandomSource(0L);
-    private final List<BlockStateModelPart> parts = new ArrayList<>();
-    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    private final Random random = new Random(0L);
 
-    private BlockStateModelSet models;
-    private BlockAndTintGetter world;
+    private BlockRenderDispatcher blockRenderManager;
     private BlockState state;
     private long seed;
+
+    private BakedModel model;
+    private boolean modelResolved;
 
     private float[] vertices = new float[3 * 256];
     private int vertexCount;
@@ -56,18 +52,13 @@ public final class ModelSampling implements BlockLightRuleManager.ModelSampler {
     private final float[] centroid = new float[3];
     private boolean centroidComputed;
 
-    /**
-     * Rebinds this sampler to a new block and drops everything memoised. The
-     * position is copied; the world must stay valid until the block's rules
-     * have been resolved.
-     */
-    public void begin(BlockStateModelSet models, BlockAndTintGetter world,
-                      BlockState state, BlockPos pos, long seed) {
-        this.models = models;
-        this.world = world;
+    /** Rebinds this sampler to a new block and drops everything memoised. */
+    public void begin(BlockRenderDispatcher blockRenderManager, BlockState state, long seed) {
+        this.blockRenderManager = blockRenderManager;
         this.state = state;
-        this.pos.set(pos);
         this.seed = seed;
+        this.model = null;
+        this.modelResolved = false;
         this.vertexCount = 0;
         this.verticesCollected = false;
         this.centroidComputed = false;
@@ -102,37 +93,29 @@ public final class ModelSampling implements BlockLightRuleManager.ModelSampler {
         if (verticesCollected) return;
         verticesCollected = true;
 
-        if (models == null || state == null) return;
-        BlockStateModel model = models.get(state);
-
-        // Seed once and select parts exactly as the emission loop does, so a
-        // multi-variant model resolves to the same variant here as on screen.
-        random.setSeed(seed);
-        MinecraftTerrainHooks.collectBlockParts(model, world, pos, state, random, parts);
-        try {
-            for (int p = 0, n = parts.size(); p < n; p++) {
-                BlockStateModelPart part = parts.get(p);
-                for (Direction dir : DIRECTIONS) {
-                    addQuads(part.getQuads(dir));
-                }
-                addQuads(part.getQuads(null));
-            }
-        } finally {
-            parts.clear();
+        if (!modelResolved) {
+            modelResolved = true;
+            model = (blockRenderManager != null && state != null)
+                    ? blockRenderManager.getBlockModel(state)
+                    : null;
         }
-    }
+        if (model == null) return;
 
-    private void addQuads(List<BakedQuad> quads) {
-        for (int q = 0, n = quads.size(); q < n; q++) {
-            BakedQuad quad = quads.get(q);
-            ensureCapacity(vertexCount + 4);
-            for (int v = 0; v < 4; v++) {
-                Vector3fc position = quad.position(v);
-                int w = vertexCount * 3;
-                vertices[w] = position.x();
-                vertices[w + 1] = position.y();
-                vertices[w + 2] = position.z();
-                vertexCount++;
+        for (Direction dir : DIRECTIONS) {
+            // Re-seed per direction exactly as the emission loop does, so a
+            // multi-variant model resolves to the same variant here as on screen.
+            random.setSeed(seed);
+            for (BakedQuad quad : model.getQuads(state, dir, random)) {
+                int[] vd = quad.getVertices();
+                ensureCapacity(vertexCount + 4);
+                for (int v = 0; v < 4; v++) {
+                    int off = v * 8;
+                    int w = vertexCount * 3;
+                    vertices[w] = Float.intBitsToFloat(vd[off]);
+                    vertices[w + 1] = Float.intBitsToFloat(vd[off + 1]);
+                    vertices[w + 2] = Float.intBitsToFloat(vd[off + 2]);
+                    vertexCount++;
+                }
             }
         }
     }

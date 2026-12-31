@@ -11,12 +11,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.SortedSet;
-import net.minecraft.client.Camera;
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -26,7 +22,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /** Adapts Forge-added render-call parameters to canonical capture policy. */
 @Mixin(LevelRenderer.class)
@@ -36,7 +31,7 @@ abstract class WorldRendererForgeMixin {
             destructionProgress;
 
     @WrapOperation(
-            method = "renderLevel",
+            method = "renderBlockDestroyAnimation",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBreakingTexture(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraftforge/client/model/data/ModelData;)V"
@@ -65,24 +60,6 @@ abstract class WorldRendererForgeMixin {
         if (!captured) {
             original.call(
                     dispatcher, state, pos, world, matrices, consumer, modelData);
-        }
-    }
-
-    @Redirect(
-            method = "renderLevel",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V"
-            ),
-            remap = false)
-    private void rtxremix$skipVanillaParticleDraw(
-            ParticleEngine particles,
-            LightTexture lightTexture,
-            Camera camera,
-            float tickDelta,
-            Frustum frustum) {
-        if (MinecraftRuntime.shouldDrawVanillaParticles()) {
-            particles.render(lightTexture, camera, tickDelta, frustum);
         }
     }
 }

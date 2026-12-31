@@ -11,7 +11,7 @@ accessible	field	net/minecraft/client/model/geom/ModelPart$Polygon	normal	Lorg/j
 accessible	field	net/minecraft/client/model/geom/ModelPart$Vertex	pos	Lorg/joml/Vector3f;
 accessible	field	net/minecraft/client/model/geom/ModelPart$Vertex	u	F
 accessible	field	net/minecraft/client/model/geom/ModelPart$Vertex	v	F
-accessible	method	net/minecraft/client/renderer/SpriteCoordinateExpander	delegate	Lcom/mojang/blaze3d/vertex/VertexConsumer;
+accessible	field	net/minecraft/client/renderer/SpriteCoordinateExpander	delegate	Lcom/mojang/blaze3d/vertex/VertexConsumer;
 accessible	field	net/minecraft/client/renderer/SpriteCoordinateExpander	sprite	Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;
 accessible	method	net/minecraft/client/renderer/RenderType$CompositeRenderType	state	()Lnet/minecraft/client/renderer/RenderType$CompositeState;
 accessible	field	net/minecraft/client/renderer/RenderType$CompositeState	textureState	Lnet/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard;
@@ -52,7 +52,6 @@ accessible	method	net/minecraft/client/renderer/ViewArea	getRenderSectionAt	(Lne
 accessible	method	net/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap	<init>	(I)V
 accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap	nodes	[Lnet/minecraft/client/renderer/SectionOcclusionGraph$Node;
 accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	sourceDirections	B
-accessible	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	step	I
 mutable	field	net/minecraft/client/renderer/SectionOcclusionGraph$Node	step	I
 accessible	field	net/minecraft/world/level/lighting/DataLayerStorageMap	map	Lit/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap;
 accessible	field	net/minecraft/world/level/lighting/SkyLightSectionStorage$SkyDataLayerStorageMap	topSections	Lit/unimi/dsi/fastutil/longs/Long2IntOpenHashMap;
@@ -66,3 +65,5 @@ accessible	class	net/minecraft/world/level/chunk/PalettedContainer$Data
 accessible	field	net/minecraft/world/level/chunk/PalettedContainer	data	Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
 accessible	class	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$SectionTaskResult
 accessible	class	net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask
+accessible	field	net/minecraft/client/renderer/RenderType	sortOnUpload	Z
+accessible	class	net/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard

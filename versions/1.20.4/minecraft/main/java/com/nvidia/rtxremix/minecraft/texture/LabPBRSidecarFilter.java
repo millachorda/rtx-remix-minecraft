@@ -4,9 +4,10 @@
  */
 package com.nvidia.rtxremix.minecraft.texture;
 
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.util.HashSet;
@@ -29,14 +30,14 @@ public final class LabPBRSidecarFilter implements SpriteSource {
     public static final LabPBRSidecarFilter INSTANCE = new LabPBRSidecarFilter();
 
     /** Unregistered: the filter is appended in code and never read from or written to an atlas definition. */
-    private static final MapCodec<LabPBRSidecarFilter> CODEC = MapCodec.unit(INSTANCE);
+    private static final SpriteSourceType TYPE = new SpriteSourceType(Codec.unit(INSTANCE));
 
     private LabPBRSidecarFilter() {}
 
     @Override
     public void run(ResourceManager resourceManager, Output output) {
         // An Output shows its sprites only to a removeAll predicate.
-        Set<Identifier> sprites = new HashSet<>();
+        Set<ResourceLocation> sprites = new HashSet<>();
         output.removeAll(sprite -> {
             sprites.add(sprite);
             return false;
@@ -44,7 +45,7 @@ public final class LabPBRSidecarFilter implements SpriteSource {
         output.removeAll(sprite -> isSidecar(sprite, sprites));
     }
 
-    private static boolean isSidecar(Identifier sprite, Set<Identifier> atlasSprites) {
+    private static boolean isSidecar(ResourceLocation sprite, Set<ResourceLocation> atlasSprites) {
         String path = sprite.getPath();
         for (String suffix : LabPBRVariants.VARIANT_SUFFIXES) {
             if (path.endsWith(suffix)
@@ -56,7 +57,7 @@ public final class LabPBRSidecarFilter implements SpriteSource {
     }
 
     @Override
-    public MapCodec<LabPBRSidecarFilter> codec() {
-        return CODEC;
+    public SpriteSourceType type() {
+        return TYPE;
     }
 }

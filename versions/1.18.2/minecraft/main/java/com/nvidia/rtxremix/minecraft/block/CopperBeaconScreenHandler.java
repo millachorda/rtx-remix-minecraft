@@ -148,10 +148,10 @@ public final class CopperBeaconScreenHandler extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (beacon == null || beacon.isRemoved() || beacon.getLevel() != player.level()) {
+        if (beacon == null || beacon.isRemoved() || beacon.getLevel() != player.level) {
             return false;
         }
-        if (player.level().getBlockEntity(pos) != beacon) {
+        if (player.level.getBlockEntity(pos) != beacon) {
             return false;
         }
         return player.distanceToSqr(
@@ -186,7 +186,7 @@ public final class CopperBeaconScreenHandler extends AbstractContainerMenu {
         }
 
         if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY);
+            slot.set(ItemStack.EMPTY);
         } else {
             slot.setChanged();
         }
@@ -199,7 +199,7 @@ public final class CopperBeaconScreenHandler extends AbstractContainerMenu {
 
     private static CopperBeaconBlockEntity clientBeacon(
             Inventory inventory, BlockPos pos) {
-        return inventory.player.level().getBlockEntity(pos)
+        return inventory.player.level.getBlockEntity(pos)
                         instanceof CopperBeaconBlockEntity beacon
                 ? beacon
                 : null;

@@ -10,11 +10,10 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
-/** Adds the shared RTX settings entry to Minecraft's Options and Video Settings screens. */
+/** Adds the shared RTX settings entry to Minecraft's options screen. */
 public final class MinecraftSettingsButton {
     private MinecraftSettingsButton() {
     }
@@ -27,27 +26,10 @@ public final class MinecraftSettingsButton {
             List<AbstractWidget> widgets,
             RtxSettings settings,
             Runnable save) {
-        if (settings == null) {
+        if (!(screen instanceof OptionsScreen) || settings == null) {
             return;
         }
         Component label = Component.translatable("rtxremix.settings.button");
-        if (screen instanceof VideoSettingsScreen) {
-            // Video Settings keeps its scrolling option list and footer intact:
-            // the RTX entry sits in the header's top-right corner instead.
-            widgets.removeIf(widget -> widget.getMessage().equals(label));
-            Button videoButton = Button.builder(
-                            label,
-                            ignored -> client.gui.setScreen(
-                                    new RtxSettingsScreen(screen, settings, save)))
-                    .build();
-            int buttonWidth = Math.min(120, Math.max(60, width / 5));
-            videoButton.setRectangle(buttonWidth, 20, width - buttonWidth - 6, 6);
-            widgets.add(videoButton);
-            return;
-        }
-        if (!(screen instanceof OptionsScreen)) {
-            return;
-        }
         widgets.removeIf(widget -> widget.getMessage().equals(label));
         AbstractWidget done = null;
         for (AbstractWidget widget : widgets) {
@@ -58,7 +40,7 @@ public final class MinecraftSettingsButton {
         }
         Button button = Button.builder(
                         label,
-                        ignored -> client.gui.setScreen(
+                        ignored -> client.setScreen(
                                 new RtxSettingsScreen(screen, settings, save)))
                 .build();
         if (done != null) {

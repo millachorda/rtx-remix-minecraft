@@ -11,58 +11,52 @@ import com.nvidia.rtxremix.minecraft.terrain.FarCanopyBlocks;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.light.LightEntry;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.color.block.BlockTintSource;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.BlockStateModelSet;
-import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.resources.Identifier;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.joml.Vector3fc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
- * Per-block mesh emission for RTX Remix, designed to be driven through
- * {@link SectionBuildCapture} from the loader's {@code SectionCompiler} mixin
- * redirects that piggyback on MC's own block iteration loop.
+ * Per-block mesh emission for RTX Remix, designed to be driven from
+ * {@link com.nvidia.rtxremix.minecraft.mixin.SectionBuilderMixin} redirects
+ * that piggyback on MC's own block iteration loop.
  *
  * <p>Lifecycle per section:
  * <ol>
- *   <li>{@link #beginSection}: reset state, called at HEAD of compile()</li>
- *   <li>{@link #processBlock}: opacity/masks/lights, called for every block, air
- *       included, from the region {@code getBlockState} redirect</li>
+ *   <li>{@link #beginSection}: reset state, called at HEAD of build()</li>
+ *   <li>{@link #processBlock}: opacity/masks/lights, called per block from isOpaqueFullCube redirect</li>
  *   <li>{@link #emitBlock}: block model quads for MODEL blocks, called from the same
- *       redirect; vanilla's {@code tesselateBlock} never runs because captured
+ *       isOpaqueFullCube redirect; vanilla's renderBlock never runs because captured
  *       blocks are reported invisible</li>
- *   <li>{@link #emitFluid}: fluid quads, called from the {@code FluidRenderer.tesselate}
- *       redirect</li>
+ *   <li>{@link #emitFluid}: fluid quads, called from renderFluid redirect</li>
  *   <li>{@link #finishSection}: build SectionBlockData, called at RETURN</li>
  * </ol>
  *
@@ -73,8 +67,10 @@ public final class BlockQuadEmitter {
     private static final Direction[] HORIZONTAL_DIRECTIONS = {
         Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST
     };
-    /** {@link ModelBlockRenderer}'s culled-face order; each part's unculled quads follow. */
-    private static final Direction[] DIRECTIONS = Direction.values();
+    private static final Direction[] ALL_DIRECTIONS = {
+        null, Direction.UP, Direction.DOWN, Direction.NORTH,
+        Direction.SOUTH, Direction.EAST, Direction.WEST
+    };
 
     private static final ThreadLocal<BlockQuadEmitter> INSTANCE = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> threadNamed =
@@ -88,11 +84,6 @@ public final class BlockQuadEmitter {
     private final DirectQuadWriter writer = new DirectQuadWriter();
     private final ModelSampling modelSampling = new ModelSampling();
     private final List<LightEntry> lights = new ArrayList<>();
-    /** Parts of the block being emitted, as {@code ModelBlockRenderer} collects them. */
-    private final List<BlockStateModelPart> parts = new ArrayList<>();
-    /** Loader per-position tint values of the block being emitted; see {@link #computeBlockTint}. */
-    private final IntArrayList dynamicTints = new IntArrayList();
-    private boolean dynamicTintsCollected;
 
     private static final int TINT_CACHE_SIZE = 8;
     private static final int SECTION_SIZE = 16;
@@ -117,6 +108,10 @@ public final class BlockQuadEmitter {
     private final int[] waterTopCullStack = new int[WATER_TOP_CULL_CELL_COUNT];
     private final FluidTopOcclusion.CellClassifier waterTopCellClassifier =
             this::classifyWaterTopCellAtOffset;
+    private final Predicate<Direction> customModelCullTest =
+            this::isBlockSideCulled;
+    private final MinecraftTerrainHooks.BlockQuadOutput customQuadOutput =
+            this::stageCustomBakedQuad;
     private final MinecraftTerrainHooks.FluidVisuals fluidVisuals =
             new MinecraftTerrainHooks.FluidVisuals();
     private final BlockState[] blockStateCache = new BlockState[LOCAL_BLOCK_COUNT];
@@ -135,6 +130,22 @@ public final class BlockQuadEmitter {
     private final long[] faceCullKeys = new long[1 << FACE_CULL_CACHE_BITS];
     private final byte[] faceCullResults = new byte[1 << FACE_CULL_CACHE_BITS];
 
+    /**
+     * Model-randomisation seed for the block being emitted, mirroring vanilla's
+     * {@code state.getRenderingSeed(pos)}. Set once per block in {@link #emitBlock}.
+     *
+     * <p>A multi-variant block picks its variant from this, so a constant makes
+     * every instance identical. Where the variants are rotations of one model
+     * that is not merely a repeated texture but misplaced geometry: a sea
+     * pickle cluster rotates its pickles around the block.
+     */
+    private long modelRandomSeed = 42L;
+
+    private final Supplier<RandomSource> randomSupplier = () -> {
+        random.setSeed(modelRandomSeed);
+        return random;
+    };
+
     // Per-section state set by beginSection / processBlock
     /**
      * Whether {@link #beginSection} has run without a matching {@link #finishSection}.
@@ -144,10 +155,8 @@ public final class BlockQuadEmitter {
      */
     private boolean active;
     private BlockTextureManager texManager;
-    private BlockStateModelSet blockModels;
+    private BlockRenderDispatcher blockRenderManager;
     private BlockColors blockColors;
-    /** {@code SectionCompiler}'s leaves option; see {@link ModelBlockRenderer#forceOpaque}. */
-    private boolean cutoutLeaves;
     private int baseX, baseY, baseZ;
     private long topMask, bottomMask, eastMask, westMask, southMask, northMask;
     private final long[] opacity = new long[64];
@@ -160,6 +169,10 @@ public final class BlockQuadEmitter {
     private BlockAndTintGetter waterTopCullWorld;
     private FluidState waterTopCullReferenceFluid;
     private int waterTopCullOriginX, waterTopCullOriginY, waterTopCullOriginZ;
+    private BlockAndTintGetter customCullWorld;
+    private BlockState customCullState;
+    private float customQuadX, customQuadY, customQuadZ;
+    private String customQuadLayer;
 
     private BlockQuadEmitter() {}
 
@@ -186,14 +199,11 @@ public final class BlockQuadEmitter {
 
     /**
      * Initialises emission state for a new section. Called from the
-     * section-compiler HEAD inject before MC's block loop starts, with the
-     * model set, colors, and leaves option that compiler meshes with.
+     * SectionBuilderMixin HEAD inject before MC's block loop starts.
      */
     public void beginSection(SectionPos sectionPos,
                              BlockTextureManager tex,
-                             BlockStateModelSet models,
-                             BlockColors colors,
-                             boolean cutoutLeaves) {
+                             BlockRenderDispatcher brm) {
         if (!threadNamed.get()) {
             RemixAPI.tracyThreadName("Worker " + Thread.currentThread().getName());
             threadNamed.set(Boolean.TRUE);
@@ -203,12 +213,13 @@ public final class BlockQuadEmitter {
         }
         this.active = true;
         this.texManager = tex;
-        this.blockModels = models;
-        this.blockColors = colors;
-        this.cutoutLeaves = cutoutLeaves;
+        this.blockRenderManager = brm;
         this.baseX = sectionPos.minBlockX();
         this.baseY = sectionPos.minBlockY();
         this.baseZ = sectionPos.minBlockZ();
+
+        Minecraft client = Minecraft.getInstance();
+        this.blockColors = (client != null) ? client.getBlockColors() : null;
 
         writer.beginSection(baseX, baseY, baseZ);
         lights.clear();
@@ -262,10 +273,9 @@ public final class BlockQuadEmitter {
 
     /**
      * Captures opacity bitmap, boundary face masks, and light-emitting
-     * blocks. Called once per block, air included, from the region
-     * {@code getBlockState} redirect.
+     * blocks. Called once per block from the isOpaqueFullCube redirect.
      */
-    public void processBlock(BlockState state, BlockAndTintGetter world, BlockPos pos, boolean opaque) {
+    public void processBlock(BlockState state, BlockGetter world, BlockPos pos, boolean opaque) {
         int lx = SectionPos.sectionRelative(pos.getX());
         int ly = SectionPos.sectionRelative(pos.getY());
         int lz = SectionPos.sectionRelative(pos.getZ());
@@ -298,77 +308,106 @@ public final class BlockQuadEmitter {
         //
         // Lights resolve against the unoffset block position, and the sampler
         // reads the unoffset baked model, while emitBlock folds
-        // state.getOffset into the geometry origin. No vanilla block
-        // combines an offset function with a luminance, so the two
+        // state.getModelOffset into the geometry origin. No vanilla block
+        // combines an AbstractBlock.OffsetType with a luminance, so the two
         // frames agree for every vanilla block; a modded or resource-pack rule
         // on an offset block would need the same offset passed into begin() and
         // into the LightEntry positions.
-        modelSampling.begin(blockModels, world, state, pos, state.getSeed(pos));
+        modelSampling.begin(blockRenderManager, state, state.getSeed(pos));
         List<LightEntry> resolvedLights = BlockLightRuleManager.resolve(state, pos, modelSampling);
         lights.addAll(resolvedLights);
     }
 
     /**
-     * Emits block model quads for the current block. Called from the region
-     * {@code getBlockState} redirect for blocks vanilla would hand to
-     * {@code ModelBlockRenderer.tesselateBlock}, a call the build then skips by
-     * reporting the block invisible. Writes directly to the DirectQuadWriter.
+     * Emits block model quads for the current block. Called from the
+     * isOpaqueFullCube redirect for blocks vanilla would hand to renderBlock,
+     * a call the build then skips by reporting the block invisible. Bypasses
+     * FRAPI/Indigo and writes directly to the DirectQuadWriter.
      */
     public void emitBlock(BlockState state, BlockPos pos, BlockAndTintGetter world) {
         blockCount++;
         mutablePos.set(pos);
         tintValidMask = 0;
-        dynamicTintsCollected = false;
+
+        // Vanilla derives model randomisation from the block position, in the
+        // same BlockModelRenderer.render this emitter replaces. It also
+        // re-seeds before every getQuads call, which the loops below match.
+        modelRandomSeed = state.getSeed(pos);
 
         float lx = SectionPos.sectionRelative(pos.getX());
         float ly = SectionPos.sectionRelative(pos.getY());
         float lz = SectionPos.sectionRelative(pos.getZ());
 
-        // Vanilla applies the per-position model offset (flowers, saplings,
-        // grass, dripstone) inside ModelBlockRenderer.tesselateBlock, which this
-        // emitter replaces wholesale. Applying it here is what keeps Remix
-        // geometry on the same spot as vanilla's.
+        // Vanilla applies the per-position model offset (AbstractBlock.OffsetType
+        // XZ/XYZ: flowers, saplings, grass, dripstone) inside
+        // BlockModelRenderer.render, which this emitter replaces wholesale.
+        // Applying it here is what keeps Remix geometry on the same spot as
+        // vanilla's.
         //
         // Folded into the section-local origin rather than applied per vertex:
-        // the model path already adds that origin to every position, so the
-        // offset rides along for free. hasOffsetFunction() is a bare null check
-        // on the block's offset function, while getOffset() allocates a Vec3,
-        // so the gate keeps that allocation off a path that runs for every block
-        // in every section build.
+        // both model paths already add that origin to every position, so the
+        // offset rides along for free. hasModelOffset() is a bare null check on
+        // the block's offsetter, while getModelOffset() allocates a Vec3d, so
+        // the gate keeps that allocation off a path that runs for every block in
+        // every section build.
         //
         // This moves geometry only. Block lights are resolved in processBlock
         // against the unoffset grid position; see the note there before adding a
         // light rule to a block that offsets.
-        if (state.hasOffsetFunction()) {
-            Vec3 modelOffset = state.getOffset(pos);
+        if (state.getOffsetType() != BlockBehaviour.OffsetType.NONE) {
+            Vec3 modelOffset = state.getOffset(world, pos);
             lx += (float) modelOffset.x;
             ly += (float) modelOffset.y;
             lz += (float) modelOffset.z;
         }
 
         writer.setBlockFlags(FarCanopyBlocks.blockFlags(state));
-        BlockStateModel model = blockModels.get(state);
-        // Leaves vanilla forces opaque are meshed into its solid layer whatever
-        // their quads' materials say, so they are bucketed as solid here too.
-        boolean forceSolid = ModelBlockRenderer.forceOpaque(cutoutLeaves, state);
-        String blockLayer = blockCustomLayer(state);
+        BakedModel model = blockRenderManager.getBlockModel(state);
+        String layerName = classifyBlockLayer(state);
 
-        // Vanilla seeds the model random from the block position once per
-        // block and selects the variant and parts from it; the parts' quads
-        // no longer take a random.
-        random.setSeed(state.getSeed(pos));
-        MinecraftTerrainHooks.collectBlockParts(model, world, mutablePos, state, random, parts);
-        try {
-            emitParts(world, state, blockLayer, forceSolid, lx, ly, lz);
-        } finally {
-            parts.clear();
+        if (MinecraftTerrainHooks.isCustomBlockModel(model)) {
+            List<SectionBlockData.BlockQuad> customQuads;
+            customCullWorld = world;
+            customCullState = state;
+            customQuadX = lx;
+            customQuadY = ly;
+            customQuadZ = lz;
+            customQuadLayer = layerName;
+            try {
+                if (MinecraftTerrainHooks.emitCustomBlockDirect(
+                        model,
+                        world,
+                        state,
+                        mutablePos,
+                        randomSupplier,
+                        customModelCullTest,
+                        customQuadOutput)) {
+                    writer.flushBlock(texManager);
+                    return;
+                }
+                customQuads = MinecraftTerrainHooks.emitCustomBlock(
+                            model,
+                            world,
+                            state,
+                            mutablePos,
+                            randomSupplier,
+                            customModelCullTest);
+            } finally {
+                customCullWorld = null;
+                customCullState = null;
+                customQuadLayer = null;
+            }
+            if (customQuads != null) {
+                emitCustomBlock(customQuads, layerName, state, world, lx, ly, lz);
+                return;
+            }
         }
-        writer.flushBlock(texManager);
+        emitVanillaBlock(world, state, model, layerName, lx, ly, lz);
     }
 
     /**
      * Emits fluid quads for the current block. Called from the
-     * {@code FluidRenderer.tesselate} redirect.
+     * renderFluid redirect.
      */
     public void emitFluid(BlockPos pos, BlockAndTintGetter world, FluidState fluidState) {
         fluidCount++;
@@ -398,63 +437,41 @@ public final class BlockQuadEmitter {
         }
     }
 
-    /**
-     * Stages every quad of the collected parts in {@link ModelBlockRenderer}'s
-     * order: per part, the culled quads of each side vanilla would draw, then
-     * the unculled quads. A side's cull decision is made once per block, as
-     * vanilla caches it across parts.
-     */
-    private void emitParts(BlockAndTintGetter world, BlockState state, String blockLayer,
-                           boolean forceSolid, float lx, float ly, float lz) {
-        int sideKnown = 0;
-        int sideDrawn = 0;
-        for (int p = 0, partCount = parts.size(); p < partCount; p++) {
-            BlockStateModelPart part = parts.get(p);
-            for (Direction dir : DIRECTIONS) {
-                List<BakedQuad> culledQuads = part.getQuads(dir);
-                if (culledQuads.isEmpty()) {
-                    continue;
-                }
-                int bit = 1 << dir.ordinal();
-                if ((sideKnown & bit) == 0) {
-                    sideKnown |= bit;
-                    if (shouldDrawBlockSide(world, state, dir)) {
-                        sideDrawn |= bit;
-                    }
-                }
-                if ((sideDrawn & bit) != 0) {
-                    stageBakedQuads(culledQuads, blockLayer, forceSolid, state, world, lx, ly, lz);
-                }
+    private void emitVanillaBlock(BlockAndTintGetter world, BlockState state,
+                                   BakedModel model, String layerName,
+                                   float lx, float ly, float lz) {
+
+        for (Direction dir : ALL_DIRECTIONS) {
+            if (dir != null && !shouldDrawBlockSide(world, state, dir)) {
+                continue;
             }
-            stageBakedQuads(part.getQuads(null), blockLayer, forceSolid, state, world, lx, ly, lz);
+
+            random.setSeed(modelRandomSeed);
+            List<BakedQuad> bakedQuads = model.getQuads(state, dir, random);
+
+            for (BakedQuad bq : bakedQuads) {
+                stageBakedQuad(bq, layerName, state, world, lx, ly, lz);
+            }
         }
+
+        writer.flushBlock(texManager);
     }
 
-    private void stageBakedQuads(List<BakedQuad> quads, String blockLayer, boolean forceSolid,
+    private void stageBakedQuad(BakedQuad bq, String layerName,
                                  BlockState state, BlockAndTintGetter world,
                                  float lx, float ly, float lz) {
-        for (int q = 0, n = quads.size(); q < n; q++) {
-            stageBakedQuad(quads.get(q), blockLayer, forceSolid, state, world, lx, ly, lz);
-        }
-    }
+        int[] vd = bq.getVertices();
 
-    private void stageBakedQuad(BakedQuad bq, String blockLayer, boolean forceSolid,
-                                 BlockState state, BlockAndTintGetter world,
-                                 float lx, float ly, float lz) {
         for (int v = 0; v < 4; v++) {
-            Vector3fc position = bq.position(v);
-            long packedUv = bq.packedUV(v);
-            tempPositions[v * 3]     = position.x() + lx;
-            tempPositions[v * 3 + 1] = position.y() + ly;
-            tempPositions[v * 3 + 2] = position.z() + lz;
-            tempUvs[v * 2]     = UVPair.unpackU(packedUv);
-            tempUvs[v * 2 + 1] = UVPair.unpackV(packedUv);
+            int off = v * 8;
+            tempPositions[v * 3]     = Float.intBitsToFloat(vd[off])     + lx;
+            tempPositions[v * 3 + 1] = Float.intBitsToFloat(vd[off + 1]) + ly;
+            tempPositions[v * 3 + 2] = Float.intBitsToFloat(vd[off + 2]) + lz;
+            tempUvs[v * 2]     = Float.intBitsToFloat(vd[off + 4]);
+            tempUvs[v * 2 + 1] = Float.intBitsToFloat(vd[off + 5]);
         }
 
-        // NeoForge carries baked normals beside the quad. As with the 1.21.1
-        // vertex-data normal, the first vertex's normal stands for the quad, and
-        // an unspecified (zero) normal falls back to the face's geometric normal.
-        int packedNormal = bq.bakedNormals().normal(0);
+        int packedNormal = vd[7];
         float nx = (byte) (packedNormal & 0xFF) / 127f;
         float ny = (byte) ((packedNormal >> 8) & 0xFF) / 127f;
         float nz = (byte) ((packedNormal >> 16) & 0xFF) / 127f;
@@ -468,22 +485,15 @@ public final class BlockQuadEmitter {
             if (len > 0.001f) { nx /= len; ny /= len; nz /= len; }
         }
 
-        BakedQuad.MaterialInfo material = bq.materialInfo();
-        // BufferBuilder.putBlockBakedQuad multiplies each vertex's color by the
-        // quad's baked color; the first vertex's stands for the quad here. It is
-        // opaque white for every vanilla quad, so only loader quads change.
-        int color = bq.bakedColors().color(0);
-        int tintIndex = material.tintIndex();
-        if (tintIndex >= 0 && blockColors != null) {
-            int tint = getBlockTint(state, world, tintIndex);
-            color = ARGB.multiply(color, 0xFF000000 | (tint & 0x00FFFFFF));
+        int color = 0xFFFFFFFF;
+        if (bq.getTintIndex() >= 0 && blockColors != null) {
+            int tint = getBlockTint(state, world, bq.getTintIndex());
+            int r = (tint >> 16) & 0xFF, g = (tint >> 8) & 0xFF, b = tint & 0xFF;
+            color = 0xFF000000 | (r << 16) | (g << 8) | b;
         }
 
-        String layerName = forceSolid
-                ? "solid"
-                : resolveCustomLayer(classifyRenderLayer(material.layer()), blockLayer);
-        TextureAtlasSprite sprite = material.sprite();
-        Identifier spriteId = sprite != null ? sprite.contents().name() : null;
+        TextureAtlasSprite sprite = bq.getSprite();
+        ResourceLocation spriteId = sprite != null ? sprite.contents().name() : null;
         if (isWaterSprite(spriteId)) {
             emitBlockWaterQuad(nx, ny, nz, color, layerName);
             return;
@@ -497,11 +507,11 @@ public final class BlockQuadEmitter {
                 spriteId, su0, sv0, su1, sv1, layerName);
     }
 
-    private static final Identifier WATER_STILL_SPRITE = Identifier.withDefaultNamespace("block/water_still");
-    private static final Identifier WATER_FLOW_SPRITE = Identifier.withDefaultNamespace("block/water_flow");
+    private static final ResourceLocation WATER_STILL_SPRITE = new ResourceLocation("block/water_still");
+    private static final ResourceLocation WATER_FLOW_SPRITE = new ResourceLocation("block/water_flow");
 
     /** A block-model face painted with the water texture: the cauldron's water level is the vanilla case. */
-    static boolean isWaterSprite(Identifier spriteId) {
+    static boolean isWaterSprite(ResourceLocation spriteId) {
         return WATER_STILL_SPRITE.equals(spriteId) || WATER_FLOW_SPRITE.equals(spriteId);
     }
 
@@ -534,41 +544,60 @@ public final class BlockQuadEmitter {
                 null, 0, 0, 1, 1, layerName, texManager);
     }
 
-    /**
-     * The layer a quad is bucketed under: its material's layer, unless the
-     * block carries a Remix-specific layer of its own.
-     */
+    // --- Loader custom-model path ---
+
+    private void stageCustomBakedQuad(BakedQuad quad, String renderLayer) {
+        stageBakedQuad(
+                quad,
+                resolveCustomLayer(renderLayer, customQuadLayer),
+                customCullState,
+                customCullWorld,
+                customQuadX,
+                customQuadY,
+                customQuadZ);
+    }
+
     static String resolveCustomLayer(String renderLayer, String blockLayer) {
-        // Clear glass has a Remix-specific material bucket even though its
-        // quads' materials report vanilla's cutout or translucent layer.
+        // Clear glass has a Remix-specific material bucket even though loader
+        // extension APIs report vanilla's translucent/cutout render type.
+        // Preserve that state-based classification on custom-model paths.
         if ("glass".equals(blockLayer)) {
-            return blockLayer;
-        }
-        // Flames are alpha tested whatever their texture says; see blockCustomLayer.
-        if ("cutout".equals(blockLayer) && "translucent".equals(renderLayer)) {
             return blockLayer;
         }
         return renderLayer != null ? renderLayer : blockLayer;
     }
 
-    /**
-     * A Remix-specific layer the block's quads take over their materials' own:
-     * {@code "glass"} for clear glass, {@code "cutout"} for open flames, else null.
-     *
-     * <p>26.3 derives a quad's layer from its sprite, and any texel with partial
-     * alpha makes it translucent. LabPBR packs paint fire with soft edges, so fire
-     * and soul fire (and a campfire's flames) would land in the translucent bucket,
-     * whose glass material refracts through the alpha-0 texels and tints them with
-     * the albedo, emitting across the whole quad. 1.21.1 renders these blocks
-     * cutout by block render type, so they stay alpha tested here.
-     */
-    static String blockCustomLayer(BlockState state) {
-        if (isClearGlass(state)) return "glass";
-        return isOpenFlame(state) ? "cutout" : null;
-    }
+    private void emitCustomBlock(
+            List<SectionBlockData.BlockQuad> quads,
+            String layerName,
+            BlockState state,
+            BlockAndTintGetter world,
+            float lx,
+            float ly,
+            float lz) {
+        for (SectionBlockData.BlockQuad fq : quads) {
+            float[] fqPos = fq.positions();
+            for (int v = 0; v < 4; v++) {
+                tempPositions[v * 3]     = fqPos[v * 3]     + lx;
+                tempPositions[v * 3 + 1] = fqPos[v * 3 + 1] + ly;
+                tempPositions[v * 3 + 2] = fqPos[v * 3 + 2] + lz;
+            }
 
-    private static boolean isOpenFlame(BlockState state) {
-        return state.is(BlockTags.FIRE) || state.is(BlockTags.CAMPFIRES);
+            // The model leaves the block tint to the renderer, which Indigo
+            // applies to every quad with a color index; vanilla quads get theirs
+            // in stageBakedQuad.
+            int color = fq.color();
+            if (fq.colorIndex() >= 0 && blockColors != null) {
+                color = tintFrapiColor(color, getBlockTint(state, world, fq.colorIndex()));
+            }
+            String quadLayer = fq.renderLayer() != null ? fq.renderLayer() : layerName;
+            writer.stageQuad(tempPositions, fq.uvs(), fq.nx(), fq.ny(), fq.nz(),
+                    color, fq.spriteId(),
+                    fq.spriteU0(), fq.spriteV0(), fq.spriteU1(), fq.spriteV1(),
+                    quadLayer);
+        }
+
+        writer.flushBlock(texManager);
     }
 
     // --- Fluid geometry ---
@@ -607,11 +636,11 @@ public final class BlockQuadEmitter {
         TextureAtlasSprite stillSprite = fluidVisuals.still();
         TextureAtlasSprite flowSprite = fluidVisuals.flowing();
 
-        Identifier stillId = stillSprite.contents().name();
+        ResourceLocation stillId = stillSprite.contents().name();
         float su0 = stillSprite.getU0(), sv0 = stillSprite.getV0();
         float su1 = stillSprite.getU1(), sv1 = stillSprite.getV1();
 
-        Identifier flowId = flowSprite.contents().name();
+        ResourceLocation flowId = flowSprite.contents().name();
         float fu0 = flowSprite.getU0(), fv0 = flowSprite.getV0();
         float fu1 = flowSprite.getU1(), fv1 = flowSprite.getV1();
 
@@ -624,7 +653,7 @@ public final class BlockQuadEmitter {
             BlockState aboveState = getCachedBlockState(world,
                     fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
             float topCoverageHeight = Math.min(Math.min(h00, h10), Math.min(h01, h11));
-            if (isFluidTopCoveredByCeiling(topCoverageHeight, aboveState)) {
+            if (isFluidTopCoveredByCeiling(world, topCoverageHeight, fluidCheckPos, aboveState)) {
                 waterTopCovered = classifyWaterTopExposure(world, fluidState, wx, wy, wz)
                         == FluidTopOcclusion.Exposure.HIDDEN;
             }
@@ -663,10 +692,10 @@ public final class BlockQuadEmitter {
                     float cos = Mth.cos(angle) * 0.25f;
                     // Vanilla's corners in its order (0,0) (0,1) (1,1) (1,0), reordered to
                     // this emitter's (0,0) (1,0) (1,1) (0,1).
-                    float c00u = flowSprite.getU(0.5f - cos - sin), c00v = flowSprite.getV(0.5f - cos + sin);
-                    float c01u = flowSprite.getU(0.5f - cos + sin), c01v = flowSprite.getV(0.5f + cos + sin);
-                    float c11u = flowSprite.getU(0.5f + cos + sin), c11v = flowSprite.getV(0.5f + cos - sin);
-                    float c10u = flowSprite.getU(0.5f + cos - sin), c10v = flowSprite.getV(0.5f - cos - sin);
+                    float c00u = flowSprite.getU(8.0f - 16.0f * cos - 16.0f * sin), c00v = flowSprite.getV(8.0f - 16.0f * cos + 16.0f * sin);
+                    float c01u = flowSprite.getU(8.0f - 16.0f * cos + 16.0f * sin), c01v = flowSprite.getV(8.0f + 16.0f * cos + 16.0f * sin);
+                    float c11u = flowSprite.getU(8.0f + 16.0f * cos + 16.0f * sin), c11v = flowSprite.getV(8.0f + 16.0f * cos - 16.0f * sin);
+                    float c10u = flowSprite.getU(8.0f + 16.0f * cos - 16.0f * sin), c10v = flowSprite.getV(8.0f - 16.0f * cos - 16.0f * sin);
                     setUv4(tempUvs, c00u, c00v, c10u, c10v, c11u, c11v, c01u, c01v);
                     writer.writeFluidQuad(tempPositions, tempUvs, 0, 1, 0, color,
                             flowId, fu0, fv0, fu1, fv1, layer, texManager);
@@ -685,7 +714,7 @@ public final class BlockQuadEmitter {
                 fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
         BlockState belowState = getCachedBlockState(world,
                 fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
-        if (!belowFluid.getType().isSame(fluidState.getType()) && !belowState.isSolidRender()) {
+        if (!belowFluid.getType().isSame(fluidState.getType()) && !belowState.isSolidRender(world, fluidCheckPos)) {
             setPos4(tempPositions, lx, ly, lz + 1, lx + 1, ly, lz + 1,
                     lx + 1, ly, lz, lx, ly, lz);
             if (isWater) {
@@ -713,7 +742,7 @@ public final class BlockQuadEmitter {
                     fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
 
             if (sideFluid.getType().isSame(fluidState.getType())) continue;
-            if (sideState.isSolidRender()) continue;
+            if (sideState.isSolidRender(world, fluidCheckPos)) continue;
 
             float sideH0, sideH1;
             switch (dir) {
@@ -759,10 +788,10 @@ public final class BlockQuadEmitter {
                 // ((1 - height) / 2) down to the half-way line. The full sprite over a
                 // one-block face showed the texture at twice the density.
                 float sideU0 = flowSprite.getU(0.0f);
-                float sideU1 = flowSprite.getU(0.5f);
-                float sideVBottom = flowSprite.getV(0.5f);
-                float sideVTop0 = flowSprite.getV((1.0f - sideH0) * 0.5f);
-                float sideVTop1 = flowSprite.getV((1.0f - sideH1) * 0.5f);
+                float sideU1 = flowSprite.getU(8.0f);
+                float sideVBottom = flowSprite.getV(8.0f);
+                float sideVTop0 = flowSprite.getV((1.0f - sideH0) * 8.0f);
+                float sideVTop1 = flowSprite.getV((1.0f - sideH1) * 8.0f);
                 setUv4(tempUvs, sideU0, sideVBottom, sideU1, sideVBottom, sideU1, sideVTop1, sideU0, sideVTop0);
                 writer.writeFluidQuad(tempPositions, tempUvs, fnx, fny, fnz, color,
                         flowId, fu0, fv0, fu1, fv1, layer, texManager);
@@ -770,16 +799,17 @@ public final class BlockQuadEmitter {
         }
     }
 
-    static boolean isFluidTopCoveredByCeiling(float fluidHeight, BlockState neighborState) {
+    static boolean isFluidTopCoveredByCeiling(BlockGetter world, float fluidHeight,
+                                              BlockPos neighborPos, BlockState neighborState) {
         if (fluidHeight + WATER_HEIGHT_EPSILON < WATER_CEILING_CULL_MIN_HEIGHT
                 || !neighborState.canOcclude()) {
             return false;
         }
-        if (neighborState.isSolidRender()) {
+        if (neighborState.isSolidRender(world, neighborPos)) {
             return true;
         }
 
-        VoxelShape neighborShape = neighborState.getOcclusionShape();
+        VoxelShape neighborShape = neighborState.getOcclusionShape(world, neighborPos);
         return isFluidSideCovered(Direction.UP, 1.0f, true, neighborShape);
     }
 
@@ -795,7 +825,7 @@ public final class BlockQuadEmitter {
         if (!neighborOpaque) return false;
 
         VoxelShape fluidShape = Shapes.box(0.0, 0.0, 0.0, 1.0, fluidHeight, 1.0);
-        return Shapes.blockOccludes(fluidShape, neighborShape, direction);
+        return Shapes.blockOccudes(fluidShape, neighborShape, direction);
     }
 
     private FluidTopOcclusion.Exposure classifyWaterTopExposure(
@@ -880,8 +910,9 @@ public final class BlockQuadEmitter {
             return FluidTopOcclusion.BLOCKED;
         }
 
+        fluidCheckPos.set(worldX, worldY + 1, worldZ);
         BlockState aboveState = getCachedBlockState(world, worldX, worldY + 1, worldZ);
-        return isFluidTopCoveredByCeiling(fluid.getOwnHeight(), aboveState)
+        return isFluidTopCoveredByCeiling(world, fluid.getOwnHeight(), fluidCheckPos, aboveState)
                 ? FluidTopOcclusion.CONNECTED
                 : FluidTopOcclusion.EXPOSED;
     }
@@ -908,7 +939,7 @@ public final class BlockQuadEmitter {
                     totalHeight += h;
                     count++;
                 } else if (!getCachedBlockState(world,
-                        fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ()).isSolid()) {
+                        fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ()).getMaterial().isSolid()) {
                     count++;
                 }
             }
@@ -945,10 +976,15 @@ public final class BlockQuadEmitter {
             return faceCullResults[slot] == FACE_CULL_DRAWN;
         }
 
-        boolean drawn = Block.shouldRenderFace(world, mutablePos, state, neighbor, side);
+        neighborPos.set(neighborX, neighborY, neighborZ);
+        boolean drawn = Block.shouldRenderFace(state, world, mutablePos, side, neighborPos);
         faceCullKeys[slot] = key;
         faceCullResults[slot] = drawn ? FACE_CULL_DRAWN : FACE_CULL_HIDDEN;
         return drawn;
+    }
+
+    private boolean isBlockSideCulled(Direction side) {
+        return !shouldDrawBlockSide(customCullWorld, customCullState, side);
     }
 
     private BlockState getCachedBlockState(BlockGetter world, int worldX, int worldY, int worldZ) {
@@ -1010,63 +1046,36 @@ public final class BlockQuadEmitter {
 
     private int getBlockTint(BlockState state, BlockAndTintGetter world, int colorIndex) {
         if (colorIndex < 0 || colorIndex >= TINT_CACHE_SIZE) {
-            return computeBlockTint(state, world, colorIndex);
+            return blockColors.getColor(state, world, mutablePos, colorIndex);
         }
 
         int bit = 1 << colorIndex;
         if ((tintValidMask & bit) == 0) {
-            tintCache[colorIndex] = computeBlockTint(state, world, colorIndex);
+            tintCache[colorIndex] = blockColors.getColor(state, world, mutablePos, colorIndex);
             tintValidMask |= bit;
         }
         return tintCache[colorIndex];
     }
 
     /**
-     * The tint {@code ModelBlockRenderer.computeTintColor} resolves for a
-     * quad's tint index: the block's registered tint source for that index in
-     * the world, or, for a block with none registered, the loader's
-     * per-position values; -1 (white) when the index has neither.
+     * A FRAPI quad's vertex color under its block tint, as Indigo's
+     * {@code ColorHelper.multiplyColor} computes it: each channel multiplied,
+     * rounding down. The tint is treated as opaque, as Indigo's
+     * {@code BlockRenderInfo.blockColor} makes it, so the vertex alpha is kept.
+     * A block without a color provider has the tint -1, which is white and
+     * changes nothing.
      */
-    private int computeBlockTint(BlockState state, BlockAndTintGetter world, int colorIndex) {
-        List<BlockTintSource> sources = blockColors.getTintSources(state);
-        if (!sources.isEmpty()) {
-            if (colorIndex >= sources.size()) {
-                return -1;
-            }
-            BlockTintSource source = sources.get(colorIndex);
-            return source != null ? source.colorInWorld(state, world, mutablePos) : -1;
-        }
-        if (!dynamicTintsCollected) {
-            dynamicTintsCollected = true;
-            dynamicTints.clear();
-            MinecraftTerrainHooks.collectDynamicTintValues(state, world, mutablePos, dynamicTints);
-        }
-        return colorIndex < dynamicTints.size() ? dynamicTints.getInt(colorIndex) : -1;
+    public static int tintFrapiColor(int vertexColor, int tint) {
+        int red = ((vertexColor >>> 16) & 0xFF) * ((tint >>> 16) & 0xFF) / 0xFF;
+        int green = ((vertexColor >>> 8) & 0xFF) * ((tint >>> 8) & 0xFF) / 0xFF;
+        int blue = (vertexColor & 0xFF) * (tint & 0xFF) / 0xFF;
+        return (vertexColor & 0xFF000000) | (red << 16) | (green << 8) | blue;
     }
-
-    /** Parts of a held block's model; see {@link #classifyBlockLayer}. */
-    private static final ThreadLocal<List<BlockStateModelPart>> CLASSIFY_PARTS =
-            ThreadLocal.withInitial(ArrayList::new);
-    private static final ThreadLocal<SingleThreadedRandomSource> CLASSIFY_RANDOM =
-            ThreadLocal.withInitial(() -> new SingleThreadedRandomSource(42L));
-    /**
-     * Model-derived layer per block state, keyed by identity; {@link #classifyBlockLayer}
-     * runs per held block item per frame, and scanning every quad each time is wasted work.
-     * Valid for {@link #classifyCacheModelSet} only, so a resource reload drops it. The
-     * cutout-leaves option is checked before the cache because it changes without a reload.
-     */
-    private static final Reference2ObjectOpenHashMap<BlockState, String> CLASSIFY_CACHE =
-            new Reference2ObjectOpenHashMap<>();
-    private static BlockStateModelSet classifyCacheModelSet;
 
     /**
      * The terrain layer a block's quads are bucketed under, by
      * {@link BlockTextureManager#layerType} name. A held block item asks the same
      * question, so it shades as its placed counterpart does.
-     *
-     * <p>The layer belongs to each quad's material, no longer to the block, so
-     * this takes the most blended layer among the default variant's quads, the
-     * one a block-wide render type used to name.
      */
     public static String classifyBlockLayer(BlockState state) {
         // Vanilla draws clear glass as a cutout: the texture is alpha 0 between
@@ -1074,81 +1083,26 @@ public final class BlockQuadEmitter {
         // refract through it instead, so clear glass takes its own layer and a
         // translucent material with the frame as a diffuse layer.
         // Stained glass is already translucent and keeps vanilla's layer.
-        if (isClearGlass(state)) return "glass";
-
-        Minecraft client = Minecraft.getInstance();
-        if (client == null) return "solid";
-        if (ModelBlockRenderer.forceOpaque(client.options.cutoutLeaves().get(), state)) {
-            return "solid";
-        }
-        BlockStateModelSet modelSet = client.getModelManager().getBlockStateModelSet();
-        synchronized (CLASSIFY_CACHE) {
-            // A resource reload installs a new model set; the cached layers belong to the old one.
-            if (classifyCacheModelSet != modelSet) {
-                CLASSIFY_CACHE.clear();
-                classifyCacheModelSet = modelSet;
-            }
-            String cached = CLASSIFY_CACHE.get(state);
-            if (cached != null) {
-                return cached;
-            }
-        }
-        String layer = resolveCustomLayer(
-                classifyModelLayer(state, modelSet.get(state)), blockCustomLayer(state));
-        synchronized (CLASSIFY_CACHE) {
-            if (classifyCacheModelSet == modelSet) {
-                CLASSIFY_CACHE.put(state, layer);
-            }
-        }
-        return layer;
+        if (state.is(Blocks.GLASS) || state.is(Blocks.GLASS_PANE)) return "glass";
+        return classifyRenderLayer(ItemBlockRenderTypes.getChunkRenderType(state));
     }
 
-    private static String classifyModelLayer(BlockState state, BlockStateModel model) {
-        List<BlockStateModelPart> modelParts = CLASSIFY_PARTS.get();
-        SingleThreadedRandomSource seed = CLASSIFY_RANDOM.get();
-        seed.setSeed(42L);
-        ChunkSectionLayer layer = ChunkSectionLayer.SOLID;
-        MinecraftTerrainHooks.collectBlockParts(
-                model, BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, seed, modelParts);
-        try {
-            for (int p = 0, partCount = modelParts.size(); p < partCount; p++) {
-                BlockStateModelPart part = modelParts.get(p);
-                for (Direction dir : DIRECTIONS) {
-                    layer = mostBlendedLayer(layer, part.getQuads(dir));
-                }
-                layer = mostBlendedLayer(layer, part.getQuads(null));
-            }
-        } finally {
-            modelParts.clear();
-        }
-        return classifyRenderLayer(layer);
-    }
-
-    private static ChunkSectionLayer mostBlendedLayer(ChunkSectionLayer layer, List<BakedQuad> quads) {
-        for (int q = 0, n = quads.size(); q < n; q++) {
-            ChunkSectionLayer quadLayer = quads.get(q).materialInfo().layer();
-            if (quadLayer.ordinal() > layer.ordinal()) {
-                layer = quadLayer;
-            }
-        }
-        return layer;
-    }
-
-    private static boolean isClearGlass(BlockState state) {
-        return state.is(Blocks.GLASS) || state.is(Blocks.GLASS_PANE);
-    }
-
-    /**
-     * Maps a chunk section layer to the canonical terrain layer name. 26.3 has
-     * one cutout layer, mipmapped like 1.21.1's {@code cutout_mipped}; both
-     * cutout names select the same alpha-tested Remix materials.
-     */
-    public static String classifyRenderLayer(ChunkSectionLayer layer) {
-        return switch (layer) {
-            case SOLID -> "solid";
-            case CUTOUT -> "cutout";
-            case TRANSLUCENT -> "translucent";
-        };
+    /** Maps a Minecraft chunk render type to the canonical terrain layer name. */
+    public static String classifyRenderLayer(RenderType layer) {
+        if (layer == RenderType.solid()) return "solid";
+        if (layer == RenderType.cutoutMipped()) return "cutout_mipped";
+        if (layer == RenderType.cutout()) return "cutout";
+        if (layer == RenderType.translucent()) return "translucent";
+        if (layer == RenderType.tripwire()) return "cutout";
+        // Forge permits custom chunk render types. Sorted layers have
+        // translucent ordering semantics even when they are not one of
+        // vanilla's singleton instances. Cutout variants are conventionally
+        // named after the vanilla layer they extend.
+        if (layer.sortOnUpload) return "translucent";
+        String name = layer.toString().toLowerCase(java.util.Locale.ROOT);
+        if (name.contains("cutout_mipped")) return "cutout_mipped";
+        if (name.contains("cutout")) return "cutout";
+        return "solid";
     }
 
     private static void setPos4(float[] out,

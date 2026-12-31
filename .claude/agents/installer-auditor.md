@@ -47,7 +47,7 @@ This agent checks five categories:
    - Ensure JVM arg format is compatible with both Prism and Microsoft launchers
 
 5. **Hardcoded Paths & Security Vulnerabilities**
-   - Detect all hardcoded user paths (C:\Users\ikerm\, %APPDATA%, %LOCALAPPDATA%) and assess whether they are legitimate or should be parameterized
+   - Detect all hardcoded user paths (%USERPROFILE%\, %APPDATA%, %LOCALAPPDATA%) and assess whether they are legitimate or should be parameterized
    - Check for hardcoded Java version references that may not match the user's environment
    - Validate that no secrets, tokens, or credentials are embedded in installer scripts
    - Flag paths that use os.sep or hardcoded backslash that may fail on different Windows locales
@@ -90,5 +90,5 @@ For each finding, report: ID (`SEC-NNN`), title, category, `file:line`, descript
 - RECOMMENDED_JVM_ARGS in installer.ps1 must stay in sync with `loom.runs.client.vmArgs` in build.gradle (per CLAUDE.md and AGENTS.md)
 - The installer.py `install_dlls` function filters out `rtx.conf` and `dxvk.conf` — verify these are not essential runtime DLLs
 - Architecture detection in installer.py defaults to win64 for unknown architectures — verify this is intentional
-- Hardcoded `C:\Users\ikerm\` paths appear in multiple places and should be assessed for parameterization
+- Hardcoded `%USERPROFILE%\` paths appear in multiple places and should be assessed for parameterization
 - The PowerShell installer delegates entirely to Python via `& python "$scriptDir\installer.py"` — verify this handoff is safe

@@ -9,5 +9,5 @@
     "RTX-Remix-Materials-26.3.zip"
   ],
   "enable_mod": true,
-  "game_dir": "C:\\Users\\ikerm\\Desktop\\mod\\minecraft-rtx"
+  "game_dir": "%USERPROFILE%\\Desktop\\mod\\minecraft-rtx"
 }

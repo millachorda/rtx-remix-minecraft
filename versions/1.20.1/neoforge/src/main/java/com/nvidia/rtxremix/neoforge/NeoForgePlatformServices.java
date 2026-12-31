@@ -8,12 +8,11 @@ import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.gl.MinecraftOpenGlGraphicsIntegration;
 import java.nio.file.Path;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 /** NeoForge's implementation of the shared loader metadata boundary. */
-public final class NeoForgePlatformServices
-        implements MinecraftPlatform.Services {
+public final class NeoForgePlatformServices implements MinecraftPlatform.Services {
     @Override
     public Path gameDirectory() {
         return FMLPaths.GAMEDIR.get();
@@ -53,7 +52,7 @@ public final class NeoForgePlatformServices
 
     @Override
     public String metadataResource() {
-        return "META-INF/neoforge.mods.toml";
+        return "META-INF/mods.toml";
     }
 
     @Override

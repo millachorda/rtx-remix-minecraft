@@ -28,13 +28,25 @@ class ViewDistanceFadeTest {
     }
 
     @Test
-    void layerStrengthMapsTheVanillaRangeOntoTheEndpointProfile() {
+    void layerStrengthMapsTheVisibleRangeOntoTheEndpointProfile() {
         ViewDistanceFade fade = new ViewDistanceFade();
-        assertEquals(0.0f, fade.layerStrength(32), 1e-6f);
-        assertEquals(0.5f, fade.layerStrength(17), 1e-6f);
+        assertEquals(0.0f, fade.layerStrength(128), 1e-6f);
+        assertEquals(0.5f, fade.layerStrength(65), 1e-6f);
         assertEquals(1.0f, fade.layerStrength(2), 1e-6f);
-        assertEquals(0.0f, fade.layerStrength(64), 1e-6f, "values above vanilla's range clamp");
+        assertEquals(0.0f, fade.layerStrength(256), 1e-6f, "values above the extended-horizon range clamp");
         assertEquals(1.0f, fade.layerStrength(1), 1e-6f, "values below vanilla's range clamp");
+    }
+
+    @Test
+    void fadeStartInBlocksFollowsTheLastVisibleRange() {
+        ViewDistanceFade fade = new ViewDistanceFade();
+        fade.layerStrength(32);
+        assertEquals(358.4f, fade.fadeMinBlocks(), 0.01f);
+        fade.layerStrength(100);
+        assertEquals(1120f, fade.fadeMinBlocks(), 0.01f);
+        fade.setAuto(false);
+        fade.layerStrength(32);
+        assertEquals(ViewDistanceFade.RESTORE_FADE_MIN, fade.fadeMinBlocks(), 0.01f, "manual: the 128-chunk band");
     }
 
     @Test
@@ -47,7 +59,7 @@ class ViewDistanceFadeTest {
         assertEquals(0.0f, fade.layerStrength(32), 1e-6f);
         // /rtx viewdistance and the settings screen must name the baseline the
         // zero strength selects, not the band auto mode last reported.
-        assertEquals("manual (32-chunk defaults), fade "
+        assertEquals("manual (128-chunk defaults), fade "
                 + Math.round(ViewDistanceFade.RESTORE_FADE_MIN) + " to "
                 + Math.round(ViewDistanceFade.RESTORE_FADE_MAX) + " blocks",
                 fade.describe());

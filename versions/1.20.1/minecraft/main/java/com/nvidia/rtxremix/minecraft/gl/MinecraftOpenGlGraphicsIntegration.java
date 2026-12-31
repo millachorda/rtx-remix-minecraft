@@ -10,6 +10,7 @@ import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.StartupInfo;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixRendererSession;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -70,7 +71,7 @@ public final class MinecraftOpenGlGraphicsIntegration
                 Long.toHexString(info.imageMemory_Handle),
                 info.width,
                 info.height);
-        interop = new GlInterop(info);
+        interop = new GlInterop(info, RemixSupport.glSemaphoreSync());
         textureOverlay = new TextureOverlay();
         LOGGER.info(
                 "GL interop created: vkDoneSemaphore=0x{}, clientDoneSemaphore=0x{}",
@@ -194,19 +195,12 @@ public final class MinecraftOpenGlGraphicsIntegration
             throw new IllegalStateException(
                     "Could not check GL capabilities", exception);
         }
-        if (!capabilities.GL_EXT_memory_object
-                || !capabilities.GL_EXT_semaphore
-                || !capabilities.GL_EXT_memory_object_win32
-                || !capabilities.GL_EXT_semaphore_win32) {
+        if (!capabilities.GL_EXT_memory_object || !capabilities.GL_EXT_memory_object_win32) {
             throw new IllegalStateException(
                     "GL interop: required external-memory extensions are not supported");
         }
-        if (!capabilities.GL_NV_timeline_semaphore) {
-            LOGGER.warn(
-                    "GL_NV_timeline_semaphore reported as unsupported. "
-                            + "Remix present via GL-VK interop might not work.");
-        }
-        LOGGER.info("GL interop: required GL extensions are supported");
+        LOGGER.info("GL interop: required GL extensions are supported; sync through {}",
+                RemixSupport.glSemaphoreSync() ? "GL timeline semaphores" : "the CPU fallback");
     }
 
     private RemixAPI requireApi() {

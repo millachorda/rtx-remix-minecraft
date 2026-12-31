@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.HttpTexture;
@@ -31,6 +32,9 @@ public class PlayerSkinTextureMixin {
 
     @Inject(method = "upload", at = @At("HEAD"))
     private void rtxremix$onUploadTexture(NativeImage image, CallbackInfo ci) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         if (image == null) return;
         DynamicTextureCache.captureFromUpload((AbstractTexture) (Object) this, image);
     }

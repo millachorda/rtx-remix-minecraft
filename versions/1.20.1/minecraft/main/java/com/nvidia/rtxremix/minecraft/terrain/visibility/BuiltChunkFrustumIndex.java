@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
-import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
+import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -32,9 +32,9 @@ public final class BuiltChunkFrustumIndex {
     private static final int IN_USE = 1;
     private static final int RETIRED = 2;
 
-    private static final HierarchicalFrustumCuller.EntryBounds<ChunkRenderDispatcher.RenderChunk> CHUNK_BOUNDS =
-            (chunk, out) -> {
-                AABB bounds = chunk.getBoundingBox();
+    private static final HierarchicalFrustumCuller.EntryBounds<RenderChunkInfo> CHUNK_BOUNDS =
+            (info, out) -> {
+                AABB bounds = info.chunk.getBoundingBox();
                 out[0] = bounds.minX;
                 out[1] = bounds.minY;
                 out[2] = bounds.minZ;
@@ -45,7 +45,7 @@ public final class BuiltChunkFrustumIndex {
 
     private final Object state;
     private final LinkedHashSet<?> chunks;
-    private final HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk> culler;
+    private final HierarchicalFrustumCuller<RenderChunkInfo> culler;
     private final IntConsumer rebucketMovedSlot;
     private final AtomicInteger use = new AtomicInteger(FRESH);
     private long reconciledSequence;
@@ -53,7 +53,7 @@ public final class BuiltChunkFrustumIndex {
     BuiltChunkFrustumIndex(
             Object state,
             LinkedHashSet<?> chunks,
-            HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk> culler,
+            HierarchicalFrustumCuller<RenderChunkInfo> culler,
             long reconciledSequence) {
         this.state = state;
         this.chunks = chunks;
@@ -84,7 +84,7 @@ public final class BuiltChunkFrustumIndex {
      * Takes the culler back for reuse, or null while a use is in progress or once another
      * caller already took it. A retired index refuses every later acquire.
      */
-    public HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk> tryRetire() {
+    public HierarchicalFrustumCuller<RenderChunkInfo> tryRetire() {
         return use.compareAndSet(FRESH, RETIRED) ? culler : null;
     }
 
@@ -94,13 +94,13 @@ public final class BuiltChunkFrustumIndex {
     }
 
     /** Indexes a section the graph reached after publication, using its current bounds. */
-    public void add(ChunkRenderDispatcher.RenderChunk chunk) {
-        add(culler, chunk);
+    public void add(RenderChunkInfo info) {
+        add(culler, info);
     }
 
-    static void add(HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk> culler, ChunkRenderDispatcher.RenderChunk chunk) {
-        AABB bounds = chunk.getBoundingBox();
-        culler.add(chunk, chunk.index,
+    static void add(HierarchicalFrustumCuller<RenderChunkInfo> culler, RenderChunkInfo info) {
+        AABB bounds = info.chunk.getBoundingBox();
+        culler.add(info, info.chunk.index,
                 bounds.minX, bounds.minY, bounds.minZ,
                 bounds.maxX, bounds.maxY, bounds.maxZ);
     }
@@ -122,8 +122,8 @@ public final class BuiltChunkFrustumIndex {
 
     /** Emits the sections a frustum can see, in graph order; see {@link HierarchicalFrustumCuller#forEachVisible}. */
     public void forEachVisible(HierarchicalFrustumCuller.BoxClassifier cellClassifier,
-                               Predicate<? super ChunkRenderDispatcher.RenderChunk> chunkTest,
-                               Consumer<? super ChunkRenderDispatcher.RenderChunk> consumer) {
+                               Predicate<? super RenderChunkInfo> chunkTest,
+                               Consumer<? super RenderChunkInfo> consumer) {
         culler.forEachVisible(cellClassifier, chunkTest, consumer);
     }
 }

@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
@@ -11,8 +13,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * Captures block entities where vanilla renders them, instead of rendering them twice.
@@ -32,20 +32,20 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(BlockEntityRenderDispatcher.class)
 public abstract class BlockEntityRenderDispatcherMixin {
 
-    @Redirect(
-            method = "render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V"
-            ))
+    @WrapMethod(
+        method = "render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"
+    )
     private <E extends BlockEntity> void rtxremix$captureBlockEntityInPlace(
             E be, float tickDelta, PoseStack matrices,
-            MultiBufferSource provider, int light) {
+            MultiBufferSource provider, Operation<Void> original) {
         RemixRenderer renderer = MinecraftRuntime.renderer();
         boolean captured = renderer != null
-                && be.hasLevel();
+                && be.hasLevel()
+                && renderer.renderBlockEntityInPlace(be,
+                        (captureMatrices, captureProvider) ->
+                                original.call(be, tickDelta, captureMatrices, captureProvider));
         if (!captured) {
-            // Fall through to vanilla - the original redirect target handles the call
+            original.call(be, tickDelta, matrices, provider);
         }
     }
 }

@@ -7,24 +7,24 @@ package com.nvidia.rtxremix.minecraft.settings;
 import com.nvidia.rtxremix.minecraft.input.RemixInputGate;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LayoutSettings;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Landing page for the categorized RTX Remix settings. */
 public final class RtxSettingsScreen extends Screen {
+    private static final int BODY_WIDTH = 204;
+    private static final int ROW_STEP = 28;
 
     private final Screen parent;
     private final RtxSettings settings;
     private final Runnable saveSettings;
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 33);
 
     public RtxSettingsScreen(Screen parent, RtxSettings settings, Runnable saveSettings) {
         super(Component.translatable("rtxremix.settings.title"));
@@ -35,38 +35,46 @@ public final class RtxSettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        LinearLayout header =
-                this.layout.addToHeader(LinearLayout.vertical());
-        header.addChild(new StringWidget(this.title, this.font), LayoutSettings::alignHorizontallyCenter);
-
-        LinearLayout categories = LinearLayout.vertical().spacing(8);
+        List<Button> body = new ArrayList<>();
         for (SettingCategory category : SettingCategory.values()) {
             if (settings.category(category).isEmpty()) {
                 continue;
             }
-            categories.addChild(Button.builder(
+            body.add(Button.builder(
                             Component.translatable(category.labelKey()),
-                            button -> this.minecraft.gui.setScreen(new RtxSettingsCategoryScreen(
+                            button -> this.minecraft.setScreen(new RtxSettingsCategoryScreen(
                                     this, settings, saveSettings, category)))
-                    .width(204)
+                    .width(BODY_WIDTH)
                     .build());
         }
+        body.add(openRemixMenuButton());
+
         // Set apart from the categories because it leaves Minecraft's screens
         // for Remix's own menu rather than opening another page.
-        categories.addChild(openRemixMenuButton(), positioner -> positioner.paddingTop(8));
-        this.layout.addToContents(categories);
+        int menuGap = 8;
+        int y = (this.height - body.size() * ROW_STEP + ROW_STEP - 20 - menuGap) / 2;
+        for (int i = 0; i < body.size(); i++) {
+            Button button = body.get(i);
+            button.setX((this.width - BODY_WIDTH) / 2);
+            button.setY(y + i * ROW_STEP + (i == body.size() - 1 ? menuGap : 0));
+            this.addRenderableWidget(button);
+        }
 
-        LinearLayout footer = LinearLayout.horizontal().spacing(8);
-        footer.addChild(Button.builder(
+        this.addRenderableWidget(Button.builder(
                         Component.translatable("rtxremix.settings.resetAll"), button -> confirmReset())
                 .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.resetAll.tip")))
-                .width(98)
+                .bounds(this.width / 2 - 102, this.height - 27, 98, 20)
                 .build());
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
-        this.layout.addToFooter(footer);
+        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .bounds(this.width / 2 + 4, this.height - 27, 98, 20)
+                .build());
+    }
 
-        this.layout.visitWidgets(this::addRenderableWidget);
-        this.repositionElements();
+    @Override
+    public void render(PoseStack matrices, int mouseX, int mouseY, float tickDelta) {
+        this.renderBackground(matrices);
+        super.render(matrices, mouseX, mouseY, tickDelta);
+        drawCenteredString(matrices, this.font, this.title, this.width / 2, 12, 0xFFFFFF);
     }
 
     private Button openRemixMenuButton() {
@@ -74,16 +82,11 @@ public final class RtxSettingsScreen extends Screen {
                         Component.translatable("rtxremix.settings.openRemixMenu"),
                         // Queued so the click that pressed this button finishes
                         // dispatching before opening releases that same press.
-                        button -> this.minecraft.schedule(() -> MinecraftRuntime.openRemixMenu(
+                        button -> this.minecraft.tell(() -> MinecraftRuntime.openRemixMenu(
                                 RemixInputGate.Menu.GRAPHICS_SETTINGS)))
                 .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.openRemixMenu.tip")))
-                .width(204)
+                .width(BODY_WIDTH)
                 .build();
-    }
-
-    @Override
-    protected void repositionElements() {
-        this.layout.arrangeElements();
     }
 
     /**
@@ -98,7 +101,7 @@ public final class RtxSettingsScreen extends Screen {
      * another dark layer over a duplicated set of widgets.
      */
     private void confirmReset() {
-        this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+        this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed) {
                 boolean rebuildBlockLights =
                         settings.hasOverrides(SettingGroup.BLOCK_LIGHTS);
@@ -115,7 +118,7 @@ public final class RtxSettingsScreen extends Screen {
                     MinecraftRuntime.rebuildLoadedTerrain();
                 }
             }
-            this.minecraft.gui.setScreen(new RtxSettingsScreen(parent, settings, saveSettings));
+            this.minecraft.setScreen(new RtxSettingsScreen(parent, settings, saveSettings));
         }, Component.translatable("rtxremix.settings.resetAll.confirm.title"),
                 Component.translatable("rtxremix.settings.resetAll.confirm.message")));
     }
@@ -125,6 +128,6 @@ public final class RtxSettingsScreen extends Screen {
         if (saveSettings != null) {
             saveSettings.run();
         }
-        this.minecraft.gui.setScreen(this.parent);
+        this.minecraft.setScreen(this.parent);
     }
 }

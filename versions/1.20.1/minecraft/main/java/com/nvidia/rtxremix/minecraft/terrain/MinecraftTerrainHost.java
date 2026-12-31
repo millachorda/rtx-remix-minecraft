@@ -84,7 +84,8 @@ public final class MinecraftTerrainHost implements ChunkManager.Host {
         }
         LevelChunk chunk =
                 world.getChunkSource().getChunk(chunkX, chunkZ, false);
-        return chunk != null && chunk.isSectionEmpty(sectionY);
+        return chunk != null
+                && chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY)).hasOnlyAir();
     }
 
     @Override
@@ -124,7 +125,7 @@ public final class MinecraftTerrainHost implements ChunkManager.Host {
                         * LightPowerPolicy.RADIANCE_PER_LIGHT_LEVEL;
         baseIntensity *= entry.authoredIntensityMultiplier();
         float intensity = BlockLightIntensityControls.apply(
-                ResourceLocation.parse(entry.key().ruleId()), baseIntensity);
+                new ResourceLocation(entry.key().ruleId()), baseIntensity);
         return new TerrainLightReconciler.Radiance(
                 r * intensity, g * intensity, b * intensity);
     }

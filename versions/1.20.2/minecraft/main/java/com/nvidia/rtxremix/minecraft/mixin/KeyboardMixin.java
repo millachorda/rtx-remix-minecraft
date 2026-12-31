@@ -5,15 +5,13 @@
 package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.nvidia.rtxremix.minecraft.RemixSupport;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.input.RemixInputGate;
 import com.nvidia.rtxremix.minecraft.input.RemixKeyboardAccess;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.PreeditEvent;
+import net.minecraft.client.gui.screens.Screen;
+import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,10 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Alt+X without Control toggles the overlay, and while its capture session is open every key
  * and character is withheld from Minecraft. Plain R toggles camera recording once an in-game
  * command has armed it, and = and - scrub time of day while recording. Injecting into
- * {@code KeyboardHandler.keyPress} reads the modifier mask SDL reported with the key event,
- * so the modifiers are those held the instant the key was pressed. Keys are matched by
- * scancode, the physical key, as GLFW key codes were. Matched shortcuts cancel the event so
- * vanilla does not also handle it.
+ * {@code Keyboard.onKey} runs this at GLFW key-event time, so the modifier mask is read the
+ * instant the key is pressed. Matched shortcuts cancel the event so vanilla does not also
+ * handle it.
  */
 @Mixin(KeyboardHandler.class)
 public class KeyboardMixin implements RemixKeyboardAccess {
@@ -42,25 +39,23 @@ public class KeyboardMixin implements RemixKeyboardAccess {
     private long debugCrashKeyReportedCount;
 
     @Shadow
-    private boolean usedDebugKeyAsModifier;
+    private boolean handledDebugKey;
 
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$onKey(long window, int action, KeyEvent event, CallbackInfo ci) {
+    private void rtxremix$onKey(long window, int key, int scancode, int action, int mods, CallbackInfo ci) {
         if (RemixSupport.isDisabled()) {
             return;
         }
         Minecraft client = Minecraft.getInstance();
-        int key = event.key();
-        int mods = event.modifiers();
-        boolean altDown = action == InputConstants.PRESS
-                && key == InputConstants.KEY_X
-                && ((mods & InputConstants.MOD_ALT) != 0 || client.hasAltDown());
-        boolean controlDown = action == InputConstants.PRESS
-                && key == InputConstants.KEY_X
-                && ((mods & InputConstants.MOD_CONTROL) != 0 || client.hasControlDown());
+        boolean altDown = action == GLFW.GLFW_PRESS
+                && key == GLFW.GLFW_KEY_X
+                && ((mods & GLFW.GLFW_MOD_ALT) != 0 || Screen.hasAltDown());
+        boolean controlDown = action == GLFW.GLFW_PRESS
+                && key == GLFW.GLFW_KEY_X
+                && ((mods & GLFW.GLFW_MOD_CONTROL) != 0 || Screen.hasControlDown());
         RemixInputGate.KeyDecision decision = MinecraftRuntime.inputGate().onKey(
-                key == InputConstants.KEY_X,
-                action == InputConstants.PRESS,
+                key == GLFW.GLFW_KEY_X,
+                action == GLFW.GLFW_PRESS,
                 altDown,
                 controlDown);
 
@@ -73,13 +68,13 @@ public class KeyboardMixin implements RemixKeyboardAccess {
             MinecraftRuntime.toggleRemixMenu();
             return;
         }
-        if (client.gui.screen() != null
-                || (action != InputConstants.PRESS && action != InputConstants.REPEAT)) {
+        if (client.screen != null
+                || (action != GLFW.GLFW_PRESS && action != GLFW.GLFW_REPEAT)) {
             return;
         }
 
-        if (action == InputConstants.PRESS
-                && key == InputConstants.KEY_R
+        if (action == GLFW.GLFW_PRESS
+                && key == GLFW.GLFW_KEY_R
                 && MinecraftRuntime.shouldHandlePlainPathRecordingShortcut()) {
             ci.cancel();
             MinecraftRuntime.togglePathRecording();
@@ -89,15 +84,7 @@ public class KeyboardMixin implements RemixKeyboardAccess {
     }
 
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$onChar(long window, CharacterEvent event, CallbackInfo ci) {
-        if (MinecraftRuntime.inputGate().isCaptureSessionOpen()) {
-            ci.cancel();
-        }
-    }
-
-    /** SDL delivers IME composition separately from committed characters; it is withheld too. */
-    @Inject(method = "textEditing", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$onTextEditing(long window, PreeditEvent event, CallbackInfo ci) {
+    private void rtxremix$onChar(long window, int codePoint, int mods, CallbackInfo ci) {
         if (MinecraftRuntime.inputGate().isCaptureSessionOpen()) {
             ci.cancel();
         }
@@ -108,6 +95,6 @@ public class KeyboardMixin implements RemixKeyboardAccess {
         debugCrashKeyTime = -1L;
         debugCrashKeyReportedTime = -1L;
         debugCrashKeyReportedCount = -1L;
-        usedDebugKeyAsModifier = false;
+        handledDebugKey = false;
     }
 }

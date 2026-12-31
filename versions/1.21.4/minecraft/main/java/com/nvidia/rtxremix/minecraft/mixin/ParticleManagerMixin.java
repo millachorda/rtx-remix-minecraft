@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.nvidia.rtxremix.minecraft.profiling.ParticleTickProfiler;
+import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
@@ -30,6 +31,20 @@ public abstract class ParticleManagerMixin {
 
     private static final ThreadLocal<ProfileScope> rtxremix$tickScope = new ThreadLocal<>();
     private static final ThreadLocal<ProfileScope> rtxremix$sheetScope = new ThreadLocal<>();
+
+    /**
+     * Skips vanilla's draw while Remix draws the particles. Forge and NeoForge draw through
+     * overloads of their own, which their adapters cancel the same way.
+     */
+    @Inject(
+            method = "render(Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V",
+            at = @At("HEAD"),
+            cancellable = true)
+    private void rtxremix$skipVanillaParticleDraw(CallbackInfo ci) {
+        if (!MinecraftRuntime.shouldDrawVanillaParticles()) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "tick", at = @At("HEAD"), require = 0)
     private void rtxremix$tickHead(CallbackInfo ci) {

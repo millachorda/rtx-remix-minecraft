@@ -16,7 +16,8 @@ import org.slf4j.LoggerFactory;
 public final class SkyLightRenderer implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger(SkyLightRenderer.class);
 
-    private static final float SUN_ANGULAR_DIAMETER_DEGREES = 0.53f;
+    private static final float SUN_ANGULAR_DIAMETER_DEGREES =
+            Float.parseFloat(System.getProperty("rtxremix.sunAngularDiameter", "0.25"));
     private static final float MOON_ANGULAR_DIAMETER_DEGREES = 0.52f;
     private static final float SUN_ANGULAR_RADIUS =
             (float) Math.toRadians(SUN_ANGULAR_DIAMETER_DEGREES * 0.5f);

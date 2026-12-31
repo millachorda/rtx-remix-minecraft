@@ -68,6 +68,9 @@ public final class ForgeTerrainHooks implements MinecraftTerrainHooks.Hooks {
     }
 
     public static boolean requiresExtendedModel(BakedModel model) {
+        // Forge adds a render-type override to its ordinary SimpleBakedModel,
+        // but that model still uses vanilla quads and belongs on the canonical
+        // fast path. Subclasses remain eligible for extension detection.
         if (model.getClass() == SimpleBakedModel.class) {
             return false;
         }

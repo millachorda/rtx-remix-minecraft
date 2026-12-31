@@ -54,7 +54,7 @@ class RemixEntitySubmitterCoverageCutoutTest {
 
     @Test
     void glyphPagesCutAtHalfCoverage() {
-        ResourceLocation page = ResourceLocation.fromNamespaceAndPath("minecraft", "default/7");
+        ResourceLocation page = new ResourceLocation("minecraft", "default/7");
         DynamicTextureCache.onRegisterGlyphPage(page, new GlyphPageMirror(false));
 
         assertEquals(128, RemixEntitySubmitter.cutoutAlphaReferenceValue(

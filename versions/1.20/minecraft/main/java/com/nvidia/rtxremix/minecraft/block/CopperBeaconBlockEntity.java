@@ -6,30 +6,25 @@ package com.nvidia.rtxremix.minecraft.block;
 
 import com.nvidia.rtxremix.minecraft.light.BeaconBeam;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -60,7 +55,8 @@ public final class CopperBeaconBlockEntity extends BlockEntity
     private static final String DYE_KEY = "dye";
 
     public static final BlockEntityType<CopperBeaconBlockEntity> TYPE =
-            new BlockEntityType<>(CopperBeaconBlockEntity::new, CopperBeaconBlock.INSTANCE);
+            BlockEntityType.Builder.of(
+                    CopperBeaconBlockEntity::new, CopperBeaconBlock.INSTANCE).build(null);
 
     private float intensityMultiplier = DEFAULT_INTENSITY_MULTIPLIER;
     private float coneAngle = DEFAULT_CONE_ANGLE;
@@ -200,11 +196,18 @@ public final class CopperBeaconBlockEntity extends BlockEntity
     }
 
     public int getLensTint() {
-        // A dye's colour is a component of its stack, no longer a property of the item.
-        DyeColor color = dye.getItem() instanceof DyeItem ? dye.get(DataComponents.DYE) : null;
-        return color != null
-                ? CopperBeaconState.applySaturation(color.getTextureDiffuseColor(), saturation)
+        return dye.getItem() instanceof DyeItem dyeItem
+                ? CopperBeaconState.applySaturation(
+                        packRgb(dyeItem.getDyeColor().getTextureDiffuseColors()), saturation)
                 : 0xFFFFFFFF;
+    }
+
+    /** Opaque ARGB from the unit-range components 1.21 stores packed. */
+    private static int packRgb(float[] rgb) {
+        return 0xFF000000
+                | Math.round(rgb[0] * 255.0f) << 16
+                | Math.round(rgb[1] * 255.0f) << 8
+                | Math.round(rgb[2] * 255.0f);
     }
 
     public boolean isRedstoneControlled() {
@@ -387,7 +390,7 @@ public final class CopperBeaconBlockEntity extends BlockEntity
     }
 
     @Override
-    protected void saveAdditional(ValueOutput nbt) {
+    protected void saveAdditional(CompoundTag nbt) {
         super.saveAdditional(nbt);
         nbt.putFloat(INTENSITY_KEY, intensityMultiplier);
         nbt.putFloat(CONE_ANGLE_KEY, coneAngle);
@@ -396,38 +399,39 @@ public final class CopperBeaconBlockEntity extends BlockEntity
         nbt.putLong(FROZEN_TICK_KEY, frozenTick);
         CompoundTag yawNbt = new CompoundTag();
         yaw.writeNbt(yawNbt);
-        nbt.store(YAW_KEY, CompoundTag.CODEC, yawNbt);
+        nbt.put(YAW_KEY, yawNbt);
         CompoundTag pitchNbt = new CompoundTag();
         pitch.writeNbt(pitchNbt);
-        nbt.store(PITCH_KEY, CompoundTag.CODEC, pitchNbt);
+        nbt.put(PITCH_KEY, pitchNbt);
         if (!dye.isEmpty()) {
-            nbt.store(DYE_KEY, ItemStack.CODEC, dye);
+            nbt.put(DYE_KEY, dye.save(new CompoundTag()));
         }
     }
 
     @Override
-    protected void loadAdditional(ValueInput nbt) {
-        super.loadAdditional(nbt);
+    public void load(CompoundTag nbt) {
+        super.load(nbt);
         intensityMultiplier = finiteClamped(
-                nbt.getFloatOr(INTENSITY_KEY, DEFAULT_INTENSITY_MULTIPLIER),
+                nbt.contains(INTENSITY_KEY)
+                        ? nbt.getFloat(INTENSITY_KEY)
+                        : DEFAULT_INTENSITY_MULTIPLIER,
                 MIN_INTENSITY_MULTIPLIER,
                 MAX_INTENSITY_MULTIPLIER,
                 DEFAULT_INTENSITY_MULTIPLIER);
         coneAngle = finiteClamped(
-                nbt.getFloatOr(CONE_ANGLE_KEY, DEFAULT_CONE_ANGLE),
+                nbt.contains(CONE_ANGLE_KEY) ? nbt.getFloat(CONE_ANGLE_KEY) : DEFAULT_CONE_ANGLE,
                 MIN_CONE_ANGLE,
                 MAX_CONE_ANGLE,
                 DEFAULT_CONE_ANGLE);
         saturation = finiteClamped(
-                nbt.getFloatOr(SATURATION_KEY, DEFAULT_SATURATION),
+                nbt.contains(SATURATION_KEY) ? nbt.getFloat(SATURATION_KEY) : DEFAULT_SATURATION,
                 MIN_SATURATION,
                 MAX_SATURATION,
                 DEFAULT_SATURATION);
-        redstoneControlled = nbt.getBooleanOr(REDSTONE_CONTROLLED_KEY, false);
-        frozenTick = nbt.getLongOr(FROZEN_TICK_KEY, 0L);
-        Optional<CompoundTag> yawNbt = nbt.read(YAW_KEY, CompoundTag.CODEC);
-        if (yawNbt.isPresent()) {
-            yaw = CopperBeaconAxisState.readNbt(yawNbt.get());
+        redstoneControlled = nbt.getBoolean(REDSTONE_CONTROLLED_KEY);
+        frozenTick = nbt.getLong(FROZEN_TICK_KEY);
+        if (nbt.contains(YAW_KEY)) {
+            yaw = CopperBeaconAxisState.readNbt(nbt.getCompound(YAW_KEY));
         } else {
             CopperBeaconState.Angles angles = CopperBeaconState.readAngles(nbt);
             yaw = new CopperBeaconAxisState(
@@ -438,9 +442,8 @@ public final class CopperBeaconBlockEntity extends BlockEntity
                     CopperBeaconAxisState.DEFAULT_PATROL_SECONDS,
                     0L);
         }
-        Optional<CompoundTag> pitchNbt = nbt.read(PITCH_KEY, CompoundTag.CODEC);
-        if (pitchNbt.isPresent()) {
-            pitch = CopperBeaconAxisState.readNbt(pitchNbt.get());
+        if (nbt.contains(PITCH_KEY)) {
+            pitch = CopperBeaconAxisState.readNbt(nbt.getCompound(PITCH_KEY));
         } else {
             CopperBeaconState.Angles angles = CopperBeaconState.readAngles(nbt);
             pitch = new CopperBeaconAxisState(
@@ -451,12 +454,14 @@ public final class CopperBeaconBlockEntity extends BlockEntity
                     CopperBeaconAxisState.DEFAULT_PATROL_SECONDS,
                     0L);
         }
-        dye = nbt.read(DYE_KEY, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        dye = nbt.get(DYE_KEY) != null
+                ? ItemStack.of(nbt.getCompound(DYE_KEY))
+                : ItemStack.EMPTY;
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
-        return saveWithoutMetadata(registryLookup);
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
     }
 
     @Nullable
@@ -481,6 +486,6 @@ public final class CopperBeaconBlockEntity extends BlockEntity
     }
 
     private static float finiteClamped(float value, float minimum, float maximum, float fallback) {
-        return Float.isFinite(value) ? Math.clamp(value, minimum, maximum) : fallback;
+        return Float.isFinite(value) ? Mth.clamp(value, minimum, maximum) : fallback;
     }
 }

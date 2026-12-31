@@ -8,13 +8,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
-import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -52,24 +50,22 @@ public abstract class GameRendererMixin {
         renderer.captureFirstPersonModel(heldItemRenderer, tickDelta, matrices, player, light);
     }
 
+    /**
+     * After the first-person model and before the screen overlays (fire, water,
+     * portal, and so on), which draw over the composited Remix image.
+     */
     @Inject(
-            method = "renderItemInHand",
+            method = "renderLevel",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
-                    shift = At.Shift.BEFORE
+                    target = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(ZF)V"
             ))
-    private void rtxremix$submitBeforeScreenOverlays(
-            Camera camera,
-            float tickDelta,
-            Matrix4f positionMatrix,
-            CallbackInfo ci) {
+    private void rtxremix$submitBeforeScreenOverlays(CallbackInfo ci) {
         MinecraftRuntime.submitRemixFrameIfReady();
     }
 
     /**
-     * Covers third person, sleeping, hidden-hand, panorama, and other paths
-     * where HeldItemRenderer or InGameOverlayRenderer is skipped.
+     * Covers any path where the screen-overlay submit above is not reached.
      */
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void rtxremix$submitAtRenderWorldTail(

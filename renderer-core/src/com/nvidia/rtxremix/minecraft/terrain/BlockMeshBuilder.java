@@ -48,21 +48,39 @@ public final class BlockMeshBuilder {
     private static volatile int canonicalIndexCacheFilled;
     private final long maxPageBytes;
 
-    /** One independently installable native mesh page and its render category. */
+    /** Band of a page built without vertical banding: the whole column. */
+    public static final int NO_BAND = Integer.MIN_VALUE;
+
+    /**
+     * One independently installable native mesh page, its render category, and
+     * the vertical band of sections it covers ({@link #NO_BAND} for the whole
+     * column). Bands let the occlusion cull hide sealed underground volumes one
+     * instance at a time.
+     */
     public static final class MeshPage {
         private final int category;
         private final RemixMesh mesh;
+        private final int band;
 
         public MeshPage(int category, RemixMesh mesh) {
+            this(category, mesh, NO_BAND);
+        }
+
+        public MeshPage(int category, RemixMesh mesh, int band) {
             if (category < 0 || category >= TerrainCategory.COUNT) {
                 throw new IllegalArgumentException("Invalid terrain mesh category " + category);
             }
             this.category = category;
             this.mesh = Objects.requireNonNull(mesh, "mesh");
+            this.band = band;
         }
 
         public int category() {
             return category;
+        }
+
+        public int band() {
+            return band;
         }
 
         public RemixMesh mesh() {
@@ -93,9 +111,23 @@ public final class BlockMeshBuilder {
                                       List<TerrainSectionSnapshot> sections,
                                       int categoryMask,
                                       TerrainMaterialSet materials) {
+        return buildColumnMesh(chunkX, chunkZ, sections, categoryMask, materials, 0);
+    }
+
+    /**
+     * Builds the column's pages split into vertical bands of
+     * {@code bandSections} sections each; 0 or less builds whole-column pages.
+     * A page never spans two bands, so each band can be hidden on its own.
+     */
+    public MeshPage[] buildColumnMesh(int chunkX,
+                                      int chunkZ,
+                                      List<TerrainSectionSnapshot> sections,
+                                      int categoryMask,
+                                      TerrainMaterialSet materials,
+                                      int bandSections) {
         Objects.requireNonNull(materials, "materials");
         return buildColumnMesh(chunkX, chunkZ, sections, categoryMask,
-                materials::materialForBucket);
+                materials::materialForBucket, bandSections);
     }
 
     MeshPage[] buildColumnMesh(int chunkX,
@@ -103,6 +135,20 @@ public final class BlockMeshBuilder {
                                List<TerrainSectionSnapshot> sections,
                                int categoryMask,
                                Function<String, RemixMaterial> materialResolver) {
+        return buildColumnMesh(chunkX, chunkZ, sections, categoryMask, materialResolver, 0);
+    }
+
+    /** Band index of a section for a band height in sections, or {@link #NO_BAND}. */
+    public static int bandOf(int sectionY, int bandSections) {
+        return bandSections > 0 ? Math.floorDiv(sectionY, bandSections) : NO_BAND;
+    }
+
+    MeshPage[] buildColumnMesh(int chunkX,
+                               int chunkZ,
+                               List<TerrainSectionSnapshot> sections,
+                               int categoryMask,
+                               Function<String, RemixMaterial> materialResolver,
+                               int bandSections) {
         Objects.requireNonNull(sections, "sections");
         Objects.requireNonNull(materialResolver, "materialResolver");
         validateCategoryMask(categoryMask);
@@ -128,13 +174,14 @@ public final class BlockMeshBuilder {
                 }
                 SectionMeshData meshData = (SectionMeshData) snapshot.data();
                 if (meshData.isEmpty()) continue;
+                int band = bandOf(snapshot.yOff() >> 4, bandSections);
 
                 for (SectionMeshData.Surface surf : meshData.surfaces()) {
                     int cat = surf.category();
                     if (cat < 0 || cat >= catCount || !categorySelected(categoryMask, cat)) continue;
 
                     String bucketKey = surf.bucketKey();
-                    int bucketIndex = findBucket(buckets, bucketCount, cat, bucketKey);
+                    int bucketIndex = findBucket(buckets, bucketCount, cat, bucketKey, band);
                     SurfaceBucket bucket;
                     if (bucketIndex >= 0) {
                         bucket = buckets[bucketIndex];
@@ -142,7 +189,7 @@ public final class BlockMeshBuilder {
                         if (bucketCount == buckets.length) {
                             buckets = Arrays.copyOf(buckets, buckets.length * 2);
                         }
-                        bucket = new SurfaceBucket(cat, bucketKey);
+                        bucket = new SurfaceBucket(cat, bucketKey, band);
                         buckets[bucketCount++] = bucket;
                     }
                     bucket.add(surf,
@@ -152,21 +199,26 @@ public final class BlockMeshBuilder {
                 }
             }
 
+            int[] bands = distinctBands(buckets, bucketCount);
             for (int c = 0; c < catCount; c++) {
                 if (!categorySelected(categoryMask, c)) continue;
-                accumulator = new PageAccumulator(c, pages, maxPageBytes);
-                for (int i = 0; i < bucketCount; i++) {
-                    SurfaceBucket bucket = buckets[i];
-                    if (bucket.category != c || bucket.count == 0) continue;
+                for (int band : bands) {
+                    accumulator = new PageAccumulator(c, band, pages, maxPageBytes);
+                    for (int i = 0; i < bucketCount; i++) {
+                        SurfaceBucket bucket = buckets[i];
+                        if (bucket.category != c || bucket.band != band || bucket.count == 0) {
+                            continue;
+                        }
 
-                    RemixMaterial mat = materialResolver.apply(bucket.key);
-                    if (mat == null) continue;
+                        RemixMaterial mat = materialResolver.apply(bucket.key);
+                        if (mat == null) continue;
 
-                    requireCanonicalQuadIndices(bucket);
-                    appendCanonicalPages(bucket, mat, accumulator);
+                        requireCanonicalQuadIndices(bucket);
+                        appendCanonicalPages(bucket, mat, accumulator);
+                    }
+                    accumulator.flush();
+                    accumulator = null;
                 }
-                accumulator.flush();
-                accumulator = null;
             }
             buildScope.installCount(pages.size());
             return pages.toArray(new MeshPage[0]);
@@ -184,13 +236,15 @@ public final class BlockMeshBuilder {
     private static final class SurfaceBucket {
         final int category;
         final String key;
+        final int band;
         SurfaceRef[] surfaces = new SurfaceRef[4];
         int count;
         int totalVerts;
 
-        SurfaceBucket(int category, String key) {
+        SurfaceBucket(int category, String key, int band) {
             this.category = category;
             this.key = key;
+            this.band = band;
         }
 
         void add(SectionMeshData.Surface surface, int xOff, int yOff, int zOff) {
@@ -206,13 +260,15 @@ public final class BlockMeshBuilder {
 
     private static final class PageAccumulator {
         private final int category;
+        private final int band;
         private final List<MeshPage> output;
         private final long maxPageBytes;
         private final List<RemixMeshSurface> surfaces = new ArrayList<>();
         private long bytes;
 
-        PageAccumulator(int category, List<MeshPage> output, long maxPageBytes) {
+        PageAccumulator(int category, int band, List<MeshPage> output, long maxPageBytes) {
             this.category = category;
+            this.band = band;
             this.output = output;
             this.maxPageBytes = maxPageBytes;
         }
@@ -245,7 +301,7 @@ public final class BlockMeshBuilder {
             RemixMesh mesh = null;
             try {
                 mesh = new RemixMesh(surfaces.toArray(new RemixMeshSurface[0]));
-                output.add(new MeshPage(category, mesh));
+                output.add(new MeshPage(category, mesh, band));
             } catch (RuntimeException | Error failure) {
                 if (mesh != null) {
                     mesh.disposeData();
@@ -415,14 +471,36 @@ public final class BlockMeshBuilder {
         }
     }
 
-    private static int findBucket(SurfaceBucket[] buckets, int bucketCount, int category, String key) {
+    private static int findBucket(SurfaceBucket[] buckets, int bucketCount, int category,
+                                  String key, int band) {
         for (int i = 0; i < bucketCount; i++) {
             SurfaceBucket bucket = buckets[i];
-            if (bucket.category == category && Objects.equals(bucket.key, key)) {
+            if (bucket.category == category && bucket.band == band
+                    && Objects.equals(bucket.key, key)) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /** The bands the buckets cover, ascending, so pages come out in a stable order. */
+    private static int[] distinctBands(SurfaceBucket[] buckets, int bucketCount) {
+        int[] bands = new int[bucketCount];
+        int count = 0;
+        for (int i = 0; i < bucketCount; i++) {
+            int band = buckets[i].band;
+            boolean seen = false;
+            for (int j = 0; j < count; j++) {
+                if (bands[j] == band) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) bands[count++] = band;
+        }
+        int[] distinct = Arrays.copyOf(bands, count);
+        Arrays.sort(distinct);
+        return distinct;
     }
 
     private static void addVertexOffset(ByteBuffer vertices, int vertBase, int vertexCount,

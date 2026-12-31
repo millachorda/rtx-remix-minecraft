@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ForgeLoaderResourcesTest {
     private static final Path PROJECT = Path.of("").toAbsolutePath().normalize();
-    private static final Path FORGE = PROJECT.resolve("versions/1.21.1/forge");
+    private static final Path FORGE = PROJECT.resolve("versions/1.21.4/forge");
     private static final Path RESOURCES = FORGE.resolve("src/main/resources");
 
     @Test
@@ -43,7 +43,10 @@ class ForgeLoaderResourcesTest {
                 "Forge metadata must register the optional quick-play compatibility mixin");
         assertTrue(Files.isRegularFile(
                         RESOURCES.resolve("META-INF/accesstransformer.cfg")),
-                "the access transformer declared by the build must exist");
+                "the access transformer Forge reads must exist");
+        assertTrue(Files.readString(RESOURCES.resolve("META-INF/accesstransformer.cfg"))
+                        .contains("net.minecraft.client.renderer.GameRenderer getFov("),
+                "Forge runs on Mojang's names, so the packaged access transformer must use them");
     }
 
     @Test
@@ -104,6 +107,7 @@ class ForgeLoaderResourcesTest {
                 Set.of(
                         "MultipartBakedModelForgeMixin",
                         "WeightedBakedModelForgeMixin",
+                        "ParticleManagerForgeMixin",
                         "WorldRendererForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);

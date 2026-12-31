@@ -4,9 +4,6 @@
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
-import net.minecraft.client.renderer.rendertype.TextureTransform;
-import net.minecraft.resources.Identifier;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -51,17 +48,5 @@ class RenderLayerUtilsTest {
     void stripsAndBeaconBeamsAreStreamedPerFrame(
             EntityTopology topology, boolean beaconBeamProgram, boolean expected) {
         assertEquals(expected, RenderLayerUtils.classifyStreamedPerFrame(topology, beaconBeamProgram));
-    }
-
-    @Test
-    void glintScaleFollowsVanillasGlintTexturing() {
-        Identifier item = Identifier.withDefaultNamespace("textures/misc/enchanted_glint_item.png");
-        Identifier armor = Identifier.withDefaultNamespace("textures/misc/enchanted_glint_armor.png");
-        assertEquals(GlintUv.ITEM_SCALE, RenderLayerUtils.glintScale(TextureTransform.GLINT_TEXTURING, item));
-        assertEquals(GlintUv.ENTITY_SCALE, RenderLayerUtils.glintScale(TextureTransform.ENTITY_GLINT_TEXTURING, item));
-        assertEquals(GlintUv.ARMOR_SCALE, RenderLayerUtils.glintScale(TextureTransform.ARMOR_ENTITY_GLINT_TEXTURING, armor));
-        // A mod's own transform takes the scale vanilla pairs with the texture.
-        assertEquals(GlintUv.ARMOR_SCALE, RenderLayerUtils.glintScale(TextureTransform.DEFAULT_TEXTURING, armor));
-        assertEquals(GlintUv.ITEM_SCALE, RenderLayerUtils.glintScale(TextureTransform.DEFAULT_TEXTURING, item));
     }
 }

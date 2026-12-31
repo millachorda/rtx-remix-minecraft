@@ -42,7 +42,11 @@ logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
 
 minecraft {
     mappings channel: 'official', version: minecraftVersion
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    // Forge runs on Mojang's names since 1.20.6, so the built classes ship as compiled.
+    reobf = false
+    // ForgeGradle 6 applies this to the SRG-named game; META-INF/accesstransformer.cfg lists the
+    // names the game runs with, which is what Forge reads from the jar.
+    accessTransformer = file('accesstransformer.srg.cfg')
     runs {
         configureEach {
             workingDirectory rootProject.file('run')

@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.terrain.capture;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager;
+import com.nvidia.rtxremix.minecraft.terrain.FarCanopyBlocks;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.light.LightEntry;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
@@ -16,8 +17,9 @@ import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -50,9 +52,10 @@ import java.util.function.Supplier;
  * <p>Lifecycle per section:
  * <ol>
  *   <li>{@link #beginSection}: reset state, called at HEAD of build()</li>
- *   <li>{@link #processBlock}: opacity/masks/lights, called per block from isOpaqueFullCube redirect</li>
+ *   <li>{@link #processBlock}: opacity/masks/lights, called for every block, air
+ *       included, from the region {@code getBlockState} redirect</li>
  *   <li>{@link #emitBlock}: block model quads for MODEL blocks, called from the same
- *       isOpaqueFullCube redirect; vanilla's renderBlock never runs because captured
+ *       redirect; vanilla's renderBlock never runs because captured
  *       blocks are reported invisible</li>
  *   <li>{@link #emitFluid}: fluid quads, called from renderFluid redirect</li>
  *   <li>{@link #finishSection}: build SectionBlockData, called at RETURN</li>
@@ -65,10 +68,7 @@ public final class BlockQuadEmitter {
     private static final Direction[] HORIZONTAL_DIRECTIONS = {
         Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST
     };
-    private static final Direction[] ALL_DIRECTIONS = {
-        null, Direction.UP, Direction.DOWN, Direction.NORTH,
-        Direction.SOUTH, Direction.EAST, Direction.WEST
-    };
+    private static final Direction[] DIRECTIONS = Direction.values();
 
     private static final ThreadLocal<BlockQuadEmitter> INSTANCE = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> threadNamed =
@@ -82,6 +82,8 @@ public final class BlockQuadEmitter {
     private final DirectQuadWriter writer = new DirectQuadWriter();
     private final ModelSampling modelSampling = new ModelSampling();
     private final List<LightEntry> lights = new ArrayList<>();
+    /** Parts of the block being emitted, as {@code SectionCompiler} collects them. */
+    private final List<BlockModelPart> parts = new ArrayList<>();
 
     private static final int TINT_CACHE_SIZE = 8;
     private static final int SECTION_SIZE = 16;
@@ -271,7 +273,8 @@ public final class BlockQuadEmitter {
 
     /**
      * Captures opacity bitmap, boundary face masks, and light-emitting
-     * blocks. Called once per block from the isOpaqueFullCube redirect.
+     * blocks. Called once per block, air included, from the region
+     * {@code getBlockState} redirect.
      */
     public void processBlock(BlockState state, BlockGetter world, BlockPos pos, boolean opaque) {
         int lx = SectionPos.sectionRelative(pos.getX());
@@ -317,8 +320,8 @@ public final class BlockQuadEmitter {
     }
 
     /**
-     * Emits block model quads for the current block. Called from the
-     * isOpaqueFullCube redirect for blocks vanilla would hand to renderBlock,
+     * Emits block model quads for the current block. Called from the region
+     * {@code getBlockState} redirect for blocks vanilla would hand to renderBlock,
      * a call the build then skips by reporting the block invisible. Bypasses
      * FRAPI/Indigo and writes directly to the DirectQuadWriter.
      */
@@ -327,9 +330,8 @@ public final class BlockQuadEmitter {
         mutablePos.set(pos);
         tintValidMask = 0;
 
-        // Vanilla derives model randomisation from the block position, in the
-        // same BlockModelRenderer.render this emitter replaces. It also
-        // re-seeds before every getQuads call, which the loops below match.
+        // Vanilla derives model randomisation from the block position, seeding
+        // once per block before it collects the model's parts.
         modelRandomSeed = state.getSeed(pos);
 
         float lx = SectionPos.sectionRelative(pos.getX());
@@ -353,13 +355,14 @@ public final class BlockQuadEmitter {
         // against the unoffset grid position; see the note there before adding a
         // light rule to a block that offsets.
         if (state.hasOffsetFunction()) {
-            Vec3 modelOffset = state.getOffset(world, pos);
+            Vec3 modelOffset = state.getOffset(pos);
             lx += (float) modelOffset.x;
             ly += (float) modelOffset.y;
             lz += (float) modelOffset.z;
         }
 
-        BakedModel model = blockRenderManager.getBlockModel(state);
+        writer.setBlockFlags(FarCanopyBlocks.blockFlags(state));
+        BlockStateModel model = blockRenderManager.getBlockModel(state);
         String layerName = classifyBlockLayer(state);
 
         if (MinecraftTerrainHooks.isCustomBlockModel(model)) {
@@ -434,30 +437,57 @@ public final class BlockQuadEmitter {
         }
     }
 
+    /**
+     * Stages every quad of the model's parts in {@code ModelBlockRenderer}'s order: per
+     * part, the culled quads of each side vanilla would draw, then the unculled quads. A
+     * side's cull decision is made once per block, as vanilla caches it across parts.
+     */
     private void emitVanillaBlock(BlockAndTintGetter world, BlockState state,
-                                   BakedModel model, String layerName,
+                                   BlockStateModel model, String layerName,
                                    float lx, float ly, float lz) {
-
-        for (Direction dir : ALL_DIRECTIONS) {
-            if (dir != null && !shouldDrawBlockSide(world, state, dir)) {
-                continue;
+        random.setSeed(modelRandomSeed);
+        model.collectParts(random, parts);
+        try {
+            int sideKnown = 0;
+            int sideDrawn = 0;
+            for (int p = 0, partCount = parts.size(); p < partCount; p++) {
+                BlockModelPart part = parts.get(p);
+                for (Direction dir : DIRECTIONS) {
+                    List<BakedQuad> culledQuads = part.getQuads(dir);
+                    if (culledQuads.isEmpty()) {
+                        continue;
+                    }
+                    int bit = 1 << dir.ordinal();
+                    if ((sideKnown & bit) == 0) {
+                        sideKnown |= bit;
+                        if (shouldDrawBlockSide(world, state, dir)) {
+                            sideDrawn |= bit;
+                        }
+                    }
+                    if ((sideDrawn & bit) != 0) {
+                        stageBakedQuads(culledQuads, layerName, state, world, lx, ly, lz);
+                    }
+                }
+                stageBakedQuads(part.getQuads(null), layerName, state, world, lx, ly, lz);
             }
-
-            random.setSeed(modelRandomSeed);
-            List<BakedQuad> bakedQuads = model.getQuads(state, dir, random);
-
-            for (BakedQuad bq : bakedQuads) {
-                stageBakedQuad(bq, layerName, state, world, lx, ly, lz);
-            }
+        } finally {
+            parts.clear();
         }
-
         writer.flushBlock(texManager);
+    }
+
+    private void stageBakedQuads(List<BakedQuad> quads, String layerName,
+                                 BlockState state, BlockAndTintGetter world,
+                                 float lx, float ly, float lz) {
+        for (int q = 0, n = quads.size(); q < n; q++) {
+            stageBakedQuad(quads.get(q), layerName, state, world, lx, ly, lz);
+        }
     }
 
     private void stageBakedQuad(BakedQuad bq, String layerName,
                                  BlockState state, BlockAndTintGetter world,
                                  float lx, float ly, float lz) {
-        int[] vd = bq.getVertices();
+        int[] vd = bq.vertices();
 
         for (int v = 0; v < 4; v++) {
             int off = v * 8;
@@ -483,13 +513,13 @@ public final class BlockQuadEmitter {
         }
 
         int color = 0xFFFFFFFF;
-        if (bq.getTintIndex() >= 0 && blockColors != null) {
-            int tint = getBlockTint(state, world, bq.getTintIndex());
+        if (bq.tintIndex() >= 0 && blockColors != null) {
+            int tint = getBlockTint(state, world, bq.tintIndex());
             int r = (tint >> 16) & 0xFF, g = (tint >> 8) & 0xFF, b = tint & 0xFF;
             color = 0xFF000000 | (r << 16) | (g << 8) | b;
         }
 
-        TextureAtlasSprite sprite = bq.getSprite();
+        TextureAtlasSprite sprite = bq.sprite();
         ResourceLocation spriteId = sprite != null ? sprite.contents().name() : null;
         if (isWaterSprite(spriteId)) {
             emitBlockWaterQuad(nx, ny, nz, color, layerName);
@@ -650,7 +680,7 @@ public final class BlockQuadEmitter {
             BlockState aboveState = getCachedBlockState(world,
                     fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
             float topCoverageHeight = Math.min(Math.min(h00, h10), Math.min(h01, h11));
-            if (isFluidTopCoveredByCeiling(world, topCoverageHeight, fluidCheckPos, aboveState)) {
+            if (isFluidTopCoveredByCeiling(topCoverageHeight, aboveState)) {
                 waterTopCovered = classifyWaterTopExposure(world, fluidState, wx, wy, wz)
                         == FluidTopOcclusion.Exposure.HIDDEN;
             }
@@ -711,7 +741,7 @@ public final class BlockQuadEmitter {
                 fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
         BlockState belowState = getCachedBlockState(world,
                 fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
-        if (!belowFluid.getType().isSame(fluidState.getType()) && !belowState.isSolidRender(world, fluidCheckPos)) {
+        if (!belowFluid.getType().isSame(fluidState.getType()) && !belowState.isSolidRender()) {
             setPos4(tempPositions, lx, ly, lz + 1, lx + 1, ly, lz + 1,
                     lx + 1, ly, lz, lx, ly, lz);
             if (isWater) {
@@ -739,7 +769,7 @@ public final class BlockQuadEmitter {
                     fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
 
             if (sideFluid.getType().isSame(fluidState.getType())) continue;
-            if (sideState.isSolidRender(world, fluidCheckPos)) continue;
+            if (sideState.isSolidRender()) continue;
 
             float sideH0, sideH1;
             switch (dir) {
@@ -796,17 +826,16 @@ public final class BlockQuadEmitter {
         }
     }
 
-    static boolean isFluidTopCoveredByCeiling(BlockGetter world, float fluidHeight,
-                                              BlockPos neighborPos, BlockState neighborState) {
+    static boolean isFluidTopCoveredByCeiling(float fluidHeight, BlockState neighborState) {
         if (fluidHeight + WATER_HEIGHT_EPSILON < WATER_CEILING_CULL_MIN_HEIGHT
                 || !neighborState.canOcclude()) {
             return false;
         }
-        if (neighborState.isSolidRender(world, neighborPos)) {
+        if (neighborState.isSolidRender()) {
             return true;
         }
 
-        VoxelShape neighborShape = neighborState.getOcclusionShape(world, neighborPos);
+        VoxelShape neighborShape = neighborState.getOcclusionShape();
         return isFluidSideCovered(Direction.UP, 1.0f, true, neighborShape);
     }
 
@@ -822,7 +851,7 @@ public final class BlockQuadEmitter {
         if (!neighborOpaque) return false;
 
         VoxelShape fluidShape = Shapes.box(0.0, 0.0, 0.0, 1.0, fluidHeight, 1.0);
-        return Shapes.blockOccudes(fluidShape, neighborShape, direction);
+        return Shapes.blockOccludes(fluidShape, neighborShape, direction);
     }
 
     private FluidTopOcclusion.Exposure classifyWaterTopExposure(
@@ -907,9 +936,8 @@ public final class BlockQuadEmitter {
             return FluidTopOcclusion.BLOCKED;
         }
 
-        fluidCheckPos.set(worldX, worldY + 1, worldZ);
         BlockState aboveState = getCachedBlockState(world, worldX, worldY + 1, worldZ);
-        return isFluidTopCoveredByCeiling(world, fluid.getOwnHeight(), fluidCheckPos, aboveState)
+        return isFluidTopCoveredByCeiling(fluid.getOwnHeight(), aboveState)
                 ? FluidTopOcclusion.CONNECTED
                 : FluidTopOcclusion.EXPOSED;
     }
@@ -973,8 +1001,7 @@ public final class BlockQuadEmitter {
             return faceCullResults[slot] == FACE_CULL_DRAWN;
         }
 
-        neighborPos.set(neighborX, neighborY, neighborZ);
-        boolean drawn = Block.shouldRenderFace(state, world, mutablePos, side, neighborPos);
+        boolean drawn = MinecraftTerrainHooks.shouldRenderFace(world, mutablePos, state, neighbor, side);
         faceCullKeys[slot] = key;
         faceCullResults[slot] = drawn ? FACE_CULL_DRAWN : FACE_CULL_HIDDEN;
         return drawn;

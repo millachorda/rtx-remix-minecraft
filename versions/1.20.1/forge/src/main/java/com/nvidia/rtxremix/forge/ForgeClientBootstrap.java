@@ -10,6 +10,7 @@ import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
 import com.nvidia.rtxremix.minecraft.entity.CopperBeaconBlockEntityRenderer;
+import com.nvidia.rtxremix.minecraft.RemixTexturePack;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamDotParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticle;
@@ -25,6 +26,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -36,10 +38,12 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderHighlightEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.event.GameShuttingDownEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Client-only Forge adapter installation. */
@@ -68,6 +72,7 @@ final class ForgeClientBootstrap {
         modBus.addListener(ForgeClientBootstrap::onRegisterShaders);
         modBus.addListener(ForgeClientBootstrap::onRegisterKeyMappings);
         modBus.addListener(ForgeClientBootstrap::onRegisterReloadListeners);
+        modBus.addListener(ForgeClientBootstrap::onAddPackFinders);
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(ForgeClientBootstrap::onClientTick);
         forgeBus.addListener(ForgeClientBootstrap::onLogout);
@@ -140,10 +145,23 @@ final class ForgeClientBootstrap {
         });
     }
 
-    private static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+    private static void onAddPackFinders(AddPackFindersEvent event) {
+        if (event.getPackType() == PackType.CLIENT_RESOURCES) {
+            RemixTexturePack.addTo(
+                    event::addRepositorySource,
+                    ModList.get().getModFileById(RtxRemixForge.MOD_ID).getFile()
+                            .findResource(RemixTexturePack.PATH));
+        }
+    }
+
+    private static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft client = Minecraft.getInstance();
         RUNTIME.handleKeyMappings(client, toggleHeldLights, toggleRtx);
         RUNTIME.onClientTick(client);
+        RemixTexturePack.dropIfRemixDisabled(client);
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -195,6 +213,10 @@ final class ForgeClientBootstrap {
     }
 
     private static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        if (RUNTIME.isRemixDisabled()) {
+            // The /rtx commands drive a renderer this session does not have.
+            return;
+        }
         new RtxClientCommands<>(
                 RUNTIME,
                 new RtxClientCommands.SourceAdapter<

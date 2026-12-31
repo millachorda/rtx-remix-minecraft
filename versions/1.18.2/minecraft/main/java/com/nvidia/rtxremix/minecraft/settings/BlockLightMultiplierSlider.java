@@ -5,13 +5,16 @@
 package com.nvidia.rtxremix.minecraft.settings;
 
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.components.AbstractSliderButton;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.components.TooltipAccessor;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.util.FormattedCharSequence;
 
 /** Deferred exponential slider used by the block-light intensity table. */
-class BlockLightMultiplierSlider extends AbstractSliderButton {
+class BlockLightMultiplierSlider extends AbstractSliderButton implements TooltipAccessor {
 
     static final double MIN_NONZERO_MULTIPLIER = 0.02;
     static final double ZERO_SENTINEL_END = 0.04;
@@ -20,10 +23,9 @@ class BlockLightMultiplierSlider extends AbstractSliderButton {
     private double pendingMultiplier;
 
     BlockLightMultiplierSlider(RtxSetting<Double> setting) {
-        super(0, 0, 150, 20, Component.empty(), positionFromMultiplier(setting.get()));
+        super(0, 0, 150, 20, new TextComponent(""), positionFromMultiplier(setting.get()));
         this.setting = setting;
         this.pendingMultiplier = setting.get();
-        setTooltip(Tooltip.create(Component.translatable(setting.tooltipKey())));
         updateMessage();
     }
 
@@ -31,15 +33,20 @@ class BlockLightMultiplierSlider extends AbstractSliderButton {
     protected void updateMessage() {
         pendingMultiplier = multiplierFromPosition(value);
         setMessage(pendingMultiplier == 0.0
-                ? Component.translatable("rtxremix.settings.value.off")
-                : Component.translatable(
+                ? new TranslatableComponent("rtxremix.settings.value.off")
+                : new TranslatableComponent(
                         "rtxremix.settings.value.multiplier",
-                        Component.literal(String.format(Locale.ROOT, "%.2f", pendingMultiplier))));
+                        new TextComponent(String.format(Locale.ROOT, "%.2f", pendingMultiplier))));
     }
 
     @Override
     protected void applyValue() {
         pendingMultiplier = multiplierFromPosition(value);
+    }
+
+    @Override
+    public List<FormattedCharSequence> getTooltip() {
+        return Tooltips.split(new TranslatableComponent(setting.tooltipKey()));
     }
 
     boolean commit() {

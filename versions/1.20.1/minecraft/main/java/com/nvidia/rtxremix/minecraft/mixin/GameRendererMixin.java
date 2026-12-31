@@ -72,7 +72,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void rtxremix$submitAtRenderWorldTail(
             float tickDelta,
-            long simTime,
+            long finishNanos,
             PoseStack matrices,
             CallbackInfo ci) {
         MinecraftRuntime.submitRemixFrameIfReady();
@@ -95,7 +95,7 @@ public abstract class GameRendererMixin {
             ))
     private void rtxremix$beginGuiScope(
             float tickDelta,
-            long simTime,
+            long startTime,
             boolean tick,
             CallbackInfo ci) {
         rtxremix$closeGuiScope();
@@ -109,16 +109,17 @@ public abstract class GameRendererMixin {
     @Inject(method = "render", at = @At("HEAD"))
     private void rtxremix$followRemixMenuVisibility(
             float tickDelta,
-            long simTime,
+            long startTime,
             boolean tick,
             CallbackInfo ci) {
+        MinecraftRuntime.setFrameTickDelta(tickDelta);
         MinecraftRuntime.followRemixMenuVisibility();
     }
 
     @Inject(method = "render", at = @At("RETURN"))
     private void rtxremix$endGuiScope(
             float tickDelta,
-            long simTime,
+            long startTime,
             boolean tick,
             CallbackInfo ci) {
         rtxremix$closeGuiScope();

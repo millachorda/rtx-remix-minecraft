@@ -23,7 +23,7 @@ public final class WeightedModelSelector {
             WeightedEntry.Wrapper<BakedModel> variant = variants.get(i);
             remaining -= variant.getWeight().asInt();
             if (remaining < 0) {
-                return variant.data();
+                return variant.getData();
             }
         }
         return null;

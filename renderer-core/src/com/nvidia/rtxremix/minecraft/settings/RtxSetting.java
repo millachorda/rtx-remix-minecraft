@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.minecraft.settings;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -29,6 +31,7 @@ public final class RtxSetting<T> {
     private final Consumer<T> applier;
     private boolean applySliderValueImmediately = true;
     private int step = 1;
+    private final List<Runnable> applyListeners = new ArrayList<>();
 
     private RtxSetting(String id, SettingGroup group, String labelKey, String tooltipKey,
                        Kind kind, double min, double max, T defaultValue,
@@ -100,8 +103,23 @@ public final class RtxSetting<T> {
 
     public T get() { return getter.get(); }
 
+    /**
+     * Runs {@code listener} after every {@link #apply} and every {@link #reset} that writes,
+     * once the new value is live. The performance profile uses it to notice a hand edit.
+     */
+    public void addApplyListener(Runnable listener) {
+        applyListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
     public void apply(T value) {
         applier.accept(onStep(value));
+        notifyApplied();
+    }
+
+    private void notifyApplied() {
+        for (Runnable listener : applyListeners) {
+            listener.run();
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -115,6 +133,7 @@ public final class RtxSetting<T> {
     public void reset() {
         if (!isDefault()) {
             applier.accept(defaultValue);
+            notifyApplied();
         }
     }
 

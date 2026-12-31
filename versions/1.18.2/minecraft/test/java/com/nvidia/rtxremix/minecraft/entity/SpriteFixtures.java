@@ -5,15 +5,12 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 
 /** Real {@link TextureAtlasSprite}s for key and UV-remap tests, with the atlas rectangle chosen by the test. */
 final class SpriteFixtures {
-
-    private static final Identifier ATLAS = Identifier.fromNamespaceAndPath("minecraft", "textures/atlas/test.png");
 
     private SpriteFixtures() {}
 
@@ -23,16 +20,15 @@ final class SpriteFixtures {
      * same arguments are two identities, as two atlas stitches would be.
      */
     static TextureAtlasSprite sprite(int x, int y, int size, int atlasSize) {
-        SpriteContents contents = new SpriteContents(
-                Identifier.fromNamespaceAndPath("minecraft", "test/" + x + "_" + y),
-                new FrameSize(size, size),
-                new NativeImage(size, size, false));
         // The constructor is protected; an anonymous subclass reaches it without
         // widening access for the sake of a test.
-        TextureAtlasSprite sprite = new TextureAtlasSprite(ATLAS, contents, atlasSize, atlasSize, x, y, 0) {};
+        TextureAtlasSprite sprite = new TextureAtlasSprite(null,
+                new TextureAtlasSprite.Info(new ResourceLocation("minecraft", "test/" + x + "_" + y),
+                        size, size, AnimationMetadataSection.EMPTY),
+                0, atlasSize, atlasSize, x, y, new NativeImage(size, size, false)) {};
         // The rectangle is fixed at construction and no test reads pixels, so the
         // off-heap image is released at once.
-        contents.close();
+        sprite.close();
         return sprite;
     }
 }

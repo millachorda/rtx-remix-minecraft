@@ -4,7 +4,9 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.texture.AtlasAnimationForwarder;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.resources.ResourceLocation;
@@ -22,10 +24,13 @@ public abstract class SpriteContentsUploadMixin {
     @Shadow @Final int width;
     @Shadow @Final int height;
 
-    @Inject(method = "upload(IIII[Lcom/mojang/blaze3d/platform/NativeImage;)V",
+    @Inject(method = "upload(IIII[Lcom/mojang/blaze3d/platform/NativeImage;Lcom/mojang/blaze3d/textures/GpuTexture;)V",
             at = @At("HEAD"))
     private void rtxremix$onAnimationUpload(int texX, int texY, int srcX, int srcY,
-                                    NativeImage[] mips, CallbackInfo ci) {
+                                    NativeImage[] mips, GpuTexture texture, CallbackInfo ci) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         // Guard: only forward patches for animated sprites.
         // upload() is also called during initial atlas stitching for ALL sprites.
         if (((SpriteContentsAccessor) (Object) this).getAnimation() == null) return;
@@ -33,7 +38,7 @@ public abstract class SpriteContentsUploadMixin {
         if (mips == null || mips.length == 0 || mips[0] == null) return;
 
         NativeImage mip0 = mips[0];
-        long basePtr = ((NativeImageAccessor) (Object) mip0).getPointer();
+        long basePtr = mip0.getPointer();
         int imgWidth = mip0.getWidth();
         int imgHeight = mip0.getHeight();
         long pixelPtr = basePtr + ((long) srcY * imgWidth + srcX) * 4;

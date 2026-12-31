@@ -80,10 +80,7 @@ final class RtxOptionFactory {
                                 new OptionInstance.IntRange(
                                         sliderMin, sliderMax, true).xmap(
                                                 value -> intValueFromSlider(s, value),
-                                                value -> sliderValueFromInt(s, value),
-                                                // Not discrete: arrow keys nudge the slider by a
-                                                // pixel, as they did before 26.3 added stepping.
-                                                false),
+                                                value -> sliderValueFromInt(s, value)),
                                 s.applySliderValueImmediately());
                 return new OptionInstance<>(
                         setting.labelKey(),

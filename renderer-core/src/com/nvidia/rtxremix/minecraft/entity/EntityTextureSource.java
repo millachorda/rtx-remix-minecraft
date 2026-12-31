@@ -65,13 +65,22 @@ public interface EntityTextureSource {
         }
     }
 
+    /**
+     * The pixels of a texture the game changes at run time. A source that refreshes a
+     * texture every frame may hand out one instance and {@link #set} it per version; the
+     * submitter reads it synchronously and never keeps it.
+     */
     final class DynamicTextureSnapshot {
-        public final byte[] rgba;
-        public final int width;
-        public final int height;
-        public final long version;
+        public byte[] rgba;
+        public int width;
+        public int height;
+        public long version;
 
         public DynamicTextureSnapshot(byte[] rgba, int width, int height, long version) {
+            set(rgba, width, height, version);
+        }
+
+        public void set(byte[] rgba, int width, int height, long version) {
             this.rgba = rgba;
             this.width = width;
             this.height = height;

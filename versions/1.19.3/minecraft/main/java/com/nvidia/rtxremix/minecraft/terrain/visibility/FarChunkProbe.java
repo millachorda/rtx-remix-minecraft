@@ -11,14 +11,12 @@ import net.minecraft.util.Mth;
  * Vanilla's line-of-sight probe for sections far from the camera, without its per-step
  * allocations.
  *
- * <p>Vanilla's visibility walk admits a neighbour of a section more than three sections from
- * the camera only if a ray from a corner of that section toward the camera passes exclusively
- * through sections that exist and are already in the visible graph. It holds the ray in two
- * JOML {@code Vector3d}s allocated per probe and allocates a {@code BlockPos} for the lookup of
- * every step. This reproduces the same arithmetic in the same order on doubles, through the
- * same {@code org.joml.Math} helpers {@code Vector3d} uses (so a {@code joml.useMathFma}
- * setting applies identically), and the probed positions and the verdict are bit-identical to
- * vanilla's.
+ * <p>Vanilla's visibility walk admits a neighbour more than 60 blocks from the camera only if
+ * a ray from the neighbour's near corner toward the camera passes exclusively through
+ * sections that exist and are already in the visible graph. It advances the ray in fixed
+ * steps and, per step, allocates a Vec3d for the remaining offset, a Vec3d for the advanced
+ * point and a BlockPos for the lookup. This reproduces the same arithmetic in the same order
+ * on doubles, so the probed positions and the verdict are bit-identical to vanilla's.
  */
 public final class FarChunkProbe {
 
@@ -30,21 +28,22 @@ public final class FarChunkProbe {
 
     /** Squared distance at which the ray is close enough to the camera to stop. */
     private static final double NEAR_CAMERA_DISTANCE_SQUARED = 3600.0;
+    /** Below this length vanilla's {@code Vec3d.normalize} yields the zero vector. */
+    private static final double NORMALIZE_EPSILON = 1.0E-4;
 
     private FarChunkProbe() {}
 
     /**
-     * Runs the probe from the section at {@code origin}, toward the neighbour across a face on
-     * {@code axis}, back to the camera at ({@code cameraX}, {@code cameraY}, {@code cameraZ}).
+     * Runs the probe from the neighbour section at {@code origin} entered through a face on
+     * {@code axis}, toward the camera at ({@code cameraX}, {@code cameraY}, {@code cameraZ}).
      *
-     * @param originX              block origin of the section being walked from; vanilla 26.3
-     *                             starts the ray at a corner of that section, not of the neighbour
      * @param cameraSectionCenterX camera section origin plus eight, per axis; picks the corner
-     *                             of the section the ray starts from
+     *                             of the neighbour the ray starts from
      * @param step                 ray advance per iteration in blocks
-     * @param worldTopY            {@code ViewArea.maxY()}, the highest block; a point above it
-     *                             or below {@code worldBottomY} leaves the world, which passes
-     * @param worldBottomY         {@code ViewArea.minY()}, the lowest block
+     * @param worldTopYExclusive   one past the highest block, as {@code HeightLimitView.getTopY()}
+     *                             returns it (320 for the overworld); a point above it or below
+     *                             {@code worldBottomY} leaves the world, which passes
+     * @param worldBottomY         inclusive bottom of the world
      * @return true when every probed section is in the graph or the ray left the world
      */
     public static boolean reachesCamera(
@@ -53,50 +52,43 @@ public final class FarChunkProbe {
             int cameraSectionCenterX, int cameraSectionCenterY, int cameraSectionCenterZ,
             double cameraX, double cameraY, double cameraZ,
             double step,
-            int worldTopY, int worldBottomY,
+            int worldTopYExclusive, int worldBottomY,
             GraphLookup graph) {
-        boolean maxX = axis == Direction.Axis.X
-                ? cameraSectionCenterX > originX
-                : cameraSectionCenterX < originX;
-        boolean maxY = axis == Direction.Axis.Y
-                ? cameraSectionCenterY > originY
-                : cameraSectionCenterY < originY;
-        boolean maxZ = axis == Direction.Axis.Z
-                ? cameraSectionCenterZ > originZ
-                : cameraSectionCenterZ < originZ;
-        // new Vector3d(origin + (max ? 16 : 0)): int arithmetic, then widened.
-        double pointX = originX + (maxX ? 16 : 0);
-        double pointY = originY + (maxY ? 16 : 0);
-        double pointZ = originZ + (maxZ ? 16 : 0);
+        double pointX = originX + (axis == Direction.Axis.X
+                ? (cameraSectionCenterX > originX ? 16 : 0)
+                : (cameraSectionCenterX < originX ? 16 : 0));
+        double pointY = originY + (axis == Direction.Axis.Y
+                ? (cameraSectionCenterY > originY ? 16 : 0)
+                : (cameraSectionCenterY < originY ? 16 : 0));
+        double pointZ = originZ + (axis == Direction.Axis.Z
+                ? (cameraSectionCenterZ > originZ ? 16 : 0)
+                : (cameraSectionCenterZ < originZ ? 16 : 0));
 
-        // new Vector3d(camera).sub(point).normalize().mul(step). A zero-length vector
-        // normalizes to NaN in JOML; the loop below then never runs, as in vanilla, because
-        // the camera is at the corner and the distance test fails first.
-        double stepX = cameraX - pointX;
-        double stepY = cameraY - pointY;
-        double stepZ = cameraZ - pointZ;
-        double invLength = org.joml.Math.invsqrt(
-                org.joml.Math.fma(stepX, stepX, org.joml.Math.fma(stepY, stepY, stepZ * stepZ)));
-        stepX = stepX * invLength;
-        stepY = stepY * invLength;
-        stepZ = stepZ * invLength;
-        stepX = stepX * step;
-        stepY = stepY * step;
-        stepZ = stepZ * step;
+        double toCameraX = cameraX - pointX;
+        double toCameraY = cameraY - pointY;
+        double toCameraZ = cameraZ - pointZ;
+        double length = Math.sqrt(toCameraX * toCameraX + toCameraY * toCameraY + toCameraZ * toCameraZ);
+        double stepX = 0.0;
+        double stepY = 0.0;
+        double stepZ = 0.0;
+        if (!(length < NORMALIZE_EPSILON)) {
+            stepX = toCameraX / length * step;
+            stepY = toCameraY / length * step;
+            stepZ = toCameraZ / length * step;
+        }
 
         while (true) {
-            // point.distanceSquared(camera): this minus the argument.
-            double dx = pointX - cameraX;
-            double dy = pointY - cameraY;
-            double dz = pointZ - cameraZ;
-            if (!(org.joml.Math.fma(dx, dx, org.joml.Math.fma(dy, dy, dz * dz))
+            double remainingX = cameraX - pointX;
+            double remainingY = cameraY - pointY;
+            double remainingZ = cameraZ - pointZ;
+            if (!(remainingX * remainingX + remainingY * remainingY + remainingZ * remainingZ
                     > NEAR_CAMERA_DISTANCE_SQUARED)) {
                 return true;
             }
-            pointX = pointX + stepX;
-            pointY = pointY + stepY;
-            pointZ = pointZ + stepZ;
-            if (pointY > (double) worldTopY || pointY < (double) worldBottomY) {
+            pointX += stepX;
+            pointY += stepY;
+            pointZ += stepZ;
+            if (pointY > (double) worldTopYExclusive || pointY < (double) worldBottomY) {
                 return true;
             }
             if (!graph.contains(

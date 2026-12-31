@@ -6,7 +6,6 @@ package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.nvidia.rtxremix.minecraft.terrain.visibility.VisibilityGraphBuffers;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.TimeSlicedWorkQueue;
-import com.nvidia.rtxremix.minecraft.terrain.visibility.RenderableChunksBuffers;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.HierarchicalFrustumCuller;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.FarChunkProbe;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.ChunkSlotMoveLog;
@@ -16,7 +15,6 @@ import com.nvidia.rtxremix.minecraft.terrain.visibility.BuiltChunkFrustumIndex;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.google.common.collect.Queues;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import org.joml.FrustumIntersection;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Final;
@@ -28,34 +26,37 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.SectionOcclusionGraph;
-import net.minecraft.client.renderer.SectionOcclusionGraph.GraphStorage;
-import net.minecraft.client.renderer.SectionOcclusionGraph.Node;
-import net.minecraft.client.renderer.SectionOcclusionGraph.SectionToNodeMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;
+import net.minecraft.client.renderer.LevelRenderer.RenderChunkStorage;
+import net.minecraft.client.renderer.LevelRenderer.RenderInfoMap;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.phys.Vec3;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 /**
- * Takes over vanilla's chunk visibility preparation on three fronts: it runs
+ * Takes over vanilla's chunk visibility preparation, part of {@code LevelRenderer} before 1.20.2, on three fronts: it runs
  * the full visibility walk on a dedicated low-priority executor so long view
  * distances cannot starve terrain capture or the render thread, it builds and
  * publishes the coarse {@code BuiltChunkFrustumIndex} that bulk-accepts or
@@ -65,11 +66,11 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>It also labels each phase for the profiler.
  */
-@Mixin(SectionOcclusionGraph.class)
+@Mixin(LevelRenderer.class)
 public abstract class ChunkRenderingDataPreparerMixin {
     @Shadow
     @Final
-    private AtomicReference<?> currentGraph;
+    private AtomicReference<RenderChunkStorage> renderChunkStorage;
 
     /** Vanilla's neighbour order; the walk must visit directions in this order. */
     @Shadow
@@ -82,16 +83,28 @@ public abstract class ChunkRenderingDataPreparerMixin {
     private static double CEILED_SECTION_DIAGONAL;
 
     @Shadow
+    @Final
+    private ObjectArrayList<RenderChunkInfo> renderChunksInFrustum;
+
+    /** When vanilla next repeats a full walk that met a section without its neighbours. */
+    @Shadow
+    @Final
+    private AtomicLong nextFullUpdateMillis;
+
+    @Shadow
     private ViewArea viewArea;
+
+    @Shadow
+    private ClientLevel level;
 
     /** Vanilla's neighbour lookup: null beyond the view distance or the world's height. */
     @Shadow
     protected abstract ChunkRenderDispatcher.RenderChunk getRelativeFrom(
             BlockPos cameraSectionOrigin, ChunkRenderDispatcher.RenderChunk chunk, Direction direction);
 
-    /** Vanilla's horizontal view-distance test between two section origins. */
+    /** Vanilla's test for a section at the rim of the view distance, whose neighbours never load. */
     @Shadow
-    protected abstract boolean isInViewDistance(BlockPos cameraSectionOrigin, BlockPos origin);
+    protected abstract boolean closeToBorder(BlockPos cameraSectionOrigin, ChunkRenderDispatcher.RenderChunk chunk);
 
     /**
      * {@code -Drtxremix.vanillaVisibilityWalk=true} leaves the visibility walk to vanilla with
@@ -121,7 +134,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
      * behind the published index, one being filled. Offered by whichever side wins the retire
      * (see {@link BuiltChunkFrustumIndex#tryRetire}), polled by the visibility thread.
      */
-    private final ConcurrentLinkedQueue<HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk>> rtxremix$cullerPool =
+    private final ConcurrentLinkedQueue<HierarchicalFrustumCuller<RenderChunkInfo>> rtxremix$cullerPool =
             new ConcurrentLinkedQueue<>();
 
     /**
@@ -139,8 +152,10 @@ public abstract class ChunkRenderingDataPreparerMixin {
      */
     private final TimeSlicedWorkQueue<Object> rtxremix$propagationQueue = new TimeSlicedWorkQueue<>(
             rtxremix$PROPAGATION_BUDGET_NANOS, rtxremix$PROPAGATION_MINIMUM_POLLS, System::nanoTime);
-    /** Seed queue of the state whose entries {@link #rtxremix$propagationQueue} holds. */
-    private BlockingQueue<?> rtxremix$propagationSeeds;
+    /** The state whose entries {@link #rtxremix$propagationQueue} holds. */
+    private Object rtxremix$propagationState;
+    /** The state vanilla loaded for the current frame's propagation. */
+    private Object rtxremix$frameState;
 
     private static final ThreadLocal<ArrayDeque<ProfileScope>> rtxremix$storageScope = new ThreadLocal<>();
     private static final ThreadLocal<ArrayDeque<ProfileScope>> rtxremix$frustumScope = new ThreadLocal<>();
@@ -149,16 +164,28 @@ public abstract class ChunkRenderingDataPreparerMixin {
     private static final ThreadLocal<ArrayDeque<ProfileScope>> rtxremix$seedScope = new ThreadLocal<>();
     private static final ThreadLocal<ArrayDeque<ProfileScope>> rtxremix$walkScope = new ThreadLocal<>();
 
-    @Inject(method = "waitAndReset", at = @At("HEAD"))
-    private void rtxremix$storageHead(ViewArea storage, CallbackInfo ci) {
-        rtxremix$open(rtxremix$storageScope, "ChunkVisibility.setStorage");
-        // The initial empty state vanilla builds below takes the current buffers; size them
-        // for the new storage first.
-        VisibilityGraphBuffers.configure(storage != null ? storage.sections.length : 0);
+    /** Vanilla has waited for the walk in flight and is about to build the new storage's empty state. */
+    @Inject(
+            method = "allChanged",
+            at = @At(
+                    value = "NEW",
+                    target = "(I)Lnet/minecraft/client/renderer/LevelRenderer$RenderChunkStorage;"))
+    private void rtxremix$storageChanged(CallbackInfo ci) {
+        rtxremix$openGraphScope(rtxremix$storageScope, "ChunkVisibility.setStorage");
+        // The empty state takes the current buffers; size them for the new storage first.
+        rtxremix$resetVisibility(viewArea.chunks.length);
+        rtxremix$closeGraphScope(rtxremix$storageScope);
     }
 
-    @Inject(method = "waitAndReset", at = @At("RETURN"))
-    private void rtxremix$storageReturn(ViewArea storage, CallbackInfo ci) {
+    @Inject(method = "setLevel", at = @At("RETURN"))
+    private void rtxremix$storageDropped(ClientLevel world, CallbackInfo ci) {
+        if (world == null) {
+            rtxremix$resetVisibility(0);
+        }
+    }
+
+    private void rtxremix$resetVisibility(int chunkCount) {
+        VisibilityGraphBuffers.configure(chunkCount);
         BuiltChunkFrustumIndex retired = rtxremix$frustumIndex;
         rtxremix$frustumIndex = null;
         if (retired != null) {
@@ -168,48 +195,45 @@ public abstract class ChunkRenderingDataPreparerMixin {
         rtxremix$cullerPool.clear();
         rtxremix$frustumIndexBuild.remove();
         rtxremix$propagationQueue.clear();
-        rtxremix$propagationSeeds = null;
-        rtxremix$close(rtxremix$storageScope);
+        rtxremix$propagationState = null;
+        rtxremix$frameState = null;
     }
 
-    @Inject(method = "addSectionsInFrustum", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$frustumHead(Frustum frustum, List<ChunkRenderDispatcher.RenderChunk> builtChunks, CallbackInfo ci) {
-        rtxremix$open(rtxremix$frustumScope, "ChunkVisibility.applyFrustum", rtxremix$sizeOf(builtChunks));
-        if (MinecraftRuntime.isRtxEnabled() && rtxremix$applyFrustumIndex(frustum, builtChunks)) {
-            rtxremix$captureCount(rtxremix$frustumScope, rtxremix$sizeOf(builtChunks));
-            rtxremix$close(rtxremix$frustumScope);
+    @Inject(method = "applyFrustum", at = @At("HEAD"), cancellable = true)
+    private void rtxremix$frustumHead(Frustum frustum, CallbackInfo ci) {
+        rtxremix$openGraphScope(rtxremix$frustumScope, "ChunkVisibility.applyFrustum", renderChunksInFrustum.size());
+        if (MinecraftRuntime.isRtxEnabled() && rtxremix$applyFrustumIndex(frustum)) {
+            rtxremix$captureCount(rtxremix$frustumScope, renderChunksInFrustum.size());
+            rtxremix$closeGraphScope(rtxremix$frustumScope);
             ci.cancel();
         }
     }
 
-    @Inject(method = "addSectionsInFrustum", at = @At("RETURN"))
-    private void rtxremix$frustumReturn(Frustum frustum, List<ChunkRenderDispatcher.RenderChunk> builtChunks, CallbackInfo ci) {
-        rtxremix$captureCount(rtxremix$frustumScope, rtxremix$sizeOf(builtChunks));
-        rtxremix$close(rtxremix$frustumScope);
+    @Inject(method = "applyFrustum", at = @At("RETURN"))
+    private void rtxremix$frustumReturn(Frustum frustum, CallbackInfo ci) {
+        rtxremix$captureCount(rtxremix$frustumScope, renderChunksInFrustum.size());
+        rtxremix$closeGraphScope(rtxremix$frustumScope);
     }
 
-    @Inject(method = "update", at = @At("HEAD"))
+    @Inject(
+            method = "setupRender",
+            at = @At(
+                    value = "INVOKE_STRING",
+                    target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+                    args = "ldc=update"))
     private void rtxremix$prepareHead(
-            boolean spectator,
-            Camera camera,
-            Frustum frustum,
-            List<ChunkRenderDispatcher.RenderChunk> builtChunks,
-            CallbackInfo ci) {
-        rtxremix$open(rtxremix$prepareScope, "ChunkVisibility.prepare", rtxremix$sizeOf(builtChunks));
+            Camera camera, Frustum frustum, boolean hasForcedFrustum, boolean spectator, CallbackInfo ci) {
+        rtxremix$openGraphScope(rtxremix$prepareScope, "ChunkVisibility.prepare", renderChunksInFrustum.size());
     }
 
-    @Inject(method = "update", at = @At("RETURN"))
+    @Inject(method = "setupRender", at = @At("RETURN"))
     private void rtxremix$prepareReturn(
-            boolean spectator,
-            Camera camera,
-            Frustum frustum,
-            List<ChunkRenderDispatcher.RenderChunk> builtChunks,
-            CallbackInfo ci) {
-        rtxremix$close(rtxremix$prepareScope);
+            Camera camera, Frustum frustum, boolean hasForcedFrustum, boolean spectator, CallbackInfo ci) {
+        rtxremix$closeGraphScope(rtxremix$prepareScope);
     }
 
     @Redirect(
-            method = "scheduleFullUpdate",
+            method = "setupRender",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/Util;backgroundExecutor()Ljava/util/concurrent/ExecutorService;"
@@ -224,9 +248,9 @@ public abstract class ChunkRenderingDataPreparerMixin {
      * A full walk is about to construct its state: hand it the other buffer set. Runs for
      * vanilla's walk too, since the reused set, list and map are what its state is made of.
      */
-    @Dynamic("Synthetic lambda is method_52820 under Fabric intermediary and m_292693_ under Forge SRG")
+    @Dynamic("Synthetic lambda is method_38548 under Fabric intermediary and m_234291_ under Forge SRG")
     @Inject(
-            method = {"lambda$scheduleFullUpdate$2", "method_52820", "m_292693_"},
+            method = {"lambda$setupRender$2", "method_38548", "m_234291_"},
             at = @At("HEAD"),
             remap = false)
     private void rtxremix$beginFrustumIndex(
@@ -244,15 +268,12 @@ public abstract class ChunkRenderingDataPreparerMixin {
         }
     }
 
-    // The second AtomicReference write publishes field_45624; the writes on
-    // either side install and clear the in-progress event sink.
-    @Dynamic("Synthetic lambda is method_52820 under Fabric intermediary and m_292693_ under Forge SRG")
+    @Dynamic("Synthetic lambda is method_38548 under Fabric intermediary and m_234291_ under Forge SRG")
     @Redirect(
-            method = {"lambda$scheduleFullUpdate$2", "method_52820", "m_292693_"},
+            method = {"lambda$setupRender$2", "method_38548", "m_234291_"},
             at = @At(
                     value = "INVOKE",
-                    target = "Ljava/util/concurrent/atomic/AtomicReference;set(Ljava/lang/Object;)V",
-                    ordinal = 1
+                    target = "Ljava/util/concurrent/atomic/AtomicReference;set(Ljava/lang/Object;)V"
             ),
             remap = false)
     private void rtxremix$publishFrustumIndex(
@@ -282,7 +303,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
         if (superseded == null) {
             return;
         }
-        HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk> culler = superseded.tryRetire();
+        HierarchicalFrustumCuller<RenderChunkInfo> culler = superseded.tryRetire();
         if (culler != null && rtxremix$cullerPool.size() < 2) {
             rtxremix$cullerPool.offer(culler);
         }
@@ -297,24 +318,23 @@ public abstract class ChunkRenderingDataPreparerMixin {
     }
 
     @Redirect(
-            method = "runUpdates",
+            method = "updateRenderChunks",
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/LinkedHashSet;add(Ljava/lang/Object;)Z"
             ))
-    private boolean rtxremix$indexVisibleChunk(LinkedHashSet<Node> chunks, Object chunkInfo) {
-        return rtxremix$visit(chunks, (Node) chunkInfo);
+    private boolean rtxremix$indexVisibleChunk(LinkedHashSet<RenderChunkInfo> chunks, Object chunkInfo) {
+        return rtxremix$visit(chunks, (RenderChunkInfo) chunkInfo);
     }
 
-    private boolean rtxremix$visit(LinkedHashSet<Node> chunks, Node chunkInfo) {
+    private boolean rtxremix$visit(LinkedHashSet<RenderChunkInfo> chunks, RenderChunkInfo chunkInfo) {
         if (!chunks.add(chunkInfo)) {
             return false;
         }
 
-        ChunkRenderDispatcher.RenderChunk chunk = chunkInfo.section;
         BuiltChunkFrustumIndexBuild build = rtxremix$frustumIndexBuild.get();
         if (build != null) {
-            build.add(chunks, chunk);
+            build.add(chunks, chunkInfo);
             return true;
         }
 
@@ -325,7 +345,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
         BuiltChunkFrustumIndex index = rtxremix$frustumIndex;
         if (index != null && index.chunks() == chunks && index.tryAcquire()) {
             try {
-                index.add(chunk);
+                index.add(chunkInfo);
             } finally {
                 rtxremix$releaseIndex(index);
             }
@@ -333,31 +353,43 @@ public abstract class ChunkRenderingDataPreparerMixin {
         return true;
     }
 
-    @Inject(method = "runPartialUpdate", at = @At("HEAD"))
+    @Inject(
+            method = "setupRender",
+            at = @At(
+                    value = "INVOKE_STRING",
+                    target = "Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V",
+                    args = "ldc=partial_update"))
     private void rtxremix$graphHead(
-            boolean spectator,
-            Frustum frustum,
-            List<ChunkRenderDispatcher.RenderChunk> builtChunks,
-            Vec3 cameraPos,
-            CallbackInfo ci) {
-        rtxremix$open(rtxremix$graphScope, "ChunkVisibility.rebuildGraph", rtxremix$sizeOf(builtChunks));
+            Camera camera, Frustum frustum, boolean hasForcedFrustum, boolean spectator, CallbackInfo ci) {
+        rtxremix$openGraphScope(rtxremix$graphScope, "ChunkVisibility.rebuildGraph", renderChunksInFrustum.size());
     }
 
-    @Inject(method = "runPartialUpdate", at = @At("RETURN"))
+    @Inject(
+            method = "setupRender",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/concurrent/atomic/AtomicBoolean;set(Z)V"))
     private void rtxremix$graphReturn(
-            boolean spectator,
-            Frustum frustum,
-            List<ChunkRenderDispatcher.RenderChunk> builtChunks,
-            Vec3 cameraPos,
-            CallbackInfo ci) {
+            Camera camera, Frustum frustum, boolean hasForcedFrustum, boolean spectator, CallbackInfo ci) {
         rtxremix$budgetHit(rtxremix$graphScope, rtxremix$propagationQueue.budgetHit());
-        rtxremix$close(rtxremix$graphScope);
+        rtxremix$closeGraphScope(rtxremix$graphScope);
+    }
+
+    /** Remembers which state vanilla propagates into this frame; re-reading it could see a newer one. */
+    @ModifyExpressionValue(
+            method = "setupRender",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/concurrent/atomic/AtomicReference;get()Ljava/lang/Object;"))
+    private Object rtxremix$rememberFrameState(Object state) {
+        rtxremix$frameState = state;
+        return state;
     }
 
     // Vanilla only propagates when new seeds arrived. Sections left over from a budgeted
     // slice must keep draining even on frames with no new seeds.
     @Redirect(
-            method = "runPartialUpdate",
+            method = "setupRender",
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/concurrent/BlockingQueue;isEmpty()Z",
@@ -367,7 +399,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
         if (!MinecraftRuntime.isRtxEnabled()) {
             return seeds.isEmpty();
         }
-        rtxremix$dropForeignPropagationWork(seeds);
+        rtxremix$dropForeignPropagationWork();
         return seeds.isEmpty() && !rtxremix$propagationQueue.hasPendingWork();
     }
 
@@ -375,7 +407,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
     // persistent sliced queue instead bounds the walk to this frame's budget and resumes it
     // from the same entries next frame.
     @Redirect(
-            method = "runPartialUpdate",
+            method = "setupRender",
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/google/common/collect/Queues;newArrayDeque()Ljava/util/ArrayDeque;",
@@ -390,16 +422,11 @@ public abstract class ChunkRenderingDataPreparerMixin {
         return rtxremix$propagationQueue;
     }
 
-    /**
-     * Leftover entries index into the state that produced them; a publish invalidates them.
-     * Each state owns its seed queue, so the queue vanilla is about to drain identifies the
-     * state it loaded for this frame. Re-reading the published state here instead could
-     * observe a newer one and leave this frame's leftovers tagged as that state's own.
-     */
-    private void rtxremix$dropForeignPropagationWork(BlockingQueue<?> seeds) {
-        if (rtxremix$propagationSeeds != seeds) {
+    /** Leftover entries index into the state that produced them; a publish invalidates them. */
+    private void rtxremix$dropForeignPropagationWork() {
+        if (rtxremix$propagationState != rtxremix$frameState) {
             rtxremix$propagationQueue.clear();
-            rtxremix$propagationSeeds = seeds;
+            rtxremix$propagationState = rtxremix$frameState;
         }
     }
 
@@ -408,7 +435,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
             Camera camera,
             Queue<?> queue,
             CallbackInfo ci) {
-        rtxremix$open(rtxremix$seedScope, "ChunkVisibility.seedQueue", rtxremix$sizeOf(queue));
+        rtxremix$openGraphScope(rtxremix$seedScope, "ChunkVisibility.seedQueue", rtxremix$sizeOf(queue));
     }
 
     @Inject(method = "initializeQueueForFullUpdate", at = @At("RETURN"))
@@ -416,7 +443,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
             Camera camera,
             Queue<?> queue,
             CallbackInfo ci) {
-        rtxremix$close(rtxremix$seedScope);
+        rtxremix$closeGraphScope(rtxremix$seedScope);
     }
 
     /**
@@ -429,66 +456,63 @@ public abstract class ChunkRenderingDataPreparerMixin {
      * traversal, arithmetic and evaluation order and holds the ray in doubles and one mutable
      * position, so the visible set is identical and the walk allocates only graph nodes.
      */
-    @Inject(method = "runUpdates", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "updateRenderChunks", at = @At("HEAD"), cancellable = true)
     private void rtxremix$walkVisibleGraph(
-            GraphStorage renderableChunks,
+            LinkedHashSet<RenderChunkInfo> chunks,
+            RenderInfoMap infos,
             Vec3 cameraPos,
-            Queue<Node> queue,
+            Queue<RenderChunkInfo> queue,
             boolean culling,
-            Consumer<ChunkRenderDispatcher.RenderChunk> chunkConsumer,
             CallbackInfo ci) {
-        rtxremix$open(rtxremix$walkScope, "ChunkVisibility.walkVisibleGraph", rtxremix$sizeOf(queue));
+        rtxremix$openGraphScope(rtxremix$walkScope, "ChunkVisibility.walkVisibleGraph", rtxremix$sizeOf(queue));
         if (!MinecraftRuntime.isRtxEnabled() || rtxremix$VANILLA_WALK) {
             return;
         }
         try {
-            rtxremix$walk(renderableChunks, cameraPos, queue, culling, chunkConsumer);
+            rtxremix$walk(chunks, infos, cameraPos, queue, culling);
         } finally {
-            rtxremix$close(rtxremix$walkScope);
+            rtxremix$closeGraphScope(rtxremix$walkScope);
         }
-        if (rtxremix$LOG_VISIBLE_SET) rtxremix$logVisibleSet("port", renderableChunks);
+        if (rtxremix$LOG_VISIBLE_SET) rtxremix$logVisibleSet("port", chunks);
         ci.cancel();
     }
 
-    @Inject(method = "runUpdates", at = @At("RETURN"))
+    @Inject(method = "updateRenderChunks", at = @At("RETURN"))
     private void rtxremix$walkReturn(
-            GraphStorage renderableChunks,
+            LinkedHashSet<RenderChunkInfo> chunks,
+            RenderInfoMap infos,
             Vec3 cameraPos,
-            Queue<Node> queue,
+            Queue<RenderChunkInfo> queue,
             boolean culling,
-            Consumer<ChunkRenderDispatcher.RenderChunk> chunkConsumer,
             CallbackInfo ci) {
-        rtxremix$close(rtxremix$walkScope);
-        if (rtxremix$LOG_VISIBLE_SET) rtxremix$logVisibleSet("vanilla", renderableChunks);
+        rtxremix$closeGraphScope(rtxremix$walkScope);
+        if (rtxremix$LOG_VISIBLE_SET) rtxremix$logVisibleSet("vanilla", chunks);
     }
 
     /** Order-independent signature of the visible set: size and a hash of every section origin. */
-    private static void rtxremix$logVisibleSet(String walk, GraphStorage renderableChunks) {
+    private static void rtxremix$logVisibleSet(String walk, LinkedHashSet<RenderChunkInfo> chunks) {
         long hash = 0;
-        for (Node info : renderableChunks.renderSections) {
-            hash += (info.section.getOrigin().asLong() * 0x9E3779B97F4A7C15L) ^ 0x632BE59BD9B4E019L;
+        for (RenderChunkInfo info : chunks) {
+            hash += (info.chunk.getOrigin().asLong() * 0x9E3779B97F4A7C15L) ^ 0x632BE59BD9B4E019L;
         }
-        long signature = hash ^ ((long) renderableChunks.renderSections.size() << 48);
+        long signature = hash ^ ((long) chunks.size() << 48);
         if (signature != rtxremix$lastVisibleSetSignature) {
             rtxremix$lastVisibleSetSignature = signature;
             MinecraftRuntime.LOGGER.info("Visible set ({} walk): {} sections, hash {}",
-                    walk, renderableChunks.renderSections.size(), Long.toHexString(hash));
+                    walk, chunks.size(), Long.toHexString(hash));
         }
     }
 
     private void rtxremix$walk(
-            GraphStorage renderableChunks,
+            LinkedHashSet<RenderChunkInfo> chunks,
+            RenderInfoMap infos,
             Vec3 cameraPos,
-            Queue<Node> queue,
-            boolean culling,
-            Consumer<ChunkRenderDispatcher.RenderChunk> chunkConsumer) {
+            Queue<RenderChunkInfo> queue,
+            boolean culling) {
         ViewArea storage = viewArea;
-        SectionToNodeMap infos = renderableChunks.sectionToNodeMap;
-        LinkedHashSet<Node> chunks = renderableChunks.renderSections;
-        Long2ObjectMap<List<ChunkRenderDispatcher.RenderChunk>> unbuiltByChunk = renderableChunks.chunksWaitingForNeighbors;
-        ChunkInfoPool infoPool = ((RenderableChunksBuffers) renderableChunks).rtxremix$infoPool();
+        ChunkInfoPool infoPool = VisibilityGraphBuffers.infoPool(chunks);
         Direction[] directions = DIRECTIONS;
-        LevelHeightAccessor world = storage.getLevelHeightAccessor();
+        LevelHeightAccessor world = level;
         BlockPos cameraSectionOrigin = new BlockPos(
                 Mth.floor(cameraPos.x / 16.0) * 16,
                 Mth.floor(cameraPos.y / 16.0) * 16,
@@ -496,22 +520,24 @@ public abstract class ChunkRenderingDataPreparerMixin {
         int cameraSectionCenterX = cameraSectionOrigin.getX() + 8;
         int cameraSectionCenterY = cameraSectionOrigin.getY() + 8;
         int cameraSectionCenterZ = cameraSectionOrigin.getZ() + 8;
+        // Vanilla sets the entity view scale here, on whichever thread walks.
+        Options options = Minecraft.getInstance().options;
+        Entity.setViewScale(Mth.clamp(options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5)
+                * options.entityDistanceScaling().get());
         // One position serves every probed step of every probe in the walk, where vanilla
-        // allocated a fresh BlockPos per step. Sound while getRenderedChunk only derives
+        // allocated a fresh BlockPos per step. Sound while getRenderChunkAt only derives
         // array indices from the position it is handed; a lookup that kept or keyed by it
         // would alias every probe to the last step.
         BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
         FarChunkProbe.GraphLookup graph = (x, y, z) -> {
-            ChunkRenderDispatcher.RenderChunk passed = storage.getRenderSectionAt(probe.set(x, y, z));
+            ChunkRenderDispatcher.RenderChunk passed = storage.getRenderChunkAt(probe.set(x, y, z));
             return passed != null && infos.get(passed) != null;
         };
 
         while (!queue.isEmpty()) {
-            Node chunkInfo = queue.poll();
-            ChunkRenderDispatcher.RenderChunk chunk = chunkInfo.section;
-            if (rtxremix$visit(chunks, chunkInfo)) {
-                chunkConsumer.accept(chunk);
-            }
+            RenderChunkInfo chunkInfo = queue.poll();
+            ChunkRenderDispatcher.RenderChunk chunk = chunkInfo.chunk;
+            rtxremix$visit(chunks, chunkInfo);
             BlockPos origin = chunk.getOrigin();
             boolean far = Math.abs(origin.getX() - cameraSectionOrigin.getX()) > 60
                     || Math.abs(origin.getY() - cameraSectionOrigin.getY()) > 60
@@ -526,7 +552,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
                     continue;
                 }
                 if (culling && chunkInfo.hasSourceDirections()) {
-                    ChunkRenderDispatcher.CompiledSection data = chunk.getCompiled();
+                    ChunkRenderDispatcher.CompiledChunk data = chunk.getCompiledChunk();
                     boolean visibleThrough = false;
                     for (int i = 0; i < directions.length; i++) {
                         if (chunkInfo.hasSourceDirection(i)
@@ -554,43 +580,30 @@ public abstract class ChunkRenderingDataPreparerMixin {
                     }
                 }
 
-                Node neighbourInfo = infos.get(neighbour);
+                RenderChunkInfo neighbourInfo = infos.get(neighbour);
                 if (neighbourInfo != null) {
                     neighbourInfo.addSourceDirection(direction);
-                    continue;
-                }
-                Node discovered = infoPool.acquire(neighbour, direction, chunkInfo.step + 1);
-                discovered.setDirections(chunkInfo.directions, direction);
-                if (neighbour.hasAllNeighbors()) {
+                } else if (neighbour.hasAllNeighbors()) {
+                    RenderChunkInfo discovered = infoPool.acquire(neighbour, direction, chunkInfo.step + 1);
+                    discovered.setDirections(chunkInfo.directions, direction);
                     queue.add(discovered);
                     infos.put(neighbour, discovered);
-                } else if (isInViewDistance(cameraSectionOrigin, neighbour.getOrigin())) {
-                    infos.put(neighbour, discovered);
-                    long chunkKey = ChunkPos.asLong(neighbour.getOrigin());
-                    List<ChunkRenderDispatcher.RenderChunk> unbuilt = unbuiltByChunk.get(chunkKey);
-                    if (unbuilt == null) {
-                        unbuilt = new ArrayList<>();
-                        unbuiltByChunk.put(chunkKey, unbuilt);
-                    }
-                    unbuilt.add(neighbour);
+                } else if (!closeToBorder(cameraSectionOrigin, chunk)) {
+                    nextFullUpdateMillis.set(System.currentTimeMillis() + 500L);
                 }
             }
         }
-    }
-
-    private static int rtxremix$sizeOf(List<?> values) {
-        return values == null ? -1 : values.size();
     }
 
     private static int rtxremix$sizeOf(Queue<?> values) {
         return values == null ? -1 : values.size();
     }
 
-    private static void rtxremix$open(ThreadLocal<ArrayDeque<ProfileScope>> holder, String phaseName) {
-        rtxremix$open(holder, phaseName, -1);
+    private static void rtxremix$openGraphScope(ThreadLocal<ArrayDeque<ProfileScope>> holder, String phaseName) {
+        rtxremix$openGraphScope(holder, phaseName, -1);
     }
 
-    private static void rtxremix$open(ThreadLocal<ArrayDeque<ProfileScope>> holder, String phaseName, int captureCount) {
+    private static void rtxremix$openGraphScope(ThreadLocal<ArrayDeque<ProfileScope>> holder, String phaseName, int captureCount) {
         if (!ProfileScope.isDeepProfilingEnabled()) {
             return;
         }
@@ -636,7 +649,7 @@ public abstract class ChunkRenderingDataPreparerMixin {
         }
     }
 
-    private static void rtxremix$close(ThreadLocal<ArrayDeque<ProfileScope>> holder) {
+    private static void rtxremix$closeGraphScope(ThreadLocal<ArrayDeque<ProfileScope>> holder) {
         if (!ProfileScope.isDeepProfilingEnabled()) {
             return;
         }
@@ -652,14 +665,13 @@ public abstract class ChunkRenderingDataPreparerMixin {
         }
     }
 
-    private boolean rtxremix$applyFrustumIndex(
-            Frustum frustum,
-            List<ChunkRenderDispatcher.RenderChunk> builtChunks) {
+    private boolean rtxremix$applyFrustumIndex(Frustum frustum) {
         BuiltChunkFrustumIndex index = rtxremix$frustumIndex;
-        if (index == null || index.state() != currentGraph.get() || !index.tryAcquire()) {
+        if (index == null || index.state() != renderChunkStorage.get() || !index.tryAcquire()) {
             return false;
         }
         try {
+            renderChunksInFrustum.clear();
             // Slots re-originned since this index was last reconciled may have left their
             // cached cells; the index re-buckets exactly those sections before it is queried.
             index.reconcile(ChunkSlotMoveLog.RENDER_THREAD);
@@ -687,15 +699,11 @@ public abstract class ChunkRenderingDataPreparerMixin {
                         }
                         return HierarchicalFrustumCuller.OUTSIDE;
                     },
-                    chunk -> frustum.isVisible(chunk.getBoundingBox()),
-                    builtChunks::add);
+                    info -> frustum.isVisible(info.chunk.getBoundingBox()),
+                    renderChunksInFrustum::add);
             return true;
         } finally {
             rtxremix$releaseIndex(index);
         }
     }
 }
-
-
-
-

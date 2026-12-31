@@ -4,13 +4,16 @@
  */
 package com.nvidia.rtxremix.minecraft.gl;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.nvidia.rtxremix.InteropInfo;
 import com.nvidia.rtxremix.RemixBridge;
 import com.nvidia.rtxremix.TextureFormat;
+import org.lwjgl.opengl.EXTMemoryObject;
 import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.ByteBuffer;
 
 import static org.lwjgl.opengl.EXTMemoryObject.*;
 import static org.lwjgl.opengl.EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT;
@@ -27,6 +30,11 @@ import static org.lwjgl.opengl.GL45.*;
 
 /**
  * Imports Remix color and primary-depth images into OpenGL under one semaphore pair.
+ *
+ * <p>With GL timeline semaphores (NVIDIA) GL waits and signals on the GPU. Without them
+ * (AMD, Intel, or {@code -Drtxremix.interop.forceFallbackSync=true}) a
+ * {@link VulkanTimelineSync} waits for Remix on the CPU, and GL is finished before the
+ * CPU signals Remix: correct, at the cost of serialising the two APIs each frame.
  */
 public final class GlInterop {
     private static final Logger LOGGER = LoggerFactory.getLogger(GlInterop.class);
@@ -43,18 +51,39 @@ public final class GlInterop {
     private long lastWaitedVkDoneSemaphoreValue = -1;
     private int[] barrierTextures = new int[0];
     private int[] barrierLayouts = new int[0];
+    private int sourceFbo;
+    private int sourceFboTexture;
+    /** The CPU fallback, or null while GL syncs through timeline semaphores. */
+    private VulkanTimelineSync cpuSync;
 
-    public GlInterop(InteropInfo interopInfo) {
+    public GlInterop(InteropInfo interopInfo, boolean glSemaphoreSync) {
         if (interopInfo.dxvkDoneSemaphore_Handle == 0
                 || interopInfo.clientDoneSemaphore_Handle == 0) {
             throw new IllegalArgumentException("Remix interop semaphore handles must be nonzero");
         }
         dxvkDoneSemaphoreHandle = interopInfo.dxvkDoneSemaphore_Handle;
         clientDoneSemaphoreHandle = interopInfo.clientDoneSemaphore_Handle;
+        if (!glSemaphoreSync) {
+            cpuSync = new VulkanTimelineSync(
+                    dxvkDoneSemaphoreHandle, clientDoneSemaphoreHandle, glDeviceUuid());
+            LOGGER.info("GlInterop: CPU fallback sync through a Vulkan host wait/signal");
+            return;
+        }
         vkDoneSemaphore = importVulkanSemaphore(
                 dxvkDoneSemaphoreHandle, "dxvkDoneSemaphore_Handle");
         clientDoneSemaphore = importVulkanSemaphore(
                 clientDoneSemaphoreHandle, "clientDoneSemaphore_Handle");
+    }
+
+    /** The GL context's device UUID, or null when the driver reports none. */
+    private static ByteBuffer glDeviceUuid() {
+        // EXTMemoryObject qualified: EXTSemaphore declares the same names.
+        if (glGetInteger(EXTMemoryObject.GL_NUM_DEVICE_UUIDS_EXT) < 1) {
+            return null;
+        }
+        ByteBuffer uuid = ByteBuffer.allocateDirect(EXTMemoryObject.GL_UUID_SIZE_EXT);
+        EXTMemoryObject.glGetUnsignedBytei_vEXT(EXTMemoryObject.GL_DEVICE_UUID_EXT, 0, uuid);
+        return glGetError() == GL_NO_ERROR ? uuid : null;
     }
 
     private int importVulkanSemaphore(long win32Handle, String debugName) {
@@ -113,6 +142,11 @@ public final class GlInterop {
                             + info.dxvkDoneSemaphore_ValueToWait + " after "
                             + lastWaitedVkDoneSemaphoreValue);
         }
+        if (cpuSync != null) {
+            cpuSync.waitDxvkDone(info.dxvkDoneSemaphore_ValueToWait);
+            lastWaitedVkDoneSemaphoreValue = info.dxvkDoneSemaphore_ValueToWait;
+            return;
+        }
         drainStaleGlErrors();
         int result = RemixBridge.openglSemaphoreParameterui64vEXT(
                 vkDoneSemaphore,
@@ -138,6 +172,12 @@ public final class GlInterop {
 
     public void signalDone() {
         clientDoneSemaphoreValue++;
+        if (cpuSync != null) {
+            // Remix reads the image once signalled; no GL semaphore orders that, so finish GL first.
+            glFinish();
+            cpuSync.signalClientDone(clientDoneSemaphoreValue);
+            return;
+        }
         int result = RemixBridge.openglSemaphoreParameterui64vEXT(
                 clientDoneSemaphore,
                 RemixBridge.GL_TIMELINE_SEMAPHORE_VALUE_NV,
@@ -159,13 +199,35 @@ public final class GlInterop {
      * frame Remix has not written, for example while it compiles shaders.
      * {@link TextureOverlay} and the rain shader leave such a frame undrawn;
      * drawing it would composite the previous host frame into the next one.
+     *
+     * <p>The host frame is Minecraft's main render target color texture. The
+     * render backend owns that texture's framebuffers, so the interop reads it
+     * through a framebuffer of its own that only ever names it as a read source.
      */
-    public void copyFromFramebuffer(int sourceFbo) {
+    public void copyFromTexture(int sourceTexture) {
         drainStaleGlErrors();
-        if (!colorImage.available()) {
+        if (!colorImage.available() || sourceTexture <= 0) {
             return;
         }
+        if (sourceFbo == 0) {
+            sourceFbo = glCreateFramebuffers();
+            sourceFboTexture = 0;
+        }
+        // Attach every frame. When the window resizes, Minecraft deletes its main
+        // target and the driver can hand the new texture the same name; an
+        // attachment cached by name would keep reading the deleted, orphaned
+        // texture, freezing the host frame at the last image before the resize.
+        glNamedFramebufferTexture(sourceFbo, GL_COLOR_ATTACHMENT0, sourceTexture, 0);
+        if (sourceFboTexture == 0) {
+            glNamedFramebufferReadBuffer(sourceFbo, GL_COLOR_ATTACHMENT0);
+        }
+        checkGlError("glNamedFramebufferTexture(source)");
+        sourceFboTexture = sourceTexture;
         int destinationFbo = colorImage.framebuffer();
+        // A blit and a clear both honor the scissor test. GlStateManager keeps
+        // the backend's cached scissor state valid; the backend's own present
+        // blit runs with it disabled too.
+        GlStateManager._disableScissorTest();
         glBlitNamedFramebuffer(
                 sourceFbo,
                 destinationFbo,
@@ -182,11 +244,11 @@ public final class GlInterop {
         checkGlError("glBlitNamedFramebuffer");
 
         // A blit ignores the color mask and a clear honors it, so the mask
-        // limits the clear to alpha. RenderSystem keeps vanilla's cached mask
-        // valid; all channels enabled is the state vanilla presents in.
-        RenderSystem.colorMask(false, false, false, true);
+        // limits the clear to alpha. GlStateManager keeps the backend's cached
+        // mask valid; all channels enabled is the state the backend presents in.
+        GlStateManager._colorMask(false, false, false, true);
         glClearNamedFramebufferfv(destinationFbo, GL_COLOR, 0, TRANSPARENT);
-        RenderSystem.colorMask(true, true, true, true);
+        GlStateManager._colorMask(true, true, true, true);
         checkGlError("glClearNamedFramebufferfv");
     }
 
@@ -211,6 +273,11 @@ public final class GlInterop {
     }
 
     public void destroy() {
+        if (sourceFbo != 0) {
+            glDeleteFramebuffers(sourceFbo);
+            sourceFbo = 0;
+            sourceFboTexture = 0;
+        }
         colorImage.destroy();
         depthImage.destroy();
         if (vkDoneSemaphore != 0) {
@@ -220,6 +287,10 @@ public final class GlInterop {
         if (clientDoneSemaphore != 0) {
             glDeleteSemaphoresEXT(clientDoneSemaphore);
             clientDoneSemaphore = 0;
+        }
+        if (cpuSync != null) {
+            cpuSync.close();
+            cpuSync = null;
         }
         barrierTextures = new int[0];
         barrierLayouts = new int[0];

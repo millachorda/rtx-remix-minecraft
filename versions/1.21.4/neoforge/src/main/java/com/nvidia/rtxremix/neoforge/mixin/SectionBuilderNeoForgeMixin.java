@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.neoforge.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBuildCapture;
@@ -15,7 +16,6 @@ import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -60,10 +60,12 @@ public class SectionBuilderNeoForgeMixin {
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/level/block/state/BlockState;"
-                            + "isSolidRender(Lnet/minecraft/world/level/BlockGetter;"
-                            + "Lnet/minecraft/core/BlockPos;)Z"))
+                            + "isSolidRender()Z"))
     private boolean rtxremix$captureBlock(
-            BlockState state, BlockGetter world, BlockPos pos) {
+            BlockState state,
+            @Local(argsOnly = true) RenderChunkRegion world,
+            // compile's locals are the section's first and last positions, then the loop's.
+            @Local(ordinal = 2) BlockPos pos) {
         return SectionBuildCapture.captureBlock(state, world, pos);
     }
 

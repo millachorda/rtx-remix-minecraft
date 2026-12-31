@@ -17,6 +17,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.BlockLightSectionStorage;
 import net.minecraft.world.level.lighting.DataLayerStorageMap;
@@ -28,6 +29,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 /**
  * Replaces how a light storage publishes its thread-safe snapshot in {@code notifyChanges},
@@ -53,7 +56,7 @@ public abstract class LightStorageMixin<M extends DataLayerStorageMap<M>> implem
 
     @Shadow
     @Final
-    protected LightChunkGetter chunkSource;
+    private LightChunkGetter chunkSource;
 
     @Shadow
     @Final
@@ -104,6 +107,23 @@ public abstract class LightStorageMixin<M extends DataLayerStorageMap<M>> implem
             case VANILLA -> {
             }
         }
+    }
+
+    /**
+     * This version removes a section without marking it changed, so its next clone simply lacks
+     * the section. The server overlay copies only changed sections and must be told of it.
+     */
+    @WrapOperation(
+            method = "markNewInconsistencies",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/level/lighting/DataLayerStorageMap;removeLayer(J)Lnet/minecraft/world/level/chunk/DataLayer;"))
+    private DataLayer rtxremix$markRemovedSection(
+            DataLayerStorageMap<?> sections, long section, Operation<DataLayer> original) {
+        if (rtxremix$serverSnapshot != null) {
+            changedSections.add(section);
+        }
+        return original.call(sections, section);
     }
 
     @Override

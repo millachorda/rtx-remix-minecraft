@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
+import com.nvidia.rtxremix.core.LauncherAccountOptions;
+import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixAssetStores;
 import com.nvidia.rtxremix.core.RendererFrameCoordinator;
@@ -19,7 +21,6 @@ import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.StartupInfo;
 import com.nvidia.rtxremix.minecraft.asset.RemixMaterial;
-import com.nvidia.rtxremix.minecraft.asset.RemixTexture;
 import com.nvidia.rtxremix.minecraft.benchmark.BenchmarkController;
 import com.nvidia.rtxremix.minecraft.light.LightManager;
 import com.nvidia.rtxremix.minecraft.logic.ViewDistanceFade;
@@ -37,8 +38,6 @@ import com.nvidia.rtxremix.minecraft.terrain.MinecraftTerrainHost;
 import com.nvidia.rtxremix.minecraft.texture.AtlasAnimationForwarder;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.texture.MinecraftBlockAtlasSource;
-import com.nvidia.rtxremix.minecraft.texture.MinecraftParticleAtlasSource;
-import com.nvidia.rtxremix.minecraft.texture.ParticleAtlasManager;
 import com.nvidia.rtxremix.minecraft.particle.RemixParticleRenderer.PreparedFrame;
 import com.nvidia.rtxremix.minecraft.particle.RemixParticleRenderer;
 import com.nvidia.rtxremix.minecraft.particle.MinecraftParticleCapture;
@@ -58,6 +57,8 @@ import com.nvidia.rtxremix.minecraft.entity.MinecraftEntityTextureSource;
 import com.nvidia.rtxremix.minecraft.entity.RemixFirstPersonPass;
 import com.nvidia.rtxremix.minecraft.cloud.CloudRenderer;
 import com.nvidia.rtxremix.minecraft.cloud.MinecraftCloudCapture;
+import com.nvidia.rtxremix.minecraft.texture.MinecraftParticleAtlasSource;
+import com.nvidia.rtxremix.minecraft.texture.ParticleAtlasManager;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -65,8 +66,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
@@ -75,7 +76,6 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -356,18 +356,19 @@ public class RemixRenderer {
                         entry.getKey(),
                         entry.getValue());
             }
+            if (RemixSupport.isExperimentalTier()) {
+                // AMD and Intel: DLSS Frame Generation, Reflex and Ray Reconstruction are
+                // NVIDIA-only, and frame generation is read only at device creation.
+                configOverrides = ExperimentalGpuConfig.withExplicitOverrides(configOverrides);
+                LOGGER.info("Experimental {} GPU: starting Remix with {}",
+                        RemixSupport.tier(), configOverrides);
+            }
 
             RemixRendererSession.OpenResult opened = RemixRendererSession.open(
                     dllPath,
                     runtimeHome,
                     startupInfo,
-                    List.of(
-                            "--username",
-                            "--accessToken",
-                            "--uuid",
-                            "--xuid",
-                            "--clientId"
-                    ),
+                    LauncherAccountOptions.ALL,
                     configOverrides);
             rendererSession = opened.session();
             remixApi = rendererSession.api();
@@ -839,7 +840,7 @@ public class RemixRenderer {
         public void startParticlePreparation() {
             Minecraft client = Minecraft.getInstance();
             frameCamera = client.gameRenderer.getMainCamera();
-            frameTickDelta = client.getTimer().getGameTimeDeltaPartialTick(true);
+            frameTickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
             frameParticleFuture = startParticleRenderTask(
                     frameTickDelta, ProfileScope.currentFrameIndex());
         }
@@ -1093,7 +1094,7 @@ public class RemixRenderer {
                         world.getThunderLevel(tickDelta));
         SkyFrame.Type skyType;
         switch (world.effects().skyType()) {
-            case NORMAL:
+            case OVERWORLD:
                 skyType = SkyFrame.Type.NORMAL;
                 break;
             case END:
@@ -1346,7 +1347,7 @@ public class RemixRenderer {
             float upZ = rightX * forwardY - rightY * forwardX;
     
             Minecraft client = Minecraft.getInstance();
-            float worldFov = (float) client.gameRenderer.getFov(camera, tickDelta, true);
+            float worldFov = client.gameRenderer.getFov(camera, tickDelta, true);
             int width = client.getWindow().getWidth();
             int height = client.getWindow().getHeight();
             float aspect = (float) width / (float) height;
@@ -1384,7 +1385,12 @@ public class RemixRenderer {
     
             remixApi.setupCamera(worldCameraInfo);
             remixApi.setupCamera(viewModelCameraInfo);
-            float viewDistanceStrength = viewDistanceFade.layerStrength(ClientViewDistance.chunks());
+            float viewDistanceStrength = viewDistanceFade.layerStrength(visibleTerrainChunks());
+            ChunkManager fadeChunks = chunkManager;
+            if (fadeChunks != null) {
+                // Far columns wholly in or past the fade band drop their canopy.
+                fadeChunks.setDistanceFadeStart(viewDistanceFade.fadeMinBlocks());
+            }
             updateCameraMedium(camera, pos, viewDistanceStrength, tickDelta);
         } catch (RemixException e) {
             LOGGER.error("Error updating camera: {} (code: {})", e.getMessage(), e.getErrorCode());
@@ -1412,11 +1418,27 @@ public class RemixRenderer {
      * frame recomputes it anyway. The driver takes its strength from
      * {@code updateCamera}.
      */
+    /**
+     * How far terrain is drawn, in chunks: Minecraft's render distance, or the
+     * extended horizon when far terrain LOD is on and reaches further. The
+     * distance fade follows this so it never hides the horizon in haze. It
+     * deliberately does not shrink to the horizon's explored coverage: in a
+     * partly explored world that pulled the whole view in.
+     */
+    private int visibleTerrainChunks() {
+        int renderDistance = ClientViewDistance.chunks();
+        ChunkManager chunks = chunkManager;
+        if (chunks != null && chunks.isFarTerrainLodEnabled()) {
+            return Math.max(renderDistance, chunks.getExtendedHorizonDistance());
+        }
+        return renderDistance;
+    }
+
     private void syncViewDistanceFade() {
         if (!initialized) {
             return;
         }
-        viewDistanceFade.layerStrength(ClientViewDistance.chunks());
+        viewDistanceFade.layerStrength(visibleTerrainChunks());
     }
 
     private void updateCameraMedium(Camera camera, Vec3 cameraPos, float viewDistanceStrength, float tickDelta) {

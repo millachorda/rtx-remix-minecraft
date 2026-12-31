@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Reads Minecraft's block atlas and resource-pack sidecars for the canonical manager. */
 public final class MinecraftBlockAtlasSource implements BlockTextureManager.AtlasSource {
     public static final ResourceLocation BLOCK_ATLAS_ID =
-            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png");
+            new ResourceLocation("minecraft", "textures/atlas/blocks.png");
 
     private LabPBRVariants variants;
 

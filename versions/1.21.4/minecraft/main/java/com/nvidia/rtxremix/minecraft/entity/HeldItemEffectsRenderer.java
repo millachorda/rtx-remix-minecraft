@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -79,12 +78,12 @@ public final class HeldItemEffectsRenderer {
      *
      * @param matrices  the item renderer's stack, with the item's block-space
      *                  pose on top; left as found
-     * @param model     the item's baked model, whose display transform for
-     *                  {@code mode} is part of that pose
+     * @param displayScale the scale of the item model's display transform for
+     *                  {@code mode}, which is part of that pose
      */
     public static void render(ItemStack stack, ItemDisplayContext mode,
                               PoseStack matrices, MultiBufferSource consumers,
-                              BakedModel model) {
+                              float displayScale) {
         EntityRenderContext context = EntityRenderContext.get();
         if (!context.isRemixPass() || !HeldItemFlame.isHandMode(mode)) return;
         SimpleParticleType flameParticle = HeldItemFlame.particleFor(stack);
@@ -103,7 +102,7 @@ public final class HeldItemEffectsRenderer {
 
         Quaternionfc facing = client.gameRenderer.getMainCamera().rotation();
         Quaternionfc frame = HeldItemFlame.riseFrame(mode, facing);
-        double ticks = client.level.getGameTime() + client.getTimer().getGameTimeDeltaPartialTick(false);
+        double ticks = client.level.getGameTime() + client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float phase = mode.ordinal();
         float cameraOffset = HeldItemFlame.cameraOffset(mode);
         // Null when the capture does not know where the eye is; the poses then stay at depth 1.
@@ -113,7 +112,6 @@ public final class HeldItemEffectsRenderer {
         // A hand draws its item scaled down (item/generated: 0.68 in first person,
         // 0.55 in third). The flame and smoke are world-sized, so the poses divide
         // that scale back out.
-        float displayScale = model.getTransforms().getTransform(mode).scale.x;
         VertexConsumer buffer = consumers.getBuffer(EFFECT_LAYER);
 
         matrices.pushPose();

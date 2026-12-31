@@ -9,12 +9,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 
-/** Adds the shared RTX settings entry to Minecraft's Options and Video Settings screens. */
+/** Adds the shared RTX settings entry to Minecraft's options screen. */
 public final class MinecraftSettingsButton {
     private MinecraftSettingsButton() {
     }
@@ -27,27 +27,10 @@ public final class MinecraftSettingsButton {
             List<AbstractWidget> widgets,
             RtxSettings settings,
             Runnable save) {
-        if (settings == null) {
+        if (!(screen instanceof OptionsScreen) || settings == null) {
             return;
         }
-        Component label = Component.translatable("rtxremix.settings.button");
-        if (screen instanceof VideoSettingsScreen) {
-            // Video Settings keeps its scrolling option list and footer intact:
-            // the RTX entry sits in the header's top-right corner instead.
-            widgets.removeIf(widget -> widget.getMessage().equals(label));
-            Button videoButton = Button.builder(
-                            label,
-                            ignored -> client.gui.setScreen(
-                                    new RtxSettingsScreen(screen, settings, save)))
-                    .build();
-            int buttonWidth = Math.min(120, Math.max(60, width / 5));
-            videoButton.setRectangle(buttonWidth, 20, width - buttonWidth - 6, 6);
-            widgets.add(videoButton);
-            return;
-        }
-        if (!(screen instanceof OptionsScreen)) {
-            return;
-        }
+        Component label = new TranslatableComponent("rtxremix.settings.button");
         widgets.removeIf(widget -> widget.getMessage().equals(label));
         AbstractWidget done = null;
         for (AbstractWidget widget : widgets) {
@@ -56,38 +39,37 @@ public final class MinecraftSettingsButton {
                 break;
             }
         }
-        Button button = Button.builder(
-                        label,
-                        ignored -> client.gui.setScreen(
-                                new RtxSettingsScreen(screen, settings, save)))
-                .build();
+        int buttonX = width / 2 - 100;
+        int buttonY = height - 27;
+        int buttonWidth = 200;
         if (done != null) {
             int lastBodyY = Integer.MIN_VALUE;
             for (AbstractWidget widget : widgets) {
-                if (widget != done && widget.getY() < done.getY()) {
-                    lastBodyY = Math.max(lastBodyY, widget.getY());
+                if (widget != done && widget.y < done.y) {
+                    lastBodyY = Math.max(lastBodyY, widget.y);
                 }
             }
             if (lastBodyY == Integer.MIN_VALUE) {
-                lastBodyY = done.getY() - 24;
+                lastBodyY = done.y - 24;
             }
-            int buttonY = lastBodyY + 24;
-            int overflow = buttonY + 24 - done.getY();
+            buttonY = lastBodyY + 24;
+            int overflow = buttonY + 24 - done.y;
             if (overflow > 0) {
                 int firstBodyY = lastBodyY - 96;
                 for (AbstractWidget widget : widgets) {
                     if (widget != done
-                            && widget.getY() >= firstBodyY
-                            && widget.getY() <= lastBodyY) {
-                        widget.setY(widget.getY() - overflow);
+                            && widget.y >= firstBodyY
+                            && widget.y <= lastBodyY) {
+                        widget.y -= overflow;
                     }
                 }
                 buttonY -= overflow;
             }
-            button.setRectangle(308, 20, width / 2 - 154, buttonY);
-        } else {
-            button.setRectangle(200, 20, width / 2 - 100, height - 27);
+            buttonX = width / 2 - 154;
+            buttonWidth = 308;
         }
-        widgets.add(button);
+        widgets.add(new Button(
+                buttonX, buttonY, buttonWidth, 20, label,
+                ignored -> client.setScreen(new RtxSettingsScreen(screen, settings, save))));
     }
 }

@@ -86,6 +86,46 @@ class BlockMeshBuilderTest {
     }
 
     @Test
+    void bandedBuildNeverMixesBandsInOnePage() {
+        BlockMeshBuilder builder = new BlockMeshBuilder(8L * QUAD_BYTES);
+        SectionMeshData low = meshData(canonicalSurface(ChunkManager.CAT_SOLID, "solid", 1));
+        SectionMeshData lowPartner = meshData(canonicalSurface(ChunkManager.CAT_SOLID, "solid", 1));
+        SectionMeshData high = meshData(canonicalSurface(ChunkManager.CAT_SOLID, "solid", 1));
+
+        BlockMeshBuilder.MeshPage[] pages = builder.buildColumnMesh(
+                0, 0, List.of(snapshot(0, -2, 0, low), snapshot(0, -1, 0, lowPartner),
+                        snapshot(0, 4, 0, high)),
+                BlockMeshBuilder.ALL_CATEGORY_MASK,
+                key -> testMaterial(), 2);
+        try {
+            assertEquals(2, pages.length);
+            assertEquals(-1, pages[0].band());
+            assertEquals(2L * QUAD_BYTES, pages[0].estimatedNativeBytes());
+            assertEquals(2, pages[1].band());
+            assertEquals(QUAD_BYTES, pages[1].estimatedNativeBytes());
+        } finally {
+            dispose(pages);
+        }
+    }
+
+    @Test
+    void unbandedBuildKeepsWholeColumnPages() {
+        BlockMeshBuilder builder = new BlockMeshBuilder(8L * QUAD_BYTES);
+        BlockMeshBuilder.MeshPage[] pages = builder.buildColumnMesh(
+                0, 0, List.of(
+                        snapshot(0, -2, 0, meshData(canonicalSurface(ChunkManager.CAT_SOLID, "solid", 1))),
+                        snapshot(0, 4, 0, meshData(canonicalSurface(ChunkManager.CAT_SOLID, "solid", 1)))),
+                BlockMeshBuilder.ALL_CATEGORY_MASK,
+                key -> testMaterial());
+        try {
+            assertEquals(1, pages.length);
+            assertEquals(BlockMeshBuilder.NO_BAND, pages[0].band());
+        } finally {
+            dispose(pages);
+        }
+    }
+
+    @Test
     void categoryMaskBuildsOnlySelectedCategories() {
         BlockMeshBuilder builder = new BlockMeshBuilder(2L * QUAD_BYTES);
         SectionMeshData meshData = meshData(

@@ -13,4 +13,7 @@ package com.nvidia.rtxremix.minecraft.terrain;
  */
 public interface ChunkBuilderBlockEntityAccess {
     boolean rtxremix$hasBlockEntities();
+
+    /** Follows a new compile result; called right after vanilla installs it. */
+    void rtxremix$onCompiled();
 }

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.HardcodedVertex;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import java.util.Arrays;
@@ -23,6 +24,7 @@ import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 /**
  * A {@link VertexConsumer} that captures vertex data for RTX Remix.
@@ -93,6 +95,8 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     private float vnx, vny, vnz;
     private float vu, vv;
     private int vColor = 0xFFFFFFFF;
+    /** The colour of vertices that set none, from {@link #defaultColor}. */
+    private int defaultColor = 0xFFFFFFFF;
     private int vOverlay = OverlayTexture.NO_OVERLAY;
     private boolean vertexOpen = false;
     private boolean explicitNormal = false;
@@ -272,55 +276,44 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
 
     /**
      * Captures a posed vertex as local geometry plus a bone: the position is stored
-     * untransformed and the entry's pose becomes the part's instance transform.
-     */
-    @Override
-    public VertexConsumer addVertex(PoseStack.Pose matrix, float x, float y, float z) {
-        beginVertex(detectBoneChange(matrix.pose()));
-        vx = x; vy = y; vz = z;
-        return this;
-    }
-
-    /**
-     * Captures direct matrix-based quads, most notably held-map backgrounds,
-     * map pixels, and map decorations, as local geometry plus a bone transform.
+     * untransformed and the matrix becomes the part's instance transform.
      *
      * <p>The vanilla default implementation transforms the position first and
-     * then calls {@link #addVertex(float, float, float)}. That bakes animated hand
+     * then calls {@link #vertex(float, float, float)}. That bakes animated hand
      * transforms into the mesh and prevents the geometry cache from remaining
      * stable between frames.
      */
     @Override
-    public VertexConsumer addVertex(Matrix4f matrix, float x, float y, float z) {
+    public VertexConsumer vertex(Matrix4f matrix, float x, float y, float z) {
         beginVertex(detectBoneChange(matrix));
         vx = x; vy = y; vz = z;
         return this;
     }
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z) {
+    public VertexConsumer vertex(double x, double y, double z) {
         beginVertex(-1);
-        vx = x; vy = y; vz = z;
+        vx = (float) x; vy = (float) y; vz = (float) z;
         return this;
     }
 
     // ---- VertexConsumer: color ----
 
     @Override
-    public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+    public VertexConsumer color(int red, int green, int blue, int alpha) {
         vColor = ((alpha & 0xFF) << 24) | ((red & 0xFF) << 16) |
                  ((green & 0xFF) << 8) | (blue & 0xFF);
         return this;
     }
 
     @Override
-    public VertexConsumer setColor(float red, float green, float blue, float alpha) {
-        return setColor((int)(red * 255), (int)(green * 255),
+    public VertexConsumer color(float red, float green, float blue, float alpha) {
+        return color((int)(red * 255), (int)(green * 255),
                      (int)(blue * 255), (int)(alpha * 255));
     }
 
     @Override
-    public VertexConsumer setColor(int argb) {
+    public VertexConsumer color(int argb) {
         vColor = argb;
         return this;
     }
@@ -328,7 +321,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     // ---- VertexConsumer: texture ----
 
     @Override
-    public VertexConsumer setUv(float u, float v) {
+    public VertexConsumer uv(float u, float v) {
         vu = u; vv = v;
         return this;
     }
@@ -336,13 +329,13 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     // ---- VertexConsumer: overlay ----
 
     @Override
-    public VertexConsumer setUv1(int u, int v) {
+    public VertexConsumer overlayCoords(int u, int v) {
         vOverlay = ((v & 0xFFFF) << 16) | (u & 0xFFFF);
         return this;
     }
 
     @Override
-    public VertexConsumer setOverlay(int uv) {
+    public VertexConsumer overlayCoords(int uv) {
         vOverlay = uv;
         return this;
     }
@@ -350,12 +343,12 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     // ---- VertexConsumer: light ----
 
     @Override
-    public VertexConsumer setUv2(int u, int v) {
+    public VertexConsumer uv2(int u, int v) {
         return this;
     }
 
     @Override
-    public VertexConsumer setLight(int uv) {
+    public VertexConsumer uv2(int uv) {
         return this;
     }
 
@@ -363,16 +356,31 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
 
     /** The normal stays local like the position; the instance transform poses both. */
     @Override
-    public VertexConsumer setNormal(PoseStack.Pose matrix, float x, float y, float z) {
-        return setNormal(x, y, z);
+    public VertexConsumer normal(Matrix3f matrix, float x, float y, float z) {
+        return normal(x, y, z);
     }
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z) {
+    public VertexConsumer normal(float x, float y, float z) {
         vnx = x; vny = y; vnz = z;
         explicitNormal = true;
-        finalizeVertex();
         return this;
+    }
+
+    @Override
+    public void endVertex() {
+        finalizeVertex();
+    }
+
+    @Override
+    public void defaultColor(int red, int green, int blue, int alpha) {
+        defaultColor = ((alpha & 0xFF) << 24) | ((red & 0xFF) << 16) |
+                ((green & 0xFF) << 8) | (blue & 0xFF);
+    }
+
+    @Override
+    public void unsetDefaultColor() {
+        defaultColor = 0xFFFFFFFF;
     }
 
     // ---- Vertex finalization ----
@@ -384,7 +392,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         currentVertexBoneIndex = boneIndex;
         vnx = 0.0f; vny = 0.0f; vnz = 1.0f;
         vu = 0.0f; vv = 0.0f;
-        vColor = 0xFFFFFFFF;
+        vColor = defaultColor;
         vOverlay = OverlayTexture.NO_OVERLAY;
     }
 
@@ -468,7 +476,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             return argbColor;
         }
 
-        int u = Math.clamp(packedOverlay & 0xFFFF, 0, OVERLAY_MAX_U);
+        int u = Mth.clamp(packedOverlay & 0xFFFF, 0, OVERLAY_MAX_U);
         int v = (packedOverlay >>> 16) & 0xFFFF;
 
         int overlayGreen;
@@ -718,12 +726,12 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      */
     @Override
     public void putBulkData(PoseStack.Pose matrixEntry, BakedQuad quad,
-                     float red, float green, float blue, float alpha, int light, int overlay) {
+                     float red, float green, float blue, int light, int overlay) {
         quadLightScratch[0] = light;
         quadLightScratch[1] = light;
         quadLightScratch[2] = light;
         quadLightScratch[3] = light;
-        this.putBulkData(matrixEntry, quad, quadUnitBrightness, red, green, blue, alpha,
+        this.putBulkData(matrixEntry, quad, quadUnitBrightness, red, green, blue, 1.0f,
                 quadLightScratch, overlay, false);
     }
 
@@ -757,6 +765,14 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * rebuilt, the card would be a bare frame.
      */
     @Override
+    public void putBulkData(PoseStack.Pose matrixEntry, BakedQuad quad, float[] brightnesses,
+                     float red, float green, float blue, int[] lights, int overlay,
+                     boolean colorize) {
+        this.putBulkData(matrixEntry, quad, brightnesses, red, green, blue, 1.0f,
+                lights, overlay, colorize);
+    }
+
+    /** The same with an alpha; Forge and NeoForge add this overload to the interface. */
     public void putBulkData(PoseStack.Pose matrixEntry, BakedQuad quad, float[] brightnesses,
                      float red, float green, float blue, float alpha, int[] lights, int overlay,
                      boolean colorize) {
@@ -1344,8 +1360,8 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             float qny = quad.normal.y();
             float qnz = quad.normal.z();
             for (ModelPart.Vertex vertex : quad.vertices) {
-                float u = sprite == null ? vertex.u : sprite.getU(vertex.u);
-                float v = sprite == null ? vertex.v : sprite.getV(vertex.v);
+                float u = sprite == null ? vertex.u : sprite.getU(vertex.u * 16.0f);
+                float v = sprite == null ? vertex.v : sprite.getV(vertex.v * 16.0f);
                 acceptModelSpaceVertex(
                         vertex.pos.x / 16f + qnx * shellExpand,
                         vertex.pos.y / 16f + qny * shellExpand,

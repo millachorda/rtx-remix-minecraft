@@ -6,7 +6,10 @@ needs enabling.
 
 The assets include the minimum set of LabPBR sidecars this renderer needs:
 `_s` for blocks that are meant to glow and `_sss` for foliage so leaves and
-grass scatter light. Sky and particle base textures are included too.
+grass scatter light. The sun, moon, and explosion base textures replace
+vanilla's only while RTX Remix runs, so they live in the separate built-in pack
+`resourcepacks/remix_textures/`, which the loader offers only when Remix is not
+disabled for the session.
 
 These textures are covered by the repository [LICENSE](../../../../../LICENSE). Copy
 them and build on them. A glow map for part of a texture, such as a torch

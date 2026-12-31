@@ -13,7 +13,6 @@ import com.nvidia.rtxremix.minecraft.entity.RecyclingMatrixStack;
 import com.nvidia.rtxremix.minecraft.entity.RemixCapturingConsumer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,13 +26,13 @@ import net.minecraft.client.renderer.SpriteCoordinateExpander;
 /**
  * Routes vanilla model-part rendering through the capture's allocation-free paths.
  *
- * <p>{@code translateAndRotate} on a {@link RecyclingMatrixStack} applies the part transform through
+ * <p>{@code rotate} on a {@link RecyclingMatrixStack} applies the part transform through
  * the stack's pooled quaternion. The math is vanilla's, read from the same pivot,
  * rotation and scale fields, so a renderer that sets a pivot directly, as the banner
  * does for its flag, is honoured. The entity pass and the block-entity pass both
  * render on such a stack.
  *
- * <p>{@code compile} on a single-cuboid part borrows the capturing consumer's
+ * <p>{@code renderCuboids} on a single-cuboid part borrows the capturing consumer's
  * singleton iterator instead of allocating vanilla's. The consumer is found directly
  * or behind the {@link SpriteCoordinateExpander} that sprite-atlas models draw
  * through, the same one-step look-through {@code CuboidMixin} applies. Sprite-wrapped
@@ -52,13 +51,6 @@ public abstract class ModelPartMixin {
     @Shadow public float xScale;
     @Shadow public float yScale;
     @Shadow public float zScale;
-
-    /**
-     * The class of the JDK's immutable one-element list, which is what a baked part's
-     * {@code Stream.toList()} cube list is when it holds a single cuboid.
-     */
-    @Unique
-    private static final Class<?> rtxremix$IMMUTABLE_SINGLETON_LIST = List.of(new Object()).getClass();
 
     @Inject(
             method = "translateAndRotate(Lcom/mojang/blaze3d/vertex/PoseStack;)V",
@@ -90,14 +82,13 @@ public abstract class ModelPartMixin {
             int overlay,
             int color) {
         VertexConsumer target = vertexConsumer instanceof SpriteCoordinateExpander wrapped
-                ? wrapped.delegate()
+                ? wrapped.delegate
                 : vertexConsumer;
         // Local reads first: the cuboid count and list type reject group and
         // multi-cuboid parts before the capture check pays for its thread-local lookup.
         if (target instanceof RemixCapturingConsumer consumer
                 && cuboids.size() == 1
-                && (cuboids.getClass() == rtxremix$IMMUTABLE_SINGLETON_LIST
-                        || cuboids instanceof ImmutableList<?>)
+                && cuboids instanceof ImmutableList<?>
                 && consumer.isRemixCaptureActive()) {
             Iterator<ModelPart.Cube> iterator =
                     consumer.acquireSingletonCuboidIterator(cuboids.getFirst());

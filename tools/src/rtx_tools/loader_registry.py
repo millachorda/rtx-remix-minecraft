@@ -60,7 +60,7 @@ class Loader:
     package_source_task: str
 
     def release_archive_base_name(self, mod_id: str, minecraft_version: str) -> str:
-        return f"{mod_id}-{self.id}-mc{minecraft_version}"
+        return f"RTX-Remix-{minecraft_version}-{self.display_name}"
 
     def project_path(self, project_dir: Path, value: str) -> Path:
         return project_dir.joinpath(*Path(value).parts)

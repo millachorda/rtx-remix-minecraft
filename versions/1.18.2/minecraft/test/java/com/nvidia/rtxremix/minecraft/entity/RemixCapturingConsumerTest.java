@@ -6,28 +6,23 @@ package com.nvidia.rtxremix.minecraft.entity;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.QuadInstance;
 import com.nvidia.rtxremix.HardcodedVertex;
+import com.nvidia.rtxremix.minecraft.MojangMath;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
+import com.mojang.math.Vector3f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.quad.BakedColors;
-import net.neoforged.neoforge.client.model.quad.BakedNormals;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,7 +54,7 @@ class RemixCapturingConsumerTest {
                 .translate(3.0f, 4.0f, 5.0f)
                 .rotateY(0.25f);
 
-        consumer.addVertex(pose, -64.0f, 64.0f, -0.01f);
+        consumer.vertex(MojangMath.toMojang(pose), -64.0f, 64.0f, -0.01f);
         consumer.finishOpenVertex();
 
         assertEquals(1, consumer.getVertexCount());
@@ -69,33 +64,6 @@ class RemixCapturingConsumerTest {
         assertEquals(0, consumer.getBoneIndices()[0]);
         assertEquals(1, context.getBoneCount());
         assertEquals(pose, context.getBoneTransforms().getFirst());
-    }
-
-    @Test
-    void pretransformedVertexHangsOffAnIdentityBoneSoCaptureCorrectionsReachIt() {
-        EntityRenderContext context = EntityRenderContext.get();
-        context.begin(true);
-        RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
-        Matrix4f pose = new Matrix4f().translate(1.0f, 2.0f, 3.0f);
-
-        consumer.addVertex(pose, 0.0f, 0.0f, 0.0f);
-        consumer.addVertex(0.5f, 0.25f, -0.75f);
-        consumer.finishOpenVertex();
-
-        assertEquals(2, context.getBoneCount());
-        assertEquals(1, consumer.getBoneIndices()[1]);
-        assertEquals(new Matrix4f(), context.getBoneTransforms().get(1));
-        assertEquals(0.5f, consumer.getPx()[1]);
-    }
-
-    @Test
-    void pretransformedVertexOutsideACaptureHasNoBone() {
-        RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
-
-        consumer.addVertex(0.0f, 0.0f, 0.0f);
-        consumer.finishOpenVertex();
-
-        assertEquals(-1, consumer.getBoneIndices()[0]);
     }
 
     @Test
@@ -113,7 +81,7 @@ class RemixCapturingConsumerTest {
                 {1, 1, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}
         };
         for (float[] p : quads) {
-            consumer.addVertex(pose, p[0], p[1], p[2]);
+            consumer.vertex(MojangMath.toMojang(pose), p[0], p[1], p[2]);
         }
         consumer.finishOpenVertex();
 
@@ -149,7 +117,7 @@ class RemixCapturingConsumerTest {
                 {0, 0, 0}, {0, 0, 1}, {0, 1, 1}, {0, 1, 0}
         };
         for (float[] p : quads) {
-            consumer.addVertex(pose, p[0], p[1], p[2]);
+            consumer.vertex(MojangMath.toMojang(pose), p[0], p[1], p[2]);
         }
         consumer.finishOpenVertex();
 
@@ -187,7 +155,7 @@ class RemixCapturingConsumerTest {
         consumer.reinit(null, true, EntityTopology.QUADS, false);
         Matrix4f pose = new Matrix4f();
         for (int i = 0; i < 4; i++) {
-            consumer.addVertex(pose, i & 1, 0, i >> 1).setUv(0.25f, 0.5f);
+            consumer.vertex(MojangMath.toMojang(pose), i & 1, 0, i >> 1).uv(0.25f, 0.5f);
         }
         consumer.finishOpenVertex();
 
@@ -266,34 +234,20 @@ class RemixCapturingConsumerTest {
 
     /** A full item-card face on the plane {@code z}; u runs with x, or against it when mirrored. */
     private static BakedQuad cardFace(TextureAtlasSprite sprite, float z, Direction face, boolean mirroredU) {
-        Vector3f[] positions = new Vector3f[4];
-        long[] uvs = new long[4];
+        int[] vd = new int[32];
         float[][] corners = {{0, 1}, {0, 0}, {1, 0}, {1, 1}};
         for (int v = 0; v < 4; v++) {
             float x = corners[v][0], y = corners[v][1];
             float span = sprite.getU1() - sprite.getU0();
-            positions[v] = new Vector3f(x, y, z);
-            uvs[v] = UVPair.pack(
-                    mirroredU ? sprite.getU1() - span * x : sprite.getU0() + span * x,
-                    sprite.getV0() + (sprite.getV1() - sprite.getV0()) * (1 - y));
+            vd[v * 8] = Float.floatToRawIntBits(x);
+            vd[v * 8 + 1] = Float.floatToRawIntBits(y);
+            vd[v * 8 + 2] = Float.floatToRawIntBits(z);
+            vd[v * 8 + 3] = 0xFFFFFFFF;
+            vd[v * 8 + 4] = Float.floatToRawIntBits(mirroredU ? sprite.getU1() - span * x : sprite.getU0() + span * x);
+            vd[v * 8 + 5] = Float.floatToRawIntBits(sprite.getV0() + (sprite.getV1() - sprite.getV0()) * (1 - y));
+            vd[v * 8 + 7] = face == Direction.NORTH ? 0x00810000 : 0x007F0000;
         }
-        return new BakedQuad(positions[0], positions[1], positions[2], positions[3],
-                uvs[0], uvs[1], uvs[2], uvs[3], face, materialInfo(sprite),
-                BakedNormals.of(face == Direction.NORTH ? 0x00810000 : 0x007F0000), BakedColors.DEFAULT);
-    }
-
-    /** Untinted material info for {@code sprite}; the capture reads only the sprite. */
-    private static BakedQuad.MaterialInfo materialInfo(TextureAtlasSprite sprite) {
-        return new BakedQuad.MaterialInfo(sprite, null, null, null, null, -1, null, 0, true);
-    }
-
-    /** The per-vertex tint vanilla hands {@code putBakedQuad}, in ARGB, without overlay. */
-    private static QuadInstance tint(int argb) {
-        QuadInstance instance = new QuadInstance();
-        instance.setColor(argb);
-        instance.setLightCoords(0);
-        instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
-        return instance;
+        return new BakedQuad(vd, -1, face, sprite, true);
     }
 
     private static void assertRect(float[] px, float[] py, int start, float x0, float x1, float y0, float y1) {
@@ -307,32 +261,29 @@ class RemixCapturingConsumerTest {
     }
 
     /** An 8x8 block-atlas sprite whose {@code '#'} texels are opaque and the rest alpha 0. */
-    private static SpriteContents spriteContents(String id, String[] rows) {
+    private static TextureAtlasSprite atlasSprite(String id, String[] rows) {
         NativeImage image = new NativeImage(8, 8, false);
         for (int y = 0; y < 8; y++) {
-            for (int x = 0; x < 8; x++) image.setPixelABGR(x, y, rows[y].charAt(x) == '#' ? 0xFF808080 : 0);
+            for (int x = 0; x < 8; x++) image.setPixelRGBA(x, y, rows[y].charAt(x) == '#' ? 0xFF808080 : 0);
         }
-        return new SpriteContents(Identifier.fromNamespaceAndPath("minecraft", id), new FrameSize(8, 8), image);
-    }
-
-    private static TextureAtlasSprite atlasSprite(SpriteContents contents) {
-        return new TextureAtlasSprite(Identifier.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png"), contents, 64, 64, 16, 32, 0) {};
+        return new TextureAtlasSprite(null, new TextureAtlasSprite.Info(new ResourceLocation("minecraft", id),
+                8, 8, AnimationMetadataSection.EMPTY), 0, 64, 64, 16, 32, image) {};
     }
 
     /** Renders both full faces of an item card, as ItemRenderer does for a flat item. */
     private static void cardFaces(RemixCapturingConsumer consumer, TextureAtlasSprite sprite) {
         PoseStack.Pose pose = new PoseStack().last();
-        consumer.putBakedQuad(pose, cardFace(sprite, 7.5f / 16, Direction.NORTH, false), tint(0xFFFFFFFF));
-        consumer.putBakedQuad(pose, cardFace(sprite, 8.5f / 16, Direction.SOUTH, true), tint(0xFFFFFFFF));
+        float[] ones = {1, 1, 1, 1};
+        consumer.putBulkData(pose, cardFace(sprite, 7.5f / 16, Direction.NORTH, false), ones, 1, 1, 1, 1, new int[4], OverlayTexture.NO_OVERLAY, false);
+        consumer.putBulkData(pose, cardFace(sprite, 8.5f / 16, Direction.SOUTH, true), ones, 1, 1, 1, 1, new int[4], OverlayTexture.NO_OVERLAY, false);
         consumer.finishOpenVertex();
     }
 
     @Test
     void aFullCardFaceIsRebuiltAsItsOpaqueTexelRectangles() {
         EntityRenderContext.get().begin(true);
-        SpriteContents contents = spriteContents("item/torch",
+        TextureAtlasSprite sprite = atlasSprite("item/torch",
                 new String[] {"........", "..####..", "..####..", "...##...", "...##...", "...##...", "...##...", "...##..."});
-        TextureAtlasSprite sprite = atlasSprite(contents);
         try {
             RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
             cardFaces(consumer, sprite);
@@ -358,7 +309,7 @@ class RemixCapturingConsumerTest {
                 assertEquals(sprite.getV0() + (sprite.getV1() - sprite.getV0()) * (1 - py[i]), tv[i], 1e-6, "v of vertex " + i);
             }
         } finally {
-            contents.close();
+            sprite.close();
         }
     }
 
@@ -371,11 +322,11 @@ class RemixCapturingConsumerTest {
         EntityRenderContext context = EntityRenderContext.get();
         context.begin(true);
         context.setBlockItemLayer(BlockTextureManager.L_GLASS);
-        SpriteContents contents = spriteContents("block/glass",
+        TextureAtlasSprite sprite = atlasSprite("block/glass",
                 new String[] {"########", "#......#", "#.#....#", "#..#...#", "#...#..#", "#......#", "#......#", "########"});
         try {
             RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
-            cardFaces(consumer, atlasSprite(contents));
+            cardFaces(consumer, sprite);
 
             assertEquals(8, consumer.getVertexCount(), "one whole quad per face");
             assertEquals(1, consumer.getPartCount());
@@ -386,7 +337,7 @@ class RemixCapturingConsumerTest {
             assertRect(px, py, 0, 0f, 1f, 0f, 1f);
             assertRect(px, py, 4, 0f, 1f, 0f, 1f);
         } finally {
-            contents.close();
+            sprite.close();
         }
     }
 
@@ -512,7 +463,7 @@ class RemixCapturingConsumerTest {
         for (int q = 0; q < count; q++) {
             ModelPart.Vertex[] vs = new ModelPart.Vertex[4];
             for (int v = 0; v < 4; v++) {
-                vs[v] = new ModelPart.Vertex(q + v, q, 0.0f, v * 0.25f, q * 0.25f);
+                vs[v] = new ModelPart.Vertex(new Vector3f(q + v, q, 0.0f), v * 0.25f, q * 0.25f);
             }
             sides[q] = new ModelPart.Polygon(vs, 0, 0, 0, 0, 1, 1, false, Direction.NORTH);
         }
@@ -524,7 +475,7 @@ class RemixCapturingConsumerTest {
         EntityRenderContext.get().begin(true);
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.acceptCuboid(quads(6), 0xFFFFFFFF, new Matrix4f(), null);
+        consumer.acceptCuboid(quads(6), 0xFFFFFFFF, MojangMath.toMojang(new Matrix4f()), null);
         consumer.finishOpenVertex();
 
         assertEquals(0, consumer.getVertexCount(), "cuboid geometry stays in the ModelPart");
@@ -543,7 +494,7 @@ class RemixCapturingConsumerTest {
         EntityRenderContext.get().begin(true);
         RemixCapturingConsumer recorder = new RemixCapturingConsumer(null, true);
         ModelPart.Polygon[] sides = quads(6);
-        recorder.acceptCuboid(sides, 0xFFFFFFFF, new Matrix4f(), null);
+        recorder.acceptCuboid(sides, 0xFFFFFFFF, MojangMath.toMojang(new Matrix4f()), null);
         recorder.finishOpenVertex();
 
         RemixCapturingConsumer scratch = new RemixCapturingConsumer(null, false);
@@ -560,7 +511,7 @@ class RemixCapturingConsumerTest {
         EntityRenderContext.get().begin(true);
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.acceptCuboid(quads(1), 0xFFFFFFFF, new Matrix4f(), null);
+        consumer.acceptCuboid(quads(1), 0xFFFFFFFF, MojangMath.toMojang(new Matrix4f()), null);
         emitQuad(consumer, 0, 3.0f);
         consumer.finishOpenVertex();
 
@@ -581,7 +532,7 @@ class RemixCapturingConsumerTest {
         for (int q = 0; q < count; q++) {
             ModelPart.Vertex[] vs = new ModelPart.Vertex[4];
             for (int v = 0; v < 4; v++) {
-                vs[v] = new ModelPart.Vertex(q + v, q, v, 0.0f, 0.0f);
+                vs[v] = new ModelPart.Vertex(new Vector3f(q + v, q, v), 0.0f, 0.0f);
             }
             sides[q] = new ModelPart.Polygon(vs, 4, 4, 12, 12, 16, 16, false, Direction.NORTH);
         }
@@ -594,7 +545,7 @@ class RemixCapturingConsumerTest {
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
         TextureAtlasSprite sprite = SpriteFixtures.sprite(4, 8, 4, 16);
 
-        consumer.acceptCuboid(quads(6), 0xFFFFFFFF, new Matrix4f(), sprite);
+        consumer.acceptCuboid(quads(6), 0xFFFFFFFF, MojangMath.toMojang(new Matrix4f()), sprite);
         consumer.replayCuboidPart(quads(6), 0xFFFFFFFF, 0, null);
         consumer.finishOpenVertex();
 
@@ -622,9 +573,9 @@ class RemixCapturingConsumerTest {
         for (ModelPart.Polygon quad : sides) {
             float minU = Float.POSITIVE_INFINITY, minV = Float.POSITIVE_INFINITY;
             float maxU = Float.NEGATIVE_INFINITY, maxV = Float.NEGATIVE_INFINITY;
-            for (ModelPart.Vertex vertex : quad.vertices()) {
-                float u = sprite.getU0() + (sprite.getU1() - sprite.getU0()) * vertex.u();
-                float v = sprite.getV0() + (sprite.getV1() - sprite.getV0()) * vertex.v();
+            for (ModelPart.Vertex vertex : quad.vertices) {
+                float u = sprite.getU0() + (sprite.getU1() - sprite.getU0()) * vertex.u;
+                float v = sprite.getV0() + (sprite.getV1() - sprite.getV0()) * vertex.v;
                 assertEquals(u, scratch.getTu()[i], "u of vertex " + i);
                 assertEquals(v, scratch.getTv()[i], "v of vertex " + i);
                 minU = Math.min(minU, u); maxU = Math.max(maxU, u);
@@ -656,8 +607,8 @@ class RemixCapturingConsumerTest {
         scratch.finishOpenVertex();
 
         for (int v = 0; v < 4; v++) {
-            assertEquals(sides[0].vertices()[v].u(), scratch.getTu()[v], "u of vertex " + v);
-            assertEquals(sides[0].vertices()[v].v(), scratch.getTv()[v], "v of vertex " + v);
+            assertEquals(sides[0].vertices[v].u, scratch.getTu()[v], "u of vertex " + v);
+            assertEquals(sides[0].vertices[v].v, scratch.getTv()[v], "v of vertex " + v);
         }
     }
 
@@ -670,9 +621,10 @@ class RemixCapturingConsumerTest {
     void channelColorPacksArgb() {
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.addVertex(0.0f, 0.0f, 0.0f);
-        consumer.setColor(0x11, 0x22, 0x33, 0xFF);
-        consumer.setNormal(0.0f, 0.0f, 1.0f);
+        consumer.vertex(0.0f, 0.0f, 0.0f);
+        consumer.color(0x11, 0x22, 0x33, 0xFF);
+        consumer.normal(0.0f, 0.0f, 1.0f);
+        consumer.endVertex();
 
         assertEquals(0xFF112233, consumer.getColors()[0]);
     }
@@ -680,28 +632,31 @@ class RemixCapturingConsumerTest {
     @Test
     void channelColorAgreesWithPackedArgbOverload() {
         RemixCapturingConsumer channels = new RemixCapturingConsumer(null, true);
-        channels.addVertex(0.0f, 0.0f, 0.0f);
-        channels.setColor(0x11, 0x22, 0x33, 0xFF);
-        channels.setNormal(0.0f, 0.0f, 1.0f);
+        channels.vertex(0.0f, 0.0f, 0.0f);
+        channels.color(0x11, 0x22, 0x33, 0xFF);
+        channels.normal(0.0f, 0.0f, 1.0f);
+        channels.endVertex();
 
         RemixCapturingConsumer packed = new RemixCapturingConsumer(null, true);
-        packed.addVertex(0.0f, 0.0f, 0.0f);
-        packed.setColor(0xFF112233);
-        packed.setNormal(0.0f, 0.0f, 1.0f);
+        packed.vertex(0.0f, 0.0f, 0.0f);
+        packed.color(0xFF112233);
+        packed.normal(0.0f, 0.0f, 1.0f);
+        packed.endVertex();
 
         assertEquals(packed.getColors()[0], channels.getColors()[0]);
     }
 
     /**
-     * Builds one quad with the baked colour {@code bakedArgb}. NeoForge stores a baked
-     * colour as ARGB and converts it to the buffer's 0xAABBGGRR only when buffering.
+     * Builds one quad's worth of BakedQuad vertex data. Minecraft packs the
+     * colour element as 0xAABBGGRR, with red in the low byte.
      */
-    private static BakedQuad bakedQuad(int bakedArgb) {
-        Vector3f origin = new Vector3f();
-        return new BakedQuad(origin, origin, origin, origin, 0L, 0L, 0L, 0L,
-                Direction.UP, materialInfo(null),
-                BakedNormals.of(0x007F0000), // +Z face normal
-                BakedColors.of(bakedArgb));
+    private static BakedQuad bakedQuad(int packedAbgr) {
+        int[] vertexData = new int[4 * 8];
+        for (int v = 0; v < 4; v++) {
+            vertexData[v * 8 + 3] = packedAbgr;
+            vertexData[v * 8 + 7] = 0x007F0000; // +Z face normal
+        }
+        return new BakedQuad(vertexData, -1, Direction.UP, null, true);
     }
 
     @Test
@@ -709,7 +664,10 @@ class RemixCapturingConsumerTest {
         EntityRenderContext.get().begin(true);
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.putBakedQuad(new PoseStack().last(), bakedQuad(0xFFFFFFFF), tint(0xFFFF0000));
+        consumer.putBulkData(new PoseStack().last(), bakedQuad(0xFFFFFFFF),
+                new float[]{1.0f, 1.0f, 1.0f, 1.0f},
+                1.0f, 0.0f, 0.0f, 1.0f,
+                new int[]{0, 0, 0, 0}, OverlayTexture.NO_OVERLAY, false);
 
         // A pure-red tint must arrive as pure red, not pure blue.
         assertEquals(0xFFFF0000, consumer.getColors()[0]);
@@ -721,7 +679,10 @@ class RemixCapturingConsumerTest {
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
         // Base vertex colour r=0x80 g=0x40 b=0x20, tinted with blue at half strength.
-        consumer.putBakedQuad(new PoseStack().last(), bakedQuad(0xFF804020), tint(0xFFFFFF80));
+        consumer.putBulkData(new PoseStack().last(), bakedQuad(0xFF204080),
+                new float[]{1.0f, 1.0f, 1.0f, 1.0f},
+                1.0f, 1.0f, 0.5f, 1.0f,
+                new int[]{0, 0, 0, 0}, OverlayTexture.NO_OVERLAY, true);
 
         assertEquals(0xFF804010, consumer.getColors()[0]);
     }
@@ -730,7 +691,10 @@ class RemixCapturingConsumerTest {
 
     /** Renders one baked quad under {@code pose}, as ItemRenderer does for an item model. */
     private static void itemQuad(RemixCapturingConsumer consumer, PoseStack.Pose pose) {
-        consumer.putBakedQuad(pose, bakedQuad(0xFFFFFFFF), tint(0xFFFFFFFF));
+        consumer.putBulkData(pose, bakedQuad(0xFFFFFFFF),
+                new float[]{1.0f, 1.0f, 1.0f, 1.0f},
+                1.0f, 1.0f, 1.0f, 1.0f,
+                new int[]{0, 0, 0, 0}, OverlayTexture.NO_OVERLAY, false);
     }
 
     /** A distinct pose per item, as each item render pushes its own transform. */
@@ -788,7 +752,7 @@ class RemixCapturingConsumerTest {
         // NO_BLOCK_ITEM even while the context still says otherwise.
         RemixCapturingConsumer consumer = clearedWithStaleBlockItemAnswers();
 
-        consumer.acceptCuboid(quads(1), 0xFFFFFFFF, new Matrix4f(), null);
+        consumer.acceptCuboid(quads(1), 0xFFFFFFFF, MojangMath.toMojang(new Matrix4f()), null);
         consumer.replayCuboidPart(quads(1), 0xFFFFFFFF, 0, null);
 
         assertEquals(2, consumer.getPartCount());
@@ -806,10 +770,10 @@ class RemixCapturingConsumerTest {
         Matrix4f first = new Matrix4f();
         Matrix4f second = new Matrix4f().translate(1.0f, 0.0f, 0.0f);
         for (int i = 0; i < 3; i++) {
-            consumer.addVertex(first, i, 0.0f, 0.0f).setColor(255, 255, 255, 255);
+            consumer.vertex(MojangMath.toMojang(first), i, 0.0f, 0.0f).color(255, 255, 255, 255);
         }
         for (int i = 0; i < 3; i++) {
-            consumer.addVertex(second, i, 0.0f, 0.0f).setColor(255, 255, 255, 255);
+            consumer.vertex(MojangMath.toMojang(second), i, 0.0f, 0.0f).color(255, 255, 255, 255);
         }
         consumer.finishOpenVertex();
 
@@ -847,10 +811,11 @@ class RemixCapturingConsumerTest {
     void streamedVertexCarriesTheDamageTintIntoItsColour() {
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.addVertex(0.0f, 0.0f, 0.0f);
-        consumer.setColor(0xFFFFFFFF);
-        consumer.setOverlay(OverlayTexture.pack(0.0f, true));
-        consumer.setNormal(0.0f, 1.0f, 0.0f);
+        consumer.vertex(0.0f, 0.0f, 0.0f);
+        consumer.color(0xFFFFFFFF);
+        consumer.overlayCoords(OverlayTexture.pack(0.0f, true));
+        consumer.normal(0.0f, 1.0f, 0.0f);
+        consumer.endVertex();
 
         assertEquals(0xFFFFB2B2, consumer.getColors()[0]);
     }
@@ -863,7 +828,7 @@ class RemixCapturingConsumerTest {
     private static void emitFlatStrip(RemixCapturingConsumer consumer, Matrix4f pose,
                                       int count, int argb) {
         for (int v = 0; v < count; v++) {
-            consumer.addVertex(pose, v / 2, v % 2, 0.0f).setColor(argb);
+            consumer.vertex(MojangMath.toMojang(pose), v / 2, v % 2, 0.0f).color(argb);
         }
     }
 
@@ -960,7 +925,7 @@ class RemixCapturingConsumerTest {
         white.finishOpenVertex();
         Matrix4f pose = new Matrix4f();
         for (int v = 0; v < 4; v++) {
-            oneRedVertex.addVertex(pose, v / 2, v % 2, 0.0f).setColor(v == 2 ? 0xFFFF0000 : 0xFFFFFFFF);
+            oneRedVertex.vertex(MojangMath.toMojang(pose), v / 2, v % 2, 0.0f).color(v == 2 ? 0xFFFF0000 : 0xFFFFFFFF);
         }
         oneRedVertex.finishOpenVertex();
 
@@ -975,7 +940,7 @@ class RemixCapturingConsumerTest {
 
     private static ModelPart.Cube cuboid() {
         return new ModelPart.Cube(0, 0, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-                0.0f, 0.0f, 0.0f, false, 16.0f, 16.0f, EnumSet.allOf(Direction.class));
+                0.0f, 0.0f, 0.0f, false, 16.0f, 16.0f);
     }
 
     @Test

@@ -42,6 +42,14 @@ public final class DirectQuadWriter {
     private static final int STRIDE = HardcodedVertex.STRIDE; // 64
     private static final int INDICES_PER_QUAD = 6;
     private static final int MAX_BLOCK_QUADS = 128;
+
+    /**
+     * Byte offset in a captured vertex of the block flags, the first of
+     * {@link HardcodedVertex}'s padding ints, which the runtime ignores.
+     */
+    public static final int VERTEX_FLAGS_OFFSET = 44;
+    /** Block flag: the quad belongs to foliage or a trunk, not to the ground (leaves, logs, wart and mushroom blocks). */
+    public static final int FLAG_CANOPY = 1;
     private static final float DECAL_NORMAL_DOT_EPSILON = 0.999f;
     private static final float DECAL_PLANE_DISTANCE_EPSILON = 1.0E-3f;
     private static final float DECAL_OVERLAP_EPSILON = 1.0E-4f;
@@ -101,7 +109,7 @@ public final class DirectQuadWriter {
         void writeQuad(float[] pos, int posOff,
                         float[] uvs, int uvOff,
                         float nx, float ny, float nz,
-                        int color, int boundsMin, int boundsMax) {
+                        int color, int boundsMin, int boundsMax, int flags) {
             ensureVertexCapacity((vertexCount + 4) * STRIDE);
 
             for (int v = 0; v < 4; v++) {
@@ -120,11 +128,12 @@ public final class DirectQuadWriter {
                 vertices.putInt(wo + 32,   color);
                 vertices.putInt(wo + 36,   boundsMin);
                 vertices.putInt(wo + 40,   boundsMax);
+                vertices.putInt(wo + VERTEX_FLAGS_OFFSET, flags);
                 hashVertex(x, y, z,
                            nx, ny, nz,
                            uvs[uvOff + v * 2],
                            uvs[uvOff + v * 2 + 1],
-                           color, boundsMin, boundsMax);
+                           color, boundsMin, boundsMax, flags);
             }
             vertexCount += 4;
             indexCount += INDICES_PER_QUAD;
@@ -166,7 +175,7 @@ public final class DirectQuadWriter {
         private void hashVertex(float px, float py, float pz,
                                 float nx, float ny, float nz,
                                 float u, float v,
-                                int color, int boundsMin, int boundsMax) {
+                                int color, int boundsMin, int boundsMax, int flags) {
             int h = vertexHash;
             h = mixFloat(h, px);
             h = mixFloat(h, py);
@@ -180,9 +189,10 @@ public final class DirectQuadWriter {
             h = h * 31 + boundsMin;
             h = h * 31 + boundsMax;
 
-            // SectionMeshData hashes the full 64-byte vertex stride, including
-            // HardcodedVertex's zeroed padding ints.
-            for (int i = 0; i < 5; i++) h *= 31;
+            // SectionMeshData hashes the full 64-byte vertex stride: the block
+            // flags, then HardcodedVertex's remaining zeroed padding ints.
+            h = h * 31 + flags;
+            for (int i = 0; i < 4; i++) h *= 31;
             vertexHash = h;
         }
     }
@@ -190,6 +200,7 @@ public final class DirectQuadWriter {
     // --- per-block staging (flat arrays, zero alloc) ---
 
     private int stageCount;
+    private int blockFlags;
     private final float[] stagePos = new float[MAX_BLOCK_QUADS * 12];
     private final float[] stageUvs = new float[MAX_BLOCK_QUADS * 8];
     private final float[] stageNx  = new float[MAX_BLOCK_QUADS];
@@ -228,6 +239,15 @@ public final class DirectQuadWriter {
         lastBucketKey = null;
         lastBucket = null;
         stageCount = 0;
+        blockFlags = 0;
+    }
+
+    /**
+     * Sets the block flags written into every quad of the block being staged,
+     * such as {@link #FLAG_CANOPY}; {@link #flushBlock} resets them to zero.
+     */
+    public void setBlockFlags(int flags) {
+        blockFlags = flags;
     }
 
     /** Releases all bucket buffers so GC can reclaim the memory. */
@@ -297,7 +317,7 @@ public final class DirectQuadWriter {
         int boundsMax = isWater ? HardcodedVertex.packHalf2x16(1, 1)
                                 : HardcodedVertex.packHalf2x16(su1, sv1);
 
-        bb.writeQuad(positions, 0, uvs, 0, nx, ny, nz, color, boundsMin, boundsMax);
+        bb.writeQuad(positions, 0, uvs, 0, nx, ny, nz, color, boundsMin, boundsMax, 0);
     }
 
     /**
@@ -306,30 +326,23 @@ public final class DirectQuadWriter {
      * {@link #stageQuad} calls for that block.
      */
     public void flushBlock(TerrainTexturePolicy tex) {
-        if (stageCount == 0) return;
+        if (stageCount == 0) {
+            blockFlags = 0;
+            return;
+        }
         detectOverlays(tex);
 
-        int solidType = TerrainRenderLayer.type("solid");
-        classifyStagedQuads(solidType);
+        classifyStagedQuads();
         discardDuplicateCutoutBackfaces();
 
         for (int i = 0; i < stageCount; i++) {
             if (stageDiscarded[i]) continue;
 
             String layer = stageLayer[i];
-            int layerType = TerrainRenderLayer.type(layer);
-
             TerrainTexturePolicy.SpriteFacts se = stageSpriteEntry[i];
             int cat = stageCategory[i];
 
-            String bk = layer;
-            if (cat == TerrainCategory.SOLID && layerType != solidType) {
-                bk = "solid";
-            }
-            if (se != null && se.hasSss() && tex != null && tex.hasSssMaterial(layerType)) {
-                bk = sssBucketKeyForOriginalLayer(layer, bk);
-            }
-            final String bucketKey = bk;
+            final String bucketKey = blockQuadBucket(layer, cat, se, tex);
 
             BucketBuffer bb = getBucket(cat, bucketKey);
 
@@ -338,8 +351,9 @@ public final class DirectQuadWriter {
 
             bb.writeQuad(stagePos, i * 12, stageUvs, i * 8,
                          stageNx[i], stageNy[i], stageNz[i],
-                         stageColor[i], boundsMin, boundsMax);
+                         stageColor[i], boundsMin, boundsMax, blockFlags);
         }
+        blockFlags = 0;
 
         Arrays.fill(stageSpriteId, 0, stageCount, null);
         Arrays.fill(stageLayer, 0, stageCount, null);
@@ -348,21 +362,14 @@ public final class DirectQuadWriter {
         stageCount = 0;
     }
 
-    private void classifyStagedQuads(int solidType) {
+    private void classifyStagedQuads() {
         for (int i = 0; i < stageCount; i++) {
             String layer = stageLayer[i];
-            int layerType = TerrainRenderLayer.type(layer);
             TerrainTexturePolicy.SpriteFacts sprite = stageSpriteEntry[i];
 
-            if (stageOverlay[i]) {
-                stageCategory[i] = TerrainCategory.OVERLAY;
-            } else if (isBlendedLayer(layer)) {
-                stageCategory[i] = TerrainCategory.TRANSLUCENT;
-            } else if (layerType == solidType || (sprite != null && !sprite.hasTransparency())) {
-                stageCategory[i] = TerrainCategory.SOLID;
-            } else {
-                stageCategory[i] = TerrainCategory.CUTOUT;
-            }
+            stageCategory[i] = stageOverlay[i]
+                    ? TerrainCategory.OVERLAY
+                    : blockQuadCategory(layer, sprite);
         }
     }
 
@@ -649,6 +656,36 @@ public final class DirectQuadWriter {
     }
 
     /** Layers whose material blends rather than tests alpha: vanilla's translucent layer and clear glass. */
+    /**
+     * The category {@link #flushBlock} gives a block quad that is not an
+     * overlay: blended layers are translucent, the solid layer and opaque
+     * sprites solid, the rest cutout. The extended horizon classifies its top
+     * faces with this too, so they share the captured buckets.
+     */
+    public static int blockQuadCategory(String layer, TerrainTexturePolicy.SpriteFacts sprite) {
+        if (isBlendedLayer(layer)) return TerrainCategory.TRANSLUCENT;
+        if (TerrainRenderLayer.type(layer) == TerrainRenderLayer.type("solid")
+                || (sprite != null && !sprite.hasTransparency())) {
+            return TerrainCategory.SOLID;
+        }
+        return TerrainCategory.CUTOUT;
+    }
+
+    /** The material bucket {@link #flushBlock} writes a block quad of this layer and category to. */
+    public static String blockQuadBucket(String layer, int category,
+                                         TerrainTexturePolicy.SpriteFacts sprite,
+                                         TerrainTexturePolicy tex) {
+        int layerType = TerrainRenderLayer.type(layer);
+        String bucket = layer;
+        if (category == TerrainCategory.SOLID && layerType != TerrainRenderLayer.type("solid")) {
+            bucket = "solid";
+        }
+        if (sprite != null && sprite.hasSss() && tex != null && tex.hasSssMaterial(layerType)) {
+            bucket = sssBucketKeyForOriginalLayer(layer, bucket);
+        }
+        return bucket;
+    }
+
     static boolean isBlendedLayer(String layer) {
         return "translucent".equals(layer) || "glass".equals(layer);
     }

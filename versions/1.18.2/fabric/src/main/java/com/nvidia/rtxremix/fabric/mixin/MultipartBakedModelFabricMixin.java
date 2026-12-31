@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.fabric.mixin;
@@ -16,14 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.function.Predicate;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.MultiPartBakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
 /**
  * Selects a multipart model's parts without the per-call garbage vanilla makes. Fences,
@@ -54,7 +53,7 @@ public abstract class MultipartBakedModelFabricMixin {
     private void rtxremix$getQuads(
             BlockState state,
             Direction face,
-            RandomSource random,
+            Random random,
             CallbackInfoReturnable<List<BakedQuad>> cir) {
         if (state == null) {
             cir.setReturnValue(List.of());
@@ -64,7 +63,7 @@ public abstract class MultipartBakedModelFabricMixin {
         long seed = random.nextLong();
         List<BakedQuad> result = null;
         for (int i = selected.nextSetBit(0); i >= 0; i = selected.nextSetBit(i + 1)) {
-            LegacyRandomSource partRandom = MultipartModelSelector.partRandom(seed);
+            Random partRandom = MultipartModelSelector.partRandom(seed);
             List<BakedQuad> quads =
                     selectors.get(i).getRight().getQuads(state, face, partRandom);
             result = MultipartModelSelector.append(result, quads);

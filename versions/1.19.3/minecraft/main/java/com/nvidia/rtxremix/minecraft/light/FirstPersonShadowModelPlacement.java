@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -32,7 +33,7 @@ final class FirstPersonShadowModelPlacement {
 
     Vec3 resolve(ClientLevel world, Camera camera, Entity player,
                   List<LightConstraint> lights, float dtSeconds) {
-        Vec3 headCenter = camera.position();
+        Vec3 headCenter = camera.getPosition();
         Vec3 target = lights.isEmpty()
                 ? Vec3.ZERO
                 : chooseTargetOffset(world, camera, player, headCenter, lights, offset);
@@ -93,7 +94,7 @@ final class FirstPersonShadowModelPlacement {
         if (averageAway.lengthSqr() > DIRECTION_EPSILON_SQ) {
             addUniqueDirection(directions, averageAway.normalize());
         }
-        Vec3 backward = HeldLightPlacement.horizontalForward(camera.yRot()).reverse();
+        Vec3 backward = HeldLightPlacement.horizontalForward(camera.getYRot()).reverse();
         addUniqueDirection(directions, backward);
 
         // A wall can block the preferred backward displacement without
@@ -138,7 +139,7 @@ final class FirstPersonShadowModelPlacement {
             }
         }
 
-        Vec3 selected = candidates.getFirst();
+        Vec3 selected = candidates.get(0);
         double selectedMotion = Double.POSITIVE_INFINITY;
         double totalHysteresis = TARGET_CLEARANCE_HYSTERESIS * lights.size();
         for (Vec3 candidate : candidates) {
@@ -173,14 +174,14 @@ final class FirstPersonShadowModelPlacement {
         double surfaceGap = displacedHeadCenter.distanceTo(light.position)
                 - HEAD_KEEP_OUT_RADIUS
                 - light.emitterRadius;
-        float normalized = (float) Math.clamp(surfaceGap / light.targetGap, 0.0, 1.0);
+        float normalized = (float) Mth.clamp(surfaceGap / light.targetGap, 0.0, 1.0);
         return normalized * normalized * (3.0f - 2.0f * normalized);
     }
 
     static SpringStep advanceSpring(
             Vec3 position, Vec3 velocity, Vec3 target,
             float dtSeconds, double angularFrequency) {
-        double dt = Math.clamp(
+        double dt = Mth.clamp(
                 dtSeconds, 0.0f, HeldLightPlacement.MAX_FRAME_DT_SECONDS);
         double omega = Math.max(0.0, angularFrequency);
         if (dt == 0.0 || omega == 0.0) {

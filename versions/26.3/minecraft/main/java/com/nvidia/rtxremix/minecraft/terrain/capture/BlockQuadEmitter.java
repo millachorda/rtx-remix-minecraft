@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
+import com.nvidia.rtxremix.minecraft.loader.LoaderCompat;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager;
@@ -454,7 +455,7 @@ public final class BlockQuadEmitter {
         // NeoForge carries baked normals beside the quad. As with the 1.21.1
         // vertex-data normal, the first vertex's normal stands for the quad, and
         // an unspecified (zero) normal falls back to the face's geometric normal.
-        int packedNormal = bq.bakedNormals().normal(0);
+        int packedNormal = LoaderCompat.quadNormal(bq, 0);
         float nx = (byte) (packedNormal & 0xFF) / 127f;
         float ny = (byte) ((packedNormal >> 8) & 0xFF) / 127f;
         float nz = (byte) ((packedNormal >> 16) & 0xFF) / 127f;
@@ -472,7 +473,7 @@ public final class BlockQuadEmitter {
         // BufferBuilder.putBlockBakedQuad multiplies each vertex's color by the
         // quad's baked color; the first vertex's stands for the quad here. It is
         // opaque white for every vanilla quad, so only loader quads change.
-        int color = bq.bakedColors().color(0);
+        int color = LoaderCompat.quadColor(bq, 0);
         int tintIndex = material.tintIndex();
         if (tintIndex >= 0 && blockColors != null) {
             int tint = getBlockTint(state, world, tintIndex);
@@ -945,7 +946,7 @@ public final class BlockQuadEmitter {
             return faceCullResults[slot] == FACE_CULL_DRAWN;
         }
 
-        boolean drawn = Block.shouldRenderFace(world, mutablePos, state, neighbor, side);
+        boolean drawn = LoaderCompat.shouldRenderFace(world, mutablePos, state, neighbor, side);
         faceCullKeys[slot] = key;
         faceCullResults[slot] = drawn ? FACE_CULL_DRAWN : FACE_CULL_HIDDEN;
         return drawn;

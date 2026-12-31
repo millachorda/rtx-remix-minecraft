@@ -854,7 +854,7 @@ public class LightManager {
                 : entry.lightLevel() * LightPowerPolicy.RADIANCE_PER_LIGHT_LEVEL;
         baseIntensity *= entry.authoredIntensityMultiplier();
         return BlockLightIntensityControls.apply(
-                ResourceLocation.parse(entry.key().ruleId()), baseIntensity);
+                new ResourceLocation(entry.key().ruleId()), baseIntensity);
     }
 
     private float[] itemLightColor(Block block) {

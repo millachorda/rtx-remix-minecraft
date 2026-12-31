@@ -4,18 +4,18 @@
  */
 package com.nvidia.rtxremix.minecraft.weather;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.CoreShaders;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.ShaderDefines;
+import net.minecraft.client.renderer.ShaderProgram;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -46,10 +46,11 @@ public final class RemixWeatherRenderer {
     private static final float FAR_PLANE = 1000.0f;
     private static final ResourceLocation RAIN_TEXTURE =
             ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
-    private static final ResourceLocation RAIN_SHADER =
-            ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "rain_refraction");
-
-    private static ShaderInstance rainShader;
+    /** Compiled and cached by the shader manager on first use, and again after a reload. */
+    private static final ShaderProgram RAIN_SHADER = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "core/rain_refraction"),
+            DefaultVertexFormat.PARTICLE,
+            ShaderDefines.EMPTY);
 
     private final List<DeferredDraw> draws = new ArrayList<>(2);
     private Matrix4f projection;
@@ -60,16 +61,9 @@ public final class RemixWeatherRenderer {
     private int lastDrawCount;
     private int lastQuadCount;
 
-    public static ResourceLocation rainShaderId() {
+    /** For loaders that can compile the shader with vanilla's own at resource load. */
+    public static ShaderProgram rainShader() {
         return RAIN_SHADER;
-    }
-
-    public static VertexFormat rainShaderFormat() {
-        return DefaultVertexFormat.PARTICLE;
-    }
-
-    public static void setRainShader(ShaderInstance shader) {
-        rainShader = shader;
     }
 
     public void beginCaptureFrame(LightTexture lightmapTextureManager) {
@@ -137,6 +131,7 @@ public final class RemixWeatherRenderer {
 
     private void renderDeferredDraws(int finalColorTexture) {
         Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        ProjectionType savedProjectionType = RenderSystem.getProjectionType();
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
@@ -154,10 +149,9 @@ public final class RemixWeatherRenderer {
         boolean[] colorMask = readColorMask();
         float[] shaderColor = RenderSystem.getShaderColor().clone();
 
-        RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
         modelViewStack.pushMatrix();
         modelViewStack.set(modelView);
-        RenderSystem.applyModelViewMatrix();
 
         try {
             lightmap.turnOnLightLayer();
@@ -196,43 +190,29 @@ public final class RemixWeatherRenderer {
                     blendDestinationAlpha);
             GL20.glBlendEquationSeparate(blendEquationRgb, blendEquationAlpha);
             modelViewStack.popMatrix();
-            RenderSystem.applyModelViewMatrix();
-            RenderSystem.setProjectionMatrix(savedProjection, VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.setProjectionMatrix(savedProjection, savedProjectionType);
             RenderSystem.setShaderColor(
                     shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
         }
     }
 
     private void renderRain(int finalColorTexture) {
-        if (rainShader == null && hasRainDraw()) {
-            throw new IllegalStateException("Rain refraction shader was not loaded");
-        }
         RenderSystem.setShaderTexture(1, finalColorTexture);
-        renderDraws(true, rainShader);
-    }
-
-    private boolean hasRainDraw() {
-        for (DeferredDraw draw : draws) {
-            if (draw != null && draw.rain()) {
-                return true;
-            }
-        }
-        return false;
+        renderDraws(true, RAIN_SHADER);
     }
 
     private void renderSnow() {
-        renderDraws(false, GameRenderer.getParticleShader());
+        renderDraws(false, CoreShaders.PARTICLE);
     }
 
-    private void renderDraws(boolean rain, ShaderInstance shader) {
-        if (shader == null) {
-            return;
-        }
-        RenderSystem.setShader(() -> shader);
+    private void renderDraws(boolean rain, ShaderProgram shader) {
         for (int i = 0; i < draws.size(); i++) {
             DeferredDraw draw = draws.get(i);
             if (draw == null || draw.rain() != rain) {
                 continue;
+            }
+            if (RenderSystem.setShader(shader) == null) {
+                throw new IllegalStateException("Weather shader was not loaded: " + shader);
             }
             RenderSystem.setShaderTexture(0, draw.texture());
             try {

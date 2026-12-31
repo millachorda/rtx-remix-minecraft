@@ -24,6 +24,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Minecraft-style per-block controls for the Copper Beacon. */
@@ -38,7 +39,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
     private static final int RANGE_SLIDER_GAP = 6;
     private static final int RANGE_SLIDER_WIDTH =
             (PANEL_WIDTH - RANGE_SLIDER_GAP) / 2;
-    private static final ResourceLocation SLOT_TEXTURE = ResourceLocation.withDefaultNamespace("container/slot");
+    private static final ResourceLocation SLOT_TEXTURE = new ResourceLocation("textures/gui/container/generic_54.png");
 
     private final Map<CopperBeaconUpdatePayload.Field, Float> pending =
             new EnumMap<>(CopperBeaconUpdatePayload.Field.class);
@@ -82,18 +83,21 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 value -> Component.literal(String.format(Locale.ROOT, "%.0f%%", value * 100.0)),
                 CopperBeaconUpdatePayload.Field.SATURATION);
 
-        addRenderableWidget(Checkbox.builder(
-                        Component.translatable(
-                                "container.rtx-remix-renderer.copper_beacon.redstone"),
-                        font)
-                .pos(leftPos + 158, topPos + 17)
-                .selected(beacon.isRedstoneControlled())
-                .tooltip(Tooltip.create(Component.translatable(
-                        "container.rtx-remix-renderer.copper_beacon.redstone.tip")))
-                .onValueChange((checkbox, checked) -> queue(
-                        CopperBeaconUpdatePayload.Field.REDSTONE_CONTROLLED,
-                        checked ? 1.0f : 0.0f))
-                .build());
+        Component redstone =
+                Component.translatable("container.rtx-remix-renderer.copper_beacon.redstone");
+        Checkbox redstoneCheckbox = new Checkbox(
+                leftPos + 158, topPos + 15, 24 + font.width(redstone), 20,
+                redstone, beacon.isRedstoneControlled()) {
+            @Override
+            public void onPress() {
+                super.onPress();
+                queue(CopperBeaconUpdatePayload.Field.REDSTONE_CONTROLLED,
+                        selected() ? 1.0f : 0.0f);
+            }
+        };
+        redstoneCheckbox.setTooltip(Tooltip.create(Component.translatable(
+                "container.rtx-remix-renderer.copper_beacon.redstone.tip")));
+        addRenderableWidget(redstoneCheckbox);
 
         addSlider(
                 leftPos + OUTER_MARGIN,
@@ -255,7 +259,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 width,
                 Component.translatable(labelKey),
                 Component.translatable(labelKey + ".tip"),
-                Math.clamp(toSlider.applyAsDouble(current), 0.0, 1.0),
+                Mth.clamp(toSlider.applyAsDouble(current), 0.0, 1.0),
                 fromSlider,
                 valueText,
                 value -> queue(field, value.floatValue()),
@@ -287,6 +291,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
 
     @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
         super.render(context, mouseX, mouseY, delta);
         renderTooltip(context, mouseX, mouseY);
     }
@@ -296,10 +301,12 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
             GuiGraphics context, float delta, int mouseX, int mouseY) {
         context.renderOutline(leftPos, topPos, imageWidth, imageHeight, 0xFF8B8B8B);
         for (var slot : menu.slots) {
-            context.blitSprite(
+            context.blit(
                     SLOT_TEXTURE,
                     leftPos + slot.x - 1,
                     topPos + slot.y - 1,
+                    7,
+                    17,
                     18,
                     18);
         }

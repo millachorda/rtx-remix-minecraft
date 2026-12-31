@@ -1,6 +1,6 @@
 {
   "pack": {
-    "pack_format": 15,
-    "description": "RTX Remix Renderer for Minecraft 1.18"
+    "description": "RTX Remix for Minecraft resources",
+    "pack_format": 8
   }
 }

@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.fabric;
@@ -18,6 +18,12 @@ public final class MeshQuadOutput implements Consumer<QuadView> {
 
     private MeshQuadOutput() {}
 
+    /**
+     * Copies and emits each quad without retaining the mesh, its quads, or the emitter.
+     *
+     * @param mesh mesh to read on the calling thread
+     * @param emitter destination whose {@link QuadEmitter#emit()} resets its quad state
+     */
     public static void output(Mesh mesh, QuadEmitter emitter) {
         MeshQuadOutput output = LOCAL.get();
         QuadEmitter previous = output.emitter;
@@ -25,13 +31,13 @@ public final class MeshQuadOutput implements Consumer<QuadView> {
         try {
             mesh.forEach(output);
         } finally {
+            // A transform can output another mesh into a different context on this thread.
             output.emitter = previous;
         }
     }
 
     @Override
     public void accept(QuadView quad) {
-        emitter.copyFrom(quad);
-        emitter.emit();
+        emitter.copyFrom(quad).emit();
     }
 }

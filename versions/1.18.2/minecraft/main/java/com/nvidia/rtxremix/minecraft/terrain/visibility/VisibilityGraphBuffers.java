@@ -4,14 +4,13 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.visibility;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.Arrays;
-import net.minecraft.client.renderer.SectionOcclusionGraph.SectionToNodeMap;
+import java.util.LinkedHashSet;
+import net.minecraft.client.renderer.LevelRenderer.RenderInfoMap;
 
 /**
  * The buffers behind vanilla's visibility state, kept across walks instead of allocated per
- * walk: the per-slot node map, the map of sections waiting for their chunk to load, and the
+ * walk: the reached-section set, the per-slot info list and the
  * {@link ChunkInfoPool}. Two sets of them alternate, because at most two states exist at
  * once: the published one the render thread reads and extends incrementally, and the one a
  * full walk is filling on the visibility thread. Vanilla submits a full walk only from the
@@ -19,27 +18,25 @@ import net.minecraft.client.renderer.SectionOcclusionGraph.SectionToNodeMap;
  * when a walk starts refilling a buffer set, the render thread has already moved to the
  * other.
  *
- * <p>Vanilla's section octree is not among them: its nodes are created per walk inside
- * {@code Octree} and are what the frame's frustum pass visits.
- *
  * <p>{@link #rotate} is called when a full walk begins, before its state is constructed;
  * {@link #configure} when the storage changes size, which also drops the old buffers.
  */
 public final class VisibilityGraphBuffers {
     /** One state's worth of buffers. */
     public static final class Buffers {
-        public final SectionToNodeMap infos;
-        public final Long2ObjectOpenHashMap<LongList> waitingForChunkLoads = new Long2ObjectOpenHashMap<>();
+        public final ReachedChunkSet chunks;
+        public final RenderInfoMap infos;
         public final ChunkInfoPool infoPool;
 
         Buffers(int chunkCount) {
-            infos = new SectionToNodeMap(Math.max(1, chunkCount));
+            chunks = new ReachedChunkSet(chunkCount);
+            infos = new RenderInfoMap(Math.max(1, chunkCount));
             infoPool = new ChunkInfoPool(chunkCount);
         }
 
         void reset() {
-            Arrays.fill(infos.nodes, null);
-            waitingForChunkLoads.clear();
+            chunks.clear();
+            Arrays.fill(infos.infos, null);
             infoPool.beginWalk();
         }
     }
@@ -65,6 +62,16 @@ public final class VisibilityGraphBuffers {
         }
         current ^= 1;
         sets[current].reset();
+    }
+
+    /** The info pool of the state that owns {@code chunks}; an empty one for a state already dropped. */
+    public static synchronized ChunkInfoPool infoPool(LinkedHashSet<?> chunks) {
+        for (Buffers buffers : sets) {
+            if (buffers.chunks == chunks) {
+                return buffers.infoPool;
+            }
+        }
+        return new ChunkInfoPool(0);
     }
 
     /** The buffers the state being constructed should use. */

@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlock;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconPose;
@@ -21,7 +23,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,17 +39,17 @@ public final class CopperBeaconBlockEntityRenderer
     public static final ModelLayerLocation LENS_MODEL_LAYER = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "lens");
     private static final Material COPPER_TEXTURE = new Material(
-            InventoryMenu.BLOCK_ATLAS,
+            TextureAtlas.LOCATION_BLOCKS,
             ResourceLocation.withDefaultNamespace("block/copper_block"));
     static final ResourceLocation LENS_SPRITE_ID =
             ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens");
     static final ResourceLocation UNLIT_LENS_SPRITE_ID =
             ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens_unlit");
     private static final Material LENS_TEXTURE = new Material(
-            InventoryMenu.BLOCK_ATLAS,
+            TextureAtlas.LOCATION_BLOCKS,
             LENS_SPRITE_ID);
     private static final Material UNLIT_LENS_TEXTURE = new Material(
-            InventoryMenu.BLOCK_ATLAS,
+            TextureAtlas.LOCATION_BLOCKS,
             UNLIT_LENS_SPRITE_ID);
 
     private final ModelPart yoke;
@@ -118,7 +119,8 @@ public final class CopperBeaconBlockEntityRenderer
             PoseStack matrices,
             MultiBufferSource vertexConsumers,
             int light,
-            int overlay) {
+            int overlay,
+            Vec3 cameraPos) {
         BlockState state = beacon.getBlockState();
         Direction up = state.getValue(CopperBeaconBlock.MOUNT);
         Direction forward = state.getValue(BlockStateProperties.FACING);

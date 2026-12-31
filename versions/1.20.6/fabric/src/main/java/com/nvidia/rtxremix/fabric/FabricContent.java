@@ -4,10 +4,13 @@
  */
 package com.nvidia.rtxremix.fabric;
 
+import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
+import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlock;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenData;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
+import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticles;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -19,14 +22,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.MenuType;
 
+/** Fabric registrations for shared Minecraft content and its control packet. */
 public final class FabricContent {
     private FabricContent() {
     }
 
     public static void register() {
         ResourceLocation beaconId =
-                ResourceLocation.fromNamespaceAndPath(
+                new ResourceLocation(
                         MinecraftPlatform.RESOURCE_NAMESPACE, CopperBeaconBlock.ID);
         Registry.register(BuiltInRegistries.BLOCK, beaconId, CopperBeaconBlock.INSTANCE);
         BlockItem beaconItem = Registry.register(
@@ -65,7 +70,7 @@ public final class FabricContent {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(
+        return new ResourceLocation(
                 MinecraftPlatform.RESOURCE_NAMESPACE, path);
     }
 }

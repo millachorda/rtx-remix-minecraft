@@ -11,6 +11,7 @@ import com.nvidia.rtxremix.minecraft.entity.RemixCapturingConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SpriteCoordinateExpander;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.FastColor;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -37,7 +38,8 @@ public class CuboidMixin {
 
     @Inject(method = "compile", at = @At("HEAD"), cancellable = true)
     private void rtxremix$onRenderCuboid(PoseStack.Pose entry, VertexConsumer vertexConsumer,
-                                          int light, int overlay, int color,
+                                          int light, int overlay,
+                                          float red, float green, float blue, float alpha,
                                           CallbackInfo ci) {
         // Sprite-atlas models (chests, beds, banners, shields, pots) draw through a
         // wrapper whose only behaviour is remapping UVs into the sprite's rectangle.
@@ -68,7 +70,10 @@ public class CuboidMixin {
         // Folded before capture: the tint is an instance property downstream, so a
         // damage or priming flash is a per-instance update, never a new mesh.
         consumer.acceptCuboid(this.polygons,
-                RemixCapturingConsumer.applyEntityOverlay(color, overlay),
+                RemixCapturingConsumer.applyEntityOverlay(
+                        FastColor.ARGB32.color((int) (alpha * 255), (int) (red * 255),
+                                (int) (green * 255), (int) (blue * 255)),
+                        overlay),
                 entry.pose(),
                 sprite);
 

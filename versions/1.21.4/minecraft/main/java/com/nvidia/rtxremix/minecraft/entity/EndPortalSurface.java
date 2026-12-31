@@ -193,8 +193,7 @@ final class EndPortalSurface {
             int[] rgb = new int[width * height];
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
-                    int abgr = image.getPixelRGBA(x, y);
-                    rgb[y * width + x] = ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF);
+                    rgb[y * width + x] = image.getPixel(x, y) & 0xFFFFFF;
                 }
             }
             return new Image(rgb, width, height);

@@ -28,26 +28,4 @@ class BlockQuadEmitterTest {
                 "solid",
                 BlockQuadEmitter.resolveCustomLayer(null, "solid"));
     }
-
-    @Test
-    void flamesWithSoftEdgedTexturesStayAlphaTested() {
-        // A LabPBR fire sprite with partial-alpha texels reports the translucent layer.
-        assertEquals(
-                "cutout",
-                BlockQuadEmitter.resolveCustomLayer("translucent", "cutout"));
-        assertEquals(
-                "cutout",
-                BlockQuadEmitter.resolveCustomLayer("cutout", "cutout"));
-        // A campfire's logs are opaque and stay solid.
-        assertEquals(
-                "solid",
-                BlockQuadEmitter.resolveCustomLayer("solid", "cutout"));
-    }
-
-    @Test
-    void ordinaryTranslucentQuadsStayTranslucent() {
-        assertEquals(
-                "translucent",
-                BlockQuadEmitter.resolveCustomLayer("translucent", null));
-    }
 }

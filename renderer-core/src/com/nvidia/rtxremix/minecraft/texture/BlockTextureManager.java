@@ -97,6 +97,8 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
     private final List<RemixTexture> managedTextures = new ArrayList<>();
     private final List<RemixMaterial> managedMaterials = new ArrayList<>();
     private RemixMaterial waterSurfaceMaterial;
+    /** Far water: the surface material without its rippled normal map. */
+    private RemixMaterial waterFlatSurfaceMaterial;
     private RemixMaterial waterCameraMediumMaterial;
     private RemixTexture waterNormalTexture;
     private boolean initialized, initFailed;
@@ -699,6 +701,8 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
     private void destroyWaterMaterials() {
         destroyManagedMaterial(waterSurfaceMaterial);
         waterSurfaceMaterial = null;
+        destroyManagedMaterial(waterFlatSurfaceMaterial);
+        waterFlatSurfaceMaterial = null;
         destroyManagedMaterial(waterCameraMediumMaterial);
         waterCameraMediumMaterial = null;
     }
@@ -733,6 +737,20 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
                     .spriteSheetRow(WATER_NORMAL_ROWS)
                     .spriteSheetCol(WATER_NORMAL_COLUMNS)
                     .spriteSheetFps(20)
+                    .translucentExt(MaterialInfoTranslucentEXT.builder()
+                            .refractiveIndex(waterIor)
+                            .transmittanceColor(waterTransmittanceR, waterTransmittanceG, waterTransmittanceB)
+                            .transmittanceMeasurementDistance(waterTransmittanceDistance)
+                            .useDiffuseLayer(false)
+                            .build())
+                    .build());
+
+            // Far water: its ten-block ripple tile would only alias into a grid
+            // of bright and dark cells there, so it is drawn flat. Optional:
+            // far water falls back to the rippled material without it.
+            waterFlatSurfaceMaterial = createMaterialViaStore(MaterialInfo.builder()
+                    .albedoTexture(waterWhiteTexture.getHandle())
+                    .filterMode(1)
                     .translucentExt(MaterialInfoTranslucentEXT.builder()
                             .refractiveIndex(waterIor)
                             .transmittanceColor(waterTransmittanceR, waterTransmittanceG, waterTransmittanceB)
@@ -934,6 +952,12 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
     @Override
     public RemixMaterial waterMaterial() {
         return getWaterSurfaceMaterial();
+    }
+
+    @Override
+    public RemixMaterial flatWaterMaterial() {
+        RemixMaterial flat = waterFlatSurfaceMaterial;
+        return flat != null ? flat : waterSurfaceMaterial;
     }
 
     /** Returns the atlas-based SSS material for the given layer type, or null if none. */
@@ -1355,6 +1379,7 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
             destroyWaterResources(destroyPersistentWaterNormal);
         } else {
             waterSurfaceMaterial = null;
+            waterFlatSurfaceMaterial = null;
             waterCameraMediumMaterial = null;
             waterWhiteTexture = null;
             if (destroyPersistentWaterNormal) {

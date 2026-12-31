@@ -21,7 +21,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -132,17 +131,17 @@ public abstract class ClientChunkManagerMixin {
      * outside its ring) does nothing and is not sampled.
      */
     @Inject(method = "drop", at = @At("HEAD"))
-    private void rtxremix$beginUnloadTiming(ChunkPos pos, CallbackInfo ci) {
+    private void rtxremix$beginUnloadTiming(int x, int z, CallbackInfo ci) {
         if (!LocalChunkBatchPacing.UNLOAD_ENABLED) {
             return;
         }
         ClientChunkCache self = (ClientChunkCache) (Object) this;
-        rtxremix$unloadIsReal = self.getChunk(pos.x, pos.z, ChunkStatus.FULL, false) != null;
+        rtxremix$unloadIsReal = self.getChunk(x, z, ChunkStatus.FULL, false) != null;
         rtxremix$unloadStartNanos = System.nanoTime();
     }
 
     @Inject(method = "drop", at = @At("RETURN"))
-    private void rtxremix$endUnloadTiming(ChunkPos pos, CallbackInfo ci) {
+    private void rtxremix$endUnloadTiming(int x, int z, CallbackInfo ci) {
         if (LocalChunkBatchPacing.UNLOAD_ENABLED && rtxremix$unloadIsReal) {
             LocalChunkBatchPacing.recordUnloadNanos(System.nanoTime() - rtxremix$unloadStartNanos);
         }

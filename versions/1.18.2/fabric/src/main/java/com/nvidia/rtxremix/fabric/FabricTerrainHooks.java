@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.fabric;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBlockData;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
@@ -15,7 +16,6 @@ import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -27,8 +27,7 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
 
     @Override
     public boolean isCustomBlockModel(BakedModel model) {
-        return model instanceof FabricBakedModel fabricModel
-                && !fabricModel.isVanillaAdapter();
+        return !((FabricBakedModel) model).isVanillaAdapter();
     }
 
     @Override
@@ -37,14 +36,11 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
             BlockAndTintGetter world,
             BlockState state,
             BlockPos pos,
-            Supplier<RandomSource> random,
+            Supplier<Random> random,
             Predicate<Direction> cullTest) {
-        if (!(model instanceof FabricBakedModel fabricModel)) {
-            return null;
-        }
         FabricRenderContext context = CONTEXT.get();
         context.prepare(world, state, pos, cullTest);
-        fabricModel.emitBlockQuads(world, state, pos, random, context);
+        ((FabricBakedModel) model).emitBlockQuads(world, state, pos, random, context);
         return context.harvest();
     }
 

@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CanonicalArchitectureTest {
     private static final Path ROOT = repositoryRoot();
-    private static final Path MINECRAFT = ROOT.resolve("versions/1.21.1/minecraft");
+    private static final Path MINECRAFT = ROOT.resolve("versions/1.19.4/minecraft");
     private static final LoaderArchitectureContract.Manifest MANIFEST =
             LoaderArchitectureContract.discover(ROOT.resolve("project-state.json"));
     private static final Pattern LOADER_IMPORT = Pattern.compile(

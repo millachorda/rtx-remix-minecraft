@@ -36,7 +36,7 @@ class DynamicTextureCacheTest {
 
     @Test
     void aGlyphPageIsReadLiveAndOutlivesClear() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "default/0");
+        ResourceLocation id = new ResourceLocation("minecraft", "default/0");
         GlyphPageMirror page = new GlyphPageMirror(false);
         DynamicTextureCache.onRegisterGlyphPage(id, page);
 
@@ -59,7 +59,7 @@ class DynamicTextureCacheTest {
 
     @Test
     void aPageReRegisteredUnderItsIdReplacesItsPredecessor() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "default/1");
+        ResourceLocation id = new ResourceLocation("minecraft", "default/1");
         GlyphPageMirror replaced = new GlyphPageMirror(false);
         GlyphPageMirror fresh = new GlyphPageMirror(true);
         DynamicTextureCache.onRegisterGlyphPage(id, replaced);
@@ -71,7 +71,7 @@ class DynamicTextureCacheTest {
 
     @Test
     void clearKeepsTheSnapshotAndRegistrationOfALiveTexture() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "skins/live");
+        ResourceLocation id = new ResourceLocation("minecraft", "skins/live");
         AbstractTexture texture = newTexture();
         DynamicTextureCache.onRegisterTexture(id, texture, null);
         try (NativeImage image = new NativeImage(1, 1, true)) {
@@ -94,7 +94,7 @@ class DynamicTextureCacheTest {
 
     @Test
     void clearDropsAClosedImageTextureEvenWhileTheManagerKeepsItRegistered() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "dynamic/closed-map");
+        ResourceLocation id = new ResourceLocation("minecraft", "dynamic/closed-map");
         TextureManager manager = new TextureManager(null);
         DynamicTexture texture = new DynamicTexture(new NativeImage(1, 1, true));
         manager.register(id, texture);
@@ -111,7 +111,7 @@ class DynamicTextureCacheTest {
 
     @Test
     void clearKeepsALiveImageTextureWhenAClosedTextureSharesItsId() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "dynamic/replaced-map");
+        ResourceLocation id = new ResourceLocation("minecraft", "dynamic/replaced-map");
         DynamicTexture closed = new DynamicTexture(new NativeImage(1, 1, true));
         DynamicTextureCache.onRegisterTexture(id, closed, closed.getPixels());
         closed.close();
@@ -127,7 +127,7 @@ class DynamicTextureCacheTest {
 
     @Test
     void capacityPruningDropsClosedImageTexturesWithoutWaitingForCollection() {
-        ResourceLocation closedId = ResourceLocation.fromNamespaceAndPath("minecraft", "dynamic/pruned-map");
+        ResourceLocation closedId = new ResourceLocation("minecraft", "dynamic/pruned-map");
         DynamicTexture closed = new DynamicTexture(new NativeImage(1, 1, true));
         DynamicTextureCache.onRegisterTexture(closedId, closed, closed.getPixels());
         closed.close();
@@ -135,7 +135,7 @@ class DynamicTextureCacheTest {
         for (int i = 0; i < DynamicTextureCache.capacity(); i++) {
             AbstractTexture texture = newTexture();
             live.add(texture);
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "skins/closed-map-neighbour-" + i);
+            ResourceLocation id = new ResourceLocation("minecraft", "skins/closed-map-neighbour-" + i);
             try (NativeImage image = new NativeImage(1, 1, true)) {
                 DynamicTextureCache.onRegisterTexture(id, texture, image);
             }
@@ -152,7 +152,7 @@ class DynamicTextureCacheTest {
      */
     @Test
     void clearDropsTheSnapshotOfATextureTheGameReleased() throws InterruptedException {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "skins/released");
+        ResourceLocation id = new ResourceLocation("minecraft", "skins/released");
         AbstractTexture texture = newTexture();
         DynamicTextureCache.onRegisterTexture(id, texture, null);
         try (NativeImage image = new NativeImage(1, 1, true)) {
@@ -176,7 +176,7 @@ class DynamicTextureCacheTest {
 
     @Test
     void unknownIdsHaveNoPixels() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/cow/cow.png");
+        ResourceLocation id = new ResourceLocation("minecraft", "textures/entity/cow/cow.png");
 
         assertNull(DynamicTextureCache.get(id));
         assertFalse(DynamicTextureCache.isGlyphPage(id));
@@ -193,7 +193,7 @@ class DynamicTextureCacheTest {
         List<AbstractTexture> live = new ArrayList<>(count);
         List<ResourceLocation> ids = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "skins/crowd-" + i);
+            ResourceLocation id = new ResourceLocation("minecraft", "skins/crowd-" + i);
             AbstractTexture texture = newTexture();
             live.add(texture);
             ids.add(id);

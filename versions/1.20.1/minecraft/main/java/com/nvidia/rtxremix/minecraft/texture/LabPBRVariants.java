@@ -58,7 +58,7 @@ public final class LabPBRVariants {
     }
 
     private static ResourceLocation variantId(ResourceLocation spriteId, String suffix) {
-        return ResourceLocation.fromNamespaceAndPath(
+        return new ResourceLocation(
                 spriteId.getNamespace(), "textures/" + spriteId.getPath() + suffix + TEXTURE_EXTENSION);
     }
 }

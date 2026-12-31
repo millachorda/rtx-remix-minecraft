@@ -8,13 +8,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.regex.Pattern;
-import net.minecraft.client.OptionInstance;
-import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.TranslatableComponent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,7 +54,7 @@ class RtxOptionFactoryTest {
         for (RtxSetting.Kind kind : RtxSetting.Kind.values()) {
             // GameOptions is only written when a widget's value changes.
             String message = toOption(settingOf(kind))
-                    .createButton(null).getMessage().getString();
+                    .createButton(null, 0, 0, 150).getMessage().getString();
 
             assertEquals(1, occurrences(message, LABEL_KEY), kind + " shows \"" + message + "\"");
         }
@@ -69,12 +68,12 @@ class RtxOptionFactoryTest {
     void proceduralCloudToggleUsesCloudStyleNames() {
         assertEquals(
                 "rtxremix.settings.value.procedural",
-                ((TranslatableContents) RtxOptionFactory.booleanValueText(
-                        RtxOptionFactory.PROCEDURAL_CLOUDS_ID, true).getContents()).getKey());
+                ((TranslatableComponent) RtxOptionFactory.booleanValueText(
+                        RtxOptionFactory.PROCEDURAL_CLOUDS_ID, true)).getKey());
         assertEquals(
                 "rtxremix.settings.value.classic",
-                ((TranslatableContents) RtxOptionFactory.booleanValueText(
-                        RtxOptionFactory.PROCEDURAL_CLOUDS_ID, false).getContents()).getKey());
+                ((TranslatableComponent) RtxOptionFactory.booleanValueText(
+                        RtxOptionFactory.PROCEDURAL_CLOUDS_ID, false)).getKey());
     }
 
     @Test
@@ -106,10 +105,9 @@ class RtxOptionFactoryTest {
         assertEquals(26, RtxOptionFactory.sliderValueFromInt(framerate, 260));
 
         assertEquals("options.framerateLimit.max",
-                ((TranslatableContents) RtxOptionFactory.intValueText(id, 260)
-                        .getContents()).getKey());
-        TranslatableContents capped = (TranslatableContents)
-                RtxOptionFactory.intValueText(id, 120).getContents();
+                ((TranslatableComponent) RtxOptionFactory.intValueText(id, 260)).getKey());
+        TranslatableComponent capped = (TranslatableComponent)
+                RtxOptionFactory.intValueText(id, 120);
         assertEquals("options.framerate", capped.getKey());
         assertEquals(120, capped.getArgs()[0]);
     }
@@ -134,28 +132,32 @@ class RtxOptionFactoryTest {
                         0.0, 1.0, 0.5, () -> 0.5, value -> { })
                         .deferSliderApply();
 
-        assertFalse(sliderCallbacks(toOption(integerSetting))
-                .applyValueImmediately());
-        assertFalse(sliderCallbacks(toOption(floatSetting))
-                .applyValueImmediately());
+        assertInstanceOf(DeferredOptionSlider.class,
+                toOption(integerSetting).createButton(null, 0, 0, 150));
+        assertInstanceOf(DeferredOptionSlider.class,
+                toOption(floatSetting).createButton(null, 0, 0, 150));
+    }
+
+    @Test
+    void movingADeferredSliderAppliesNothingYet() {
+        double[] live = {0.5};
+        RtxSetting<Double> setting =
+                RtxSetting.ofFloat("t.float", SettingGroup.RENDER_DISTANCE, "k", "k.tip",
+                        0.0, 1.0, 0.5, () -> live[0], value -> live[0] = value)
+                        .deferSliderApply();
+        DeferredOptionSlider<?> slider = (DeferredOptionSlider<?>)
+                toOption(setting).createButton(null, 0, 0, 150);
+
+        slider.onClick(146.0, 10.0);
+
+        assertEquals(0.5, live[0]);
     }
 
     @Test
     void immediateSliderPolicyPreservesTheOriginalCallbacks() {
         var callbacks = OptionInstance.UnitDouble.INSTANCE;
 
-        assertTrue(callbacks.applyValueImmediately());
-        assertSame(callbacks, RtxOptionFactory.sliderApplyPolicy(callbacks, true));
-    }
-
-    private static OptionInstance.SliderableValueSet<?> sliderCallbacks(OptionInstance<?> option) {
-        try {
-            Field callbacksField = OptionInstance.class.getDeclaredField("values");
-            callbacksField.setAccessible(true);
-            return (OptionInstance.SliderableValueSet<?>) callbacksField.get(option);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Could not inspect SimpleOption callbacks", e);
-        }
+        assertSame(callbacks, RtxOptionFactory.sliderApplyPolicy(callbacks, true, null));
     }
 
     @ParameterizedTest
@@ -196,7 +198,7 @@ class RtxOptionFactoryTest {
     void zeroRendersAsAutoForBothDistanceSliders() {
         for (String id : List.of("dist.entity", "dist.light")) {
             assertEquals("rtxremix.settings.value.auto",
-                    ((TranslatableContents) RtxOptionFactory.intValueText(id, 0).getContents()).getKey(), id);
+                    ((TranslatableComponent) RtxOptionFactory.intValueText(id, 0)).getKey(), id);
         }
         assertEquals("7", RtxOptionFactory.intValueText("dist.entity", 7).getString());
         assertEquals("0", RtxOptionFactory.intValueText("light.reach", 0).getString(),

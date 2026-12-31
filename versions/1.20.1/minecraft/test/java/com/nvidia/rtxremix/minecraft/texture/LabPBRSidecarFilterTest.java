@@ -5,7 +5,6 @@
 package com.nvidia.rtxremix.minecraft.texture;
 
 import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.renderer.texture.atlas.SpriteResourceLoader;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -47,13 +46,13 @@ class LabPBRSidecarFilterTest {
     @Test
     void theBaseIsLookedUpInTheSidecarsOwnNamespace() {
         RecordingOutput atlas = new RecordingOutput();
-        atlas.add(ResourceLocation.withDefaultNamespace("block/stone"));
-        atlas.add(ResourceLocation.fromNamespaceAndPath("other", "block/stone_n"));
+        atlas.add(new ResourceLocation("block/stone"));
+        atlas.add(new ResourceLocation("other", "block/stone_n"));
 
         LabPBRSidecarFilter.INSTANCE.run(null, atlas);
 
-        assertEquals(Set.of(ResourceLocation.withDefaultNamespace("block/stone"),
-                ResourceLocation.fromNamespaceAndPath("other", "block/stone_n")), atlas.sprites());
+        assertEquals(Set.of(new ResourceLocation("block/stone"),
+                new ResourceLocation("other", "block/stone_n")), atlas.sprites());
     }
 
     @Test
@@ -80,7 +79,7 @@ class LabPBRSidecarFilterTest {
     private static RecordingOutput atlasOf(String... paths) {
         RecordingOutput output = new RecordingOutput();
         for (String path : paths) {
-            output.add(ResourceLocation.withDefaultNamespace(path));
+            output.add(new ResourceLocation(path));
         }
         return output;
     }
@@ -88,7 +87,7 @@ class LabPBRSidecarFilterTest {
     private static Set<ResourceLocation> ids(String... paths) {
         Set<ResourceLocation> ids = new HashSet<>();
         for (String path : paths) {
-            ids.add(ResourceLocation.withDefaultNamespace(path));
+            ids.add(new ResourceLocation(path));
         }
         return ids;
     }
@@ -101,7 +100,7 @@ class LabPBRSidecarFilterTest {
         void add(ResourceLocation id) {
             add(id, new SpriteSource.SpriteSupplier() {
                 @Override
-                public SpriteContents apply(SpriteResourceLoader loader) {
+                public SpriteContents get() {
                     throw new AssertionError("the filter must not load a sprite");
                 }
 

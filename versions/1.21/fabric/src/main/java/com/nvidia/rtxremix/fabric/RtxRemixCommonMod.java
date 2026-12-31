@@ -44,5 +44,4 @@ public class RtxRemixCommonMod implements ModInitializer {
         MinecraftMenus.install((player, beacon) -> player.openMenu(beacon));
         FabricContent.register();
     }
-
 }

@@ -565,7 +565,7 @@ public abstract class WorldRendererMixin implements WorldRendererTerrainAccess {
             method = "compileSections",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;compileSync(Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;Ljava/util/List;)V"
+                    target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;compileSync"
             ),
             require = 0)
     private void rtxremix$beforeSyncRebuild(CameraRenderState camera, CallbackInfo ci) {
@@ -580,7 +580,7 @@ public abstract class WorldRendererMixin implements WorldRendererTerrainAccess {
             method = "compileSections",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;compileSync(Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;Ljava/util/List;)V",
+                    target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;compileSync",
                     shift = At.Shift.AFTER
             ),
             require = 0)

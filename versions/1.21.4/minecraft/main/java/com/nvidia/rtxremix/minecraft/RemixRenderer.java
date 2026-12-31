@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
+import com.nvidia.rtxremix.core.LauncherAccountOptions;
+import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixAssetStores;
 import com.nvidia.rtxremix.core.RendererFrameCoordinator;
@@ -356,18 +358,19 @@ public class RemixRenderer {
                         entry.getKey(),
                         entry.getValue());
             }
+            if (RemixSupport.isExperimentalTier()) {
+                // AMD and Intel: DLSS Frame Generation, Reflex and Ray Reconstruction are
+                // NVIDIA-only, and frame generation is read only at device creation.
+                configOverrides = ExperimentalGpuConfig.withExplicitOverrides(configOverrides);
+                LOGGER.info("Experimental {} GPU: starting Remix with {}",
+                        RemixSupport.tier(), configOverrides);
+            }
 
             RemixRendererSession.OpenResult opened = RemixRendererSession.open(
                     dllPath,
                     runtimeHome,
                     startupInfo,
-                    List.of(
-                            "--username",
-                            "--accessToken",
-                            "--uuid",
-                            "--xuid",
-                            "--clientId"
-                    ),
+                    LauncherAccountOptions.ALL,
                     configOverrides);
             rendererSession = opened.session();
             remixApi = rendererSession.api();
@@ -839,7 +842,7 @@ public class RemixRenderer {
         public void startParticlePreparation() {
             Minecraft client = Minecraft.getInstance();
             frameCamera = client.gameRenderer.getMainCamera();
-            frameTickDelta = client.getTimer().getGameTimeDeltaPartialTick(true);
+            frameTickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
             frameParticleFuture = startParticleRenderTask(
                     frameTickDelta, ProfileScope.currentFrameIndex());
         }
@@ -1093,7 +1096,7 @@ public class RemixRenderer {
                         world.getThunderLevel(tickDelta));
         SkyFrame.Type skyType;
         switch (world.effects().skyType()) {
-            case NORMAL:
+            case OVERWORLD:
                 skyType = SkyFrame.Type.NORMAL;
                 break;
             case END:
@@ -1346,7 +1349,7 @@ public class RemixRenderer {
             float upZ = rightX * forwardY - rightY * forwardX;
     
             Minecraft client = Minecraft.getInstance();
-            float worldFov = (float) client.gameRenderer.getFov(camera, tickDelta, true);
+            float worldFov = client.gameRenderer.getFov(camera, tickDelta, true);
             int width = client.getWindow().getWidth();
             int height = client.getWindow().getHeight();
             float aspect = (float) width / (float) height;

@@ -8,81 +8,118 @@ import com.nvidia.rtxremix.minecraft.terrain.BuiltChunkNeighbourhoodAccess;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.BuiltChunkStorageSectionAccess;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
 import com.nvidia.rtxremix.minecraft.terrain.SkippedSectionRebuilds;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.SectionUpdateTracker;
+import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
+import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
+import com.nvidia.rtxremix.minecraft.terrain.visibility.ChunkStorageTorus;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.client.renderer.extract.LevelExtractor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.Level;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Section-addressed access to vanilla's render-section slots.
- *
- * <p>Vanilla 26.3 keeps the slots in a {@code RotatingSectionStorage}, which re-origins only
- * the slots whose section changed when the camera crosses a section boundary, and keeps the
- * rebuild flags apart from the slots, in {@code LevelExtractor}'s {@code SectionUpdateTracker}.
- * A slot is resident for a section exactly when the storage returns it for that section.
- */
 @Mixin(ViewArea.class)
-public abstract class BuiltChunkStorageMixin implements BuiltChunkStorageSectionAccess {
+public abstract class BuiltChunkStorageMixin
+        implements ChunkStorageTorus.StorageAccess, BuiltChunkStorageSectionAccess {
+    @Shadow
+    protected int sectionGridSizeX;
 
     @Shadow
-    protected abstract SectionRenderDispatcher.RenderSection getRenderSection(long sectionNode);
+    protected int sectionGridSizeY;
 
     @Shadow
-    public abstract int minSectionY();
+    protected int sectionGridSizeZ;
 
     @Shadow
-    public abstract int sectionCount();
+    @Final
+    protected Level level;
 
-    /** The slot holding the section, or null unless a slot currently holds it. */
-    private SectionRenderDispatcher.RenderSection rtxremix$residentSlot(int cx, int sy, int cz) {
-        long node = SectionPos.asLong(cx, sy, cz);
-        SectionRenderDispatcher.RenderSection slot = getRenderSection(node);
-        return slot != null && slot.getSectionNode() == node ? slot : null;
-    }
+    @Shadow
+    public SectionRenderDispatcher.RenderSection[] sections;
 
-    /** Vanilla's rebuild flag for the section, or null outside the tracker's window. */
-    private static SectionUpdateTracker.SectionDirtyState rtxremix$dirtyState(int cx, int sy, int cz) {
-        SectionUpdateTracker tracker = Minecraft.getInstance().levelExtractor.sectionUpdateTracker;
-        return tracker == null ? null : tracker.getDirtyState(SectionPos.asLong(cx, sy, cz));
-    }
+    private ChunkStorageTorus.Workspace rtxremix$torusWorkspace;
 
-    /** Flags the section for rebuild the way a chunk or light update does: not player-caused. */
-    private static void rtxremix$flag(int cx, int sy, int cz) {
-        LevelExtractor extractor = Minecraft.getInstance().levelExtractor;
-        if (extractor.sectionUpdateTracker != null) {
-            extractor.setSectionDirty(cx, sy, cz);
+    @Inject(method = "repositionCamera(DD)V", at = @At("HEAD"), cancellable = true)
+    private void rtxremix$updateCameraPosition(double cameraX, double cameraZ, CallbackInfo ci) {
+        if (!MinecraftRuntime.isRtxEnabled()) {
+            return;
         }
+        if (rtxremix$torusWorkspace == null) {
+            rtxremix$torusWorkspace = new ChunkStorageTorus.Workspace();
+        }
+
+        try (ProfileScope scope = ProfileScope.begin("ChunkStorage.updateCameraPosition")) {
+            int movedSlots = ChunkStorageTorus.reposition(
+                    this,
+                    rtxremix$torusWorkspace,
+                    sectionGridSizeX,
+                    sectionGridSizeY,
+                    sectionGridSizeZ,
+                    level.getMinBuildHeight(),
+                    cameraX,
+                    cameraZ);
+            scope.captureCount(movedSlots).scannedChunkCount(sectionGridSizeX + sectionGridSizeZ);
+        }
+        ci.cancel();
+    }
+
+    @Override
+    public int rtxremix$getOriginX(int slotIndex) {
+        return sections[slotIndex].getOrigin().getX();
+    }
+
+    @Override
+    public int rtxremix$getOriginZ(int slotIndex) {
+        return sections[slotIndex].getOrigin().getZ();
+    }
+
+    @Override
+    public void rtxremix$setOrigin(int slotIndex, int x, int y, int z) {
+        sections[slotIndex].setOrigin(x, y, z);
+    }
+
+    /** The slot vanilla aliases the section onto, or null unless that slot currently holds the section. */
+    private SectionRenderDispatcher.RenderSection rtxremix$residentSlot(int cx, int sy, int cz) {
+        int slotX = Math.floorMod(cx, sectionGridSizeX);
+        int slotY = Math.floorMod(sy - level.getMinSection(), sectionGridSizeY);
+        int slotZ = Math.floorMod(cz, sectionGridSizeZ);
+        SectionRenderDispatcher.RenderSection slot = sections[ChunkStorageTorus.index(slotX, slotY, slotZ, sectionGridSizeX, sectionGridSizeY)];
+        BlockPos origin = slot.getOrigin();
+        boolean resident = SectionPos.blockToSectionCoord(origin.getX()) == cx
+                && SectionPos.blockToSectionCoord(origin.getY()) == sy
+                && SectionPos.blockToSectionCoord(origin.getZ()) == cz;
+        return resident ? slot : null;
     }
 
     @Override
     public void rtxremix$scheduleRebuildIfResident(int cx, int sy, int cz) {
-        if (rtxremix$residentSlot(cx, sy, cz) != null) {
-            rtxremix$flag(cx, sy, cz);
+        SectionRenderDispatcher.RenderSection slot = rtxremix$residentSlot(cx, sy, cz);
+        if (slot != null) {
+            slot.setDirty(false);
         }
     }
 
     @Override
     public void rtxremix$flagLoadedSection(int cx, int sy, int cz) {
-        if (!NeighbourReflagFilter.sectionInRange(sy, minSectionY(), sectionCount())) {
+        if (!NeighbourReflagFilter.sectionInRange(sy, level.getMinSection(), sectionGridSizeY)) {
             return;
         }
         rtxremix$scheduleRebuildIfResident(cx, sy, cz);
         for (int k = 0; k < NeighbourReflagFilter.NEIGHBOUR_COUNT; k++) {
-            int nx = cx + NeighbourReflagFilter.DX[k];
-            int nz = cz + NeighbourReflagFilter.DZ[k];
-            SectionRenderDispatcher.RenderSection slot = rtxremix$residentSlot(nx, sy, nz);
+            SectionRenderDispatcher.RenderSection slot = rtxremix$residentSlot(
+                    cx + NeighbourReflagFilter.DX[k], sy, cz + NeighbourReflagFilter.DZ[k]);
             boolean resident = slot != null;
-            SectionUpdateTracker.SectionDirtyState dirty = resident ? rtxremix$dirtyState(nx, sy, nz) : null;
-            boolean awaitingBuild = dirty != null && dirty.isDirty();
+            boolean awaitingBuild = resident && slot.isDirty();
             int snapshotMask = resident ? ((BuiltChunkNeighbourhoodAccess) slot).rtxremix$snapshotMask() : 0;
             int loaderBit = NeighbourReflagFilter.bit(NeighbourReflagFilter.mirroredIndex(k));
             switch (NeighbourReflagFilter.decideNeighbour(resident, awaitingBuild, snapshotMask, loaderBit)) {
                 case FLAG -> {
-                    rtxremix$flag(nx, sy, nz);
+                    slot.setDirty(false);
                     NeighbourReflagFilter.recordKept();
                 }
                 case DROP_IN_SNAPSHOT -> SkippedSectionRebuilds.recordNeighbourInSnapshot();
@@ -94,13 +131,12 @@ public abstract class BuiltChunkStorageMixin implements BuiltChunkStorageSection
 
     @Override
     public void rtxremix$clearNeighbourSnapshotBits(int cx, int cz) {
-        int bottomSection = minSectionY();
-        int sectionCount = sectionCount();
+        int bottomSection = level.getMinSection();
         for (int k = 0; k < NeighbourReflagFilter.NEIGHBOUR_COUNT; k++) {
             int bit = NeighbourReflagFilter.bit(NeighbourReflagFilter.mirroredIndex(k));
             int neighbourX = cx + NeighbourReflagFilter.DX[k];
             int neighbourZ = cz + NeighbourReflagFilter.DZ[k];
-            for (int row = 0; row < sectionCount; row++) {
+            for (int row = 0; row < sectionGridSizeY; row++) {
                 SectionRenderDispatcher.RenderSection slot = rtxremix$residentSlot(neighbourX, bottomSection + row, neighbourZ);
                 if (slot != null) {
                     ((BuiltChunkNeighbourhoodAccess) slot).rtxremix$clearSnapshotBit(bit);

@@ -4,7 +4,7 @@
  */
 
 plugins {
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom'
     id 'java'
 }
 
@@ -30,9 +30,6 @@ repositories {
     maven {
         name = 'Fabric'
         url = 'https://maven.fabricmc.net/'
-    }
-    flatDir {
-        dirs 'C:/Users/ikerm/.gradle/caches/neoformruntime/artifacts'
     }
 }
 
@@ -104,13 +101,11 @@ configurations {
 }
 
 dependencies {
-    // Minecraft from local runtime (flatDir)
-    implementation name: 'minecraft_26.3_client'
+    // Minecraft and Fabric
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
 
-    // Fabric
-    modImplementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
-
-    modImplementation fabricApiCoordinate
+    implementation fabricApiCoordinate
 
     // Testing
     fabricTestRuntime "net.fabricmc:fabric-loader-junit:${fabricLoaderVersion}"

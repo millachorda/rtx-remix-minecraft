@@ -144,7 +144,9 @@ class RemixBlockDamagePassTest {
                     .add(new Vector3f(tangent).mul(0.5f * corners[i][0]))
                     .add(new Vector3f(bitangent).mul(0.5f * corners[i][1]));
             int shadedTint = 0xFF3080C0 - i;
-            consumer.addVertex(p.x, p.y, p.z, shadedTint, 0.25f + 0.1f * i, 0.75f,
+            consumer.vertex(p.x, p.y, p.z,
+                    (shadedTint >> 16 & 0xFF) / 255.0f, (shadedTint >> 8 & 0xFF) / 255.0f,
+                    (shadedTint & 0xFF) / 255.0f, 1.0f, 0.25f + 0.1f * i, 0.75f,
                     OVERLAY, LIGHT, n.x, n.y, n.z);
         }
     }
@@ -155,27 +157,24 @@ class RemixBlockDamagePassTest {
                       float nx, float ny, float nz) {}
 
         private final List<Vertex> vertices = new ArrayList<>();
-        private boolean open;
         private float x, y, z, u, v, nx, ny, nz;
         private int color;
 
         List<Vertex> finish() {
-            flush();
             return vertices;
         }
 
-        private void flush() {
-            if (open) {
-                vertices.add(new Vertex(x, y, z, color, u, v, nx, ny, nz));
-            }
-            open = false;
+        @Override
+        public void endVertex() {
+            vertices.add(new Vertex(x, y, z, color, u, v, nx, ny, nz));
         }
 
+        @Override public void defaultColor(int red, int green, int blue, int alpha) { }
+        @Override public void unsetDefaultColor() { }
+
         @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            flush();
-            open = true;
-            this.x = x; this.y = y; this.z = z;
+        public VertexConsumer vertex(double x, double y, double z) {
+            this.x = (float) x; this.y = (float) y; this.z = (float) z;
             color = 0;
             u = 0; v = 0;
             nx = 0; ny = 0; nz = 0;
@@ -183,30 +182,22 @@ class RemixBlockDamagePassTest {
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+        public VertexConsumer color(int red, int green, int blue, int alpha) {
             color = (alpha << 24) | (red << 16) | (green << 8) | blue;
             return this;
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v) {
+        public VertexConsumer uv(float u, float v) {
             this.u = u; this.v = v;
             return this;
         }
 
-        @Override
-        public VertexConsumer setColor(int argb) {
-            color = argb;
-            return this;
-        }
-
-        @Override public VertexConsumer setUv1(int u, int v) { return this; }
-        @Override public VertexConsumer setUv2(int u, int v) { return this; }
-        @Override public VertexConsumer setUv3(float u, float v) { return this; }
-        @Override public VertexConsumer setLineWidth(float width) { return this; }
+        @Override public VertexConsumer overlayCoords(int u, int v) { return this; }
+        @Override public VertexConsumer uv2(int u, int v) { return this; }
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
+        public VertexConsumer normal(float x, float y, float z) {
             nx = x; ny = y; nz = z;
             return this;
         }

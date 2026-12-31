@@ -39,7 +39,9 @@ base {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(javaTarget)
+        // Java 17 targets compile on the JDK 21 the build already runs on; options.release
+        // below holds them to Java 17's language and library.
+        languageVersion = JavaLanguageVersion.of(Math.max(javaTarget, 21))
     }
     withSourcesJar()
 }
@@ -48,11 +50,27 @@ repositories {
     mavenCentral()
 }
 
+// The shared renderer calls one Java 20 method, Float.floatToFloat16 in SkyRenderer. Java 17
+// targets compile a copy that packs through HardcodedVertex instead (truncating, not rounding).
+// shortcut: drops out once SkyRenderer itself calls HardcodedVertex.packHalf2x16.
+def rendererSources = javaTarget >= 21 ? rootProject.file('renderer-core/src')
+        : tasks.register('java17RendererSources', Sync) {
+            from rootProject.file('renderer-core/src')
+            into layout.buildDirectory.dir('java17/renderer-core')
+            filteringCharset = 'UTF-8'
+            filesMatching('**/SkyRenderer.java') {
+                filter { line ->
+                    line.replaceAll(/Float\.floatToFloat16\((.+)\);/,
+                            '(short) com.nvidia.rtxremix.HardcodedVertex.packHalf2x16($1, 0.0f);')
+                }
+            }
+        }
+
 sourceSets {
     main {
         java {
             srcDir rootProject.file("${minecraftModule}/main/java")
-            srcDir rootProject.file('renderer-core/src')
+            srcDir rendererSources
             srcDir rootProject.file('rtxremix-java/src')
         }
         resources {
@@ -78,7 +96,9 @@ dependencies {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = javaTarget
+    // Tests run on the build's own JDK and ship nowhere.
+    options.release = name == 'compileTestJava' ? Math.max(javaTarget, 21) : javaTarget
+    options.compilerArgs += ['-Xmaxerrs', '5000']
 }
 
 tasks.withType(Test).configureEach {
@@ -168,10 +188,7 @@ def packageJarTask = tasks.register('packageJar', Zip) {
     if (buildArches.contains('arm64')) dependsOn ':compileNativeArm64'
     dependsOn ':fetchRuntimeTextures'
 
-    archiveBaseName.set(
-            "${state.mod.id}-${loaderEntry.key}-mc${state.minecraft.version}")
-    archiveVersion.set(resolvedBuildVersion)
-    archiveExtension.set('jar')
+    archiveFileName.set(rootProject.ext.distributableJarName(loader.displayName))
     destinationDirectory.set(layout.buildDirectory.dir('distributions'))
     configureReproducibleRuntimeArchive(delegate)
 
@@ -200,6 +217,7 @@ def verifyPackageJarTask = tasks.register('verifyPackageJar') {
 
 ext.packageJarArchive = packageJarArchive
 ext.verifyPackageJarTask = verifyPackageJarTask
+ext.packageJarTask = packageJarTask
 
 tasks.register('package') {
     description = "Builds and verifies the ${loader.displayName} distributable"

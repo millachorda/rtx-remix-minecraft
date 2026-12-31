@@ -149,7 +149,8 @@ public final class MixinContractAssertions {
         for (MethodNode method : target.methods) {
             for (String selector : selectors) {
                 int descriptor = selector.indexOf('(');
-                String name = descriptor < 0 ? selector : selector.substring(0, descriptor);
+                String name = descriptor < 0
+                        ? selector.replaceFirst("\\*$", "") : selector.substring(0, descriptor);
                 if (method.name.equals(name)
                         && (descriptor < 0 || method.desc.equals(selector.substring(descriptor)))) {
                     selected.add(method);

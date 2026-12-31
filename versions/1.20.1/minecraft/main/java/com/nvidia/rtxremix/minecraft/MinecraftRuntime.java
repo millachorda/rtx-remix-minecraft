@@ -47,6 +47,7 @@ public final class MinecraftRuntime {
     private static volatile boolean blockEntitiesEnabled = true;
     private static volatile boolean particlesEnabled = true;
     private static volatile boolean firstPersonSmokeEnabled = true;
+    private static float frameTickDelta;
     private static LongSet pendingRecapture = LongSets.emptySet();
     private static Object pendingRecaptureWorld;
 
@@ -76,14 +77,23 @@ public final class MinecraftRuntime {
     public static void onClientStarted(Minecraft client) { host().onClientStarted(client); }
     public static RemixInputGate inputGate() { return INPUT_GATE; }
     public static String modVersion() { return MinecraftPlatform.services().modVersion(); }
-    public static boolean isRtxEnabled() { return rtxEnabled; }
+    /**
+     * Whether Remix capture is on. Always false once {@link RemixSupport} has disabled
+     * Remix for the session, which is the gate every capture hook latches on.
+     */
+    public static boolean isRtxEnabled() { return rtxEnabled && !RemixSupport.isDisabled(); }
+    /** The partial tick vanilla renders this frame at; it stops with the game while paused. */
+    public static float frameTickDelta() { return frameTickDelta; }
+    public static void setFrameTickDelta(float tickDelta) { frameTickDelta = tickDelta; }
+    /** Whether RTX Remix was disabled for this session: unsupported GPU, kill switch, or runtime failure. */
+    public static boolean isRemixDisabled() { return RemixSupport.isDisabled(); }
     public static boolean isEntitiesEnabled() { return entitiesEnabled; }
     public static boolean isWorldEnabled() { return worldEnabled; }
     public static boolean isSkyEnabled() { return skyEnabled; }
     public static boolean isBlockEntitiesEnabled() { return blockEntitiesEnabled; }
     public static boolean isParticlesEnabled() { return particlesEnabled; }
     public static boolean isFirstPersonSmokeEnabled() { return firstPersonSmokeEnabled; }
-    public static boolean isWorldActive() { return rtxEnabled && worldEnabled; }
+    public static boolean isWorldActive() { return isRtxEnabled() && worldEnabled; }
     public static boolean isRemixWorldRendering() {
         RemixRenderer value = renderer;
         return isWorldActive() && value != null && value.isInitialized();
@@ -115,6 +125,9 @@ public final class MinecraftRuntime {
         firstPersonSmokeEnabled = firstPersonSmoke;
     }
     public static void setRtxEnabled(boolean enabled) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         Host value = host;
         if (value != null) {
             value.setRtxEnabled(enabled);

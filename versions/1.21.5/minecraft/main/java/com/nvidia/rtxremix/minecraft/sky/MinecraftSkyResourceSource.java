@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.sky;
 
+import net.minecraft.client.renderer.SkyRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -36,13 +37,24 @@ public final class MinecraftSkyResourceSource implements SkyResourceSource {
         return load(MOON);
     }
 
+    /**
+     * Returns the star field vanilla's sky renderer builds. The sky renderer is
+     * created by the first resource load, so when none has been built yet one
+     * is constructed and closed here, which runs the same builder.
+     */
     @Override
     public float[] copyStarVertices() {
-        Object renderer = Minecraft.getInstance().levelRenderer;
-        if (!(renderer instanceof WorldRendererStarAccess)) {
-            throw new IllegalStateException("WorldRenderer star capture is unavailable");
+        float[] stars = MinecraftStarField.copy();
+        if (stars != null) {
+            return stars;
         }
-        return ((WorldRendererStarAccess) renderer).rtxremix$copyStarVertices();
+        try (SkyRenderer ignored = new SkyRenderer()) {
+            stars = MinecraftStarField.copy();
+        }
+        if (stars == null) {
+            throw new IllegalStateException("Minecraft star field capture is unavailable");
+        }
+        return stars;
     }
 
     private static Image load(ResourceLocation id) throws IOException {
@@ -56,12 +68,12 @@ public final class MinecraftSkyResourceSource implements SkyResourceSource {
             byte[] rgba = new byte[width * height * 4];
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
-                    int abgr = image.getPixelRGBA(x, y);
+                    int argb = image.getPixel(x, y);
                     int index = (y * width + x) * 4;
-                    rgba[index] = (byte) (abgr & 0xFF);
-                    rgba[index + 1] = (byte) ((abgr >>> 8) & 0xFF);
-                    rgba[index + 2] = (byte) ((abgr >>> 16) & 0xFF);
-                    rgba[index + 3] = (byte) ((abgr >>> 24) & 0xFF);
+                    rgba[index] = (byte) ((argb >>> 16) & 0xFF);
+                    rgba[index + 1] = (byte) ((argb >>> 8) & 0xFF);
+                    rgba[index + 2] = (byte) (argb & 0xFF);
+                    rgba[index + 3] = (byte) ((argb >>> 24) & 0xFF);
                 }
             }
             return new Image(rgba, width, height);

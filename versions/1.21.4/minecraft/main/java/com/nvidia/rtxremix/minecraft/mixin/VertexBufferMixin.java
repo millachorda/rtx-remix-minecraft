@@ -1,55 +1,66 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.buffers.BufferType;
+import com.mojang.blaze3d.buffers.BufferUsage;
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.nvidia.rtxremix.minecraft.gl.DynamicBufferUpload;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
-
 import java.nio.ByteBuffer;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Routes the {@code glBufferData} re-specification of DYNAMIC buffers through
- * {@link DynamicBufferUpload}. STATIC uploads keep the original call.
+ * Keeps a DYNAMIC vertex buffer's index buffer across uploads. Vanilla deletes it and creates
+ * another each time, which leaves the old storage to the driver just as re-specifying it does;
+ * see {@link DynamicBufferUpload}. {@link GpuBufferMixin} overwrites the kept allocation.
  */
 @Mixin(VertexBuffer.class)
 public abstract class VertexBufferMixin {
-    private static final String rtxremix$GL_BUFFER_DATA =
-        "Lcom/mojang/blaze3d/systems/RenderSystem;glBufferData(ILjava/nio/ByteBuffer;I)V";
-
-    private final DynamicBufferUpload.Storage rtxremix$vertexStorage = new DynamicBufferUpload.Storage();
-    private final DynamicBufferUpload.Storage rtxremix$indexStorage = new DynamicBufferUpload.Storage();
-
-    @Redirect(
-        method = "uploadVertexBuffer",
-        at = @At(value = "INVOKE", target = rtxremix$GL_BUFFER_DATA, remap = false))
-    private void rtxremix$uploadVertexData(int target, ByteBuffer data, int usage) {
-        rtxremix$upload(target, data, usage, rtxremix$vertexStorage);
-    }
-
     // Both overloads are named explicitly: the refmap keys one selector string to one
     // intermediary method, so a bare overloaded name would reach only one of them in a
     // production (intermediary-mapped) client.
-    @Redirect(
-        method = {
-            "uploadIndexBuffer(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder$Result;)V",
-            "uploadIndexBuffer(Lcom/mojang/blaze3d/vertex/MeshData$DrawState;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer;"
-        },
-        at = @At(value = "INVOKE", target = rtxremix$GL_BUFFER_DATA, remap = false))
-    private void rtxremix$uploadIndexData(int target, ByteBuffer data, int usage) {
-        rtxremix$upload(target, data, usage, rtxremix$indexStorage);
+    private static final String rtxremix$UPLOAD_INDICES =
+            "uploadIndexBuffer(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder$Result;)V";
+    private static final String rtxremix$UPLOAD_MESH_INDICES =
+            "uploadIndexBuffer(Lcom/mojang/blaze3d/vertex/MeshData$DrawState;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer;";
+
+    @Shadow
+    @Final
+    private BufferUsage usage;
+
+    @Shadow
+    private GpuBuffer indexBuffer;
+
+    @WrapOperation(
+            method = {rtxremix$UPLOAD_INDICES, rtxremix$UPLOAD_MESH_INDICES},
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/buffers/GpuBuffer;close()V"))
+    private void rtxremix$keepDynamicIndices(GpuBuffer buffer, Operation<Void> original) {
+        if (usage != BufferUsage.DYNAMIC_WRITE) {
+            original.call(buffer);
+        }
     }
 
-    private static void rtxremix$upload(int target, ByteBuffer data, int usage, DynamicBufferUpload.Storage storage) {
-        if (DynamicBufferUpload.handles(usage)) {
-            DynamicBufferUpload.upload(target, data, usage, storage);
-        } else {
-            RenderSystem.glBufferData(target, data, usage);
+    @WrapOperation(
+            method = {rtxremix$UPLOAD_INDICES, rtxremix$UPLOAD_MESH_INDICES},
+            at = @At(
+                    value = "NEW",
+                    target = "(Lcom/mojang/blaze3d/buffers/BufferType;Lcom/mojang/blaze3d/buffers/BufferUsage;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;"))
+    private GpuBuffer rtxremix$reuseDynamicIndices(
+            BufferType type, BufferUsage usage, ByteBuffer data, Operation<GpuBuffer> original) {
+        GpuBuffer kept = indexBuffer;
+        if (kept == null || usage != BufferUsage.DYNAMIC_WRITE) {
+            return original.call(type, usage, data);
         }
+        kept.resize(data.remaining());
+        kept.write(data, 0);
+        return kept;
     }
 }

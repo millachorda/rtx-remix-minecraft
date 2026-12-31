@@ -26,8 +26,7 @@ public final class FarCanopyBlocks {
                 || state.is(Blocks.RED_MUSHROOM_BLOCK)
                 || state.is(Blocks.BROWN_MUSHROOM_BLOCK)
                 || state.is(Blocks.MUSHROOM_STEM)
-                || state.is(Blocks.SHROOMLIGHT)
-                || state.is(Blocks.MANGROVE_ROOTS);
+                || state.is(Blocks.SHROOMLIGHT);
     }
 
     /** The {@link DirectQuadWriter} block flags of a block state. */

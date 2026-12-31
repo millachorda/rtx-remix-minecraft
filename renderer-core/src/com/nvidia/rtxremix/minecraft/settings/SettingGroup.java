@@ -6,8 +6,11 @@ package com.nvidia.rtxremix.minecraft.settings;
 
 /** Ordering of constants drives ordering of rows in the settings screen. */
 public enum SettingGroup {
+    PERFORMANCE_PROFILE(SettingCategory.PERFORMANCE, "rtxremix.settings.group.performanceProfile"),
     RENDER_DISTANCE(SettingCategory.PERFORMANCE, "rtxremix.settings.group.renderDistance"),
+    TERRAIN_DETAIL(SettingCategory.PERFORMANCE, "rtxremix.settings.group.terrainDetail"),
     FRAMERATE(SettingCategory.PERFORMANCE, "rtxremix.settings.group.framerate"),
+    UPSCALING(SettingCategory.PERFORMANCE, "rtxremix.settings.group.upscaling"),
     SKY(SettingCategory.LIGHTING, "rtxremix.settings.group.sky"),
     CLOUDS(SettingCategory.LIGHTING, "rtxremix.settings.group.clouds"),
     BLOCK_LIGHTS(SettingCategory.LIGHTING, "rtxremix.settings.group.blockLights"),

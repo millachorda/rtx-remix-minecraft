@@ -2,11 +2,12 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.nvidia.rtxremix.neoforge.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.nvidia.rtxremix.minecraft.RemixMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
   "refmap": "rtx-remix-renderer-refmap.json",
   "client": [
-    "ChunkRendererRegionNeoForgeMixin",
-    "SectionBuilderNeoForgeMixin",
+    "MultipartBakedModelNeoForgeMixin",
+    "WeightedBakedModelNeoForgeMixin",
     "WorldRendererNeoForgeMixin"
   ],
   "injectors": {

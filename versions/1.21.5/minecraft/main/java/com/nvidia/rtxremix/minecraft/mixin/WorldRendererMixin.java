@@ -4,7 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
-import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
+import net.minecraft.world.phys.Vec3;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.BuiltChunkStorageSectionAccess;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.BuiltChunkArrayIterator;
 import com.nvidia.rtxremix.minecraft.terrain.capture.RegionBuilderRelease;
@@ -12,18 +12,14 @@ import com.nvidia.rtxremix.minecraft.terrain.capture.BlockQuadEmitter;
 import com.nvidia.rtxremix.minecraft.terrain.WorldRendererTerrainAccess;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkBuilderBlockEntityAccess;
-import com.nvidia.rtxremix.minecraft.sky.WorldRendererStarAccess;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import com.nvidia.rtxremix.minecraft.cloud.WorldRendererCloudAccess;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -38,12 +34,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -51,13 +43,9 @@ import java.util.Comparator;
 import java.util.Set;
 import java.util.SortedSet;
 import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ViewArea;
@@ -68,7 +56,6 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Entity;
@@ -86,9 +73,9 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
  *   <li>Entities, block entities and the block-breaking crack are captured where
  *       vanilla draws them, so each model is evaluated once rather than once per
  *       renderer.</li>
- *   <li>Vanilla's terrain layers, particle draw and cloud draw are cancelled,
- *       because Remix owns that geometry.</li>
- *   <li>Weather and the star buffer are handed to the Remix passes.</li>
+ *   <li>Vanilla's terrain layers are cancelled, because Remix owns that geometry. The
+ *       particle, cloud and weather draws are handled in {@code ParticleManagerMixin},
+ *       {@code CloudRendererMixin} and {@code WeatherEffectRendererMixin}.</li>
  *   <li>Section rebuild scheduling is exposed to the terrain pipeline: the
  *       water-occlusion margin on block-update rebuilds and the chunk-load
  *       neighbour re-flag filter.</li>
@@ -99,8 +86,7 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
  */
 @Mixin(LevelRenderer.class)
 public abstract class WorldRendererMixin
-        implements WorldRendererCloudAccess,
-        WorldRendererStarAccess, WorldRendererTerrainAccess {
+        implements WorldRendererCloudAccess, WorldRendererTerrainAccess {
     private static final int rtxremix$BLOCK_ENTITY_CHUNK_LIST_INITIAL_CAPACITY = 32_768;
 
     private static final ThreadLocal<ArrayDeque<ProfileScope>> rtxremix$renderScope = new ThreadLocal<>();
@@ -121,10 +107,7 @@ public abstract class WorldRendererMixin
     public ClientLevel level;
 
     @Shadow
-    private int renderedEntities;
-
-    @Shadow
-    private int culledEntities;
+    private int visibleEntityCount;
 
     @Shadow
     private int ticks;
@@ -156,44 +139,10 @@ public abstract class WorldRendererMixin
             new SectionRenderDispatcher.RenderSection[rtxremix$BLOCK_ENTITY_CHUNK_LIST_INITIAL_CAPACITY];
     private int rtxremix$blockEntityChunkBufferUsed;
     private final BuiltChunkArrayIterator rtxremix$blockEntityChunkIterator = new BuiltChunkArrayIterator();
-    private RemixWeatherRenderer rtxremix$weatherRenderer;
-    private ResourceLocation rtxremix$weatherTexture;
-    private float[] rtxremix$starVertices = new float[0];
 
     @Override
     public int rtxremix$getCloudTicks() {
         return ticks;
-    }
-
-    @Inject(method = "drawStars", at = @At("RETURN"))
-    private void rtxremix$captureStarVertices(
-            Tesselator tessellator,
-            CallbackInfoReturnable<MeshData> cir) {
-        MeshData builtBuffer = cir.getReturnValue();
-        MeshData.DrawState parameters = builtBuffer.drawState();
-        int positionOffset = parameters.format().getOffset(VertexFormatElement.POSITION);
-        if (positionOffset < 0) {
-            rtxremix$starVertices = new float[0];
-            return;
-        }
-
-        int vertexCount = parameters.vertexCount();
-        int stride = parameters.format().getVertexSize();
-        ByteBuffer vertices = builtBuffer.vertexBuffer().duplicate().order(ByteOrder.nativeOrder());
-        float[] positions = new float[vertexCount * 3];
-        for (int vertex = 0; vertex < vertexCount; vertex++) {
-            int source = vertex * stride + positionOffset;
-            int destination = vertex * 3;
-            positions[destination] = vertices.getFloat(source);
-            positions[destination + 1] = vertices.getFloat(source + Float.BYTES);
-            positions[destination + 2] = vertices.getFloat(source + 2 * Float.BYTES);
-        }
-        rtxremix$starVertices = positions;
-    }
-
-    @Override
-    public float[] rtxremix$copyStarVertices() {
-        return rtxremix$starVertices.clone();
     }
 
     /**
@@ -244,6 +193,18 @@ public abstract class WorldRendererMixin
     }
 
     @Override
+    public boolean rtxremix$flagLoadedColumn(int cx, int cz, int minSectionY, int maxSectionY) {
+        if (!MinecraftRuntime.isRtxEnabled() || !NeighbourReflagFilter.ENABLED || viewArea == null) {
+            return false;
+        }
+        BuiltChunkStorageSectionAccess access = (BuiltChunkStorageSectionAccess) viewArea;
+        for (int sy = minSectionY; sy <= maxSectionY; sy++) {
+            access.rtxremix$flagLoadedSection(cx, sy, cz);
+        }
+        return true;
+    }
+
+    @Override
     public void rtxremix$onNeighbourColumnInvalidated(int cx, int cz) {
         if (viewArea != null) {
             ((BuiltChunkStorageSectionAccess) viewArea).rtxremix$clearNeighbourSnapshotBits(cx, cz);
@@ -260,11 +221,7 @@ public abstract class WorldRendererMixin
             if (builtChunk.getCompiled() == SectionRenderDispatcher.CompiledSection.UNCOMPILED) {
                 continue;
             }
-            BlockPos origin = builtChunk.getOrigin();
-            built.add(SectionPos.asLong(
-                    SectionPos.blockToSectionCoord(origin.getX()),
-                    SectionPos.blockToSectionCoord(origin.getY()),
-                    SectionPos.blockToSectionCoord(origin.getZ())));
+            built.add(builtChunk.getSectionNode());
         }
         return built;
     }
@@ -275,35 +232,25 @@ public abstract class WorldRendererMixin
             return LongSets.emptySet();
         }
 
-        // Same gate as vanilla updateChunks: a section built before its light
-        // is ready would bake bad light, and cancelRebuild below means nothing
-        // re-flags it afterwards.
-        LevelLightEngine lightingProvider = level.getLightEngine();
-
         ArrayList<SectionRenderDispatcher.RenderSection> loadedSections = new ArrayList<>();
         for (SectionRenderDispatcher.RenderSection builtChunk : viewArea.sections) {
-            BlockPos origin = builtChunk.getOrigin();
-            int cx = SectionPos.blockToSectionCoord(origin.getX());
-            int sy = SectionPos.blockToSectionCoord(origin.getY());
-            int cz = SectionPos.blockToSectionCoord(origin.getZ());
-            if (!sections.contains(SectionPos.asLong(cx, sy, cz))) {
-                continue;
-            }
-            LevelChunk worldChunk = level.getChunkSource().getChunk(cx, cz, false);
-            if (worldChunk != null && !worldChunk.isSectionEmpty(sy)
-                    && lightingProvider.lightOnInSection(SectionPos.of(cx, sy, cz))) {
+            long node = builtChunk.getSectionNode();
+            // Same gate as vanilla's section updates: a section built before its
+            // light is ready would bake bad light, and marking it clean below
+            // means nothing re-flags it afterwards.
+            if (sections.contains(node) && rtxremix$isLoadedLitSection(level, node)) {
                 loadedSections.add(builtChunk);
             }
         }
 
-        // ChunkBuilder's normal task queue is FIFO. Queue nearby sections first
-        // so visible holes close promptly while the Remix scene repopulates.
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        double cameraX = camera.getPosition().x;
-        double cameraY = camera.getPosition().y;
-        double cameraZ = camera.getPosition().z;
+        // The section compile queue is FIFO. Queue nearby sections first so
+        // visible holes close promptly while the Remix scene repopulates.
+        Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double cameraX = cameraPos.x;
+        double cameraY = cameraPos.y;
+        double cameraZ = cameraPos.z;
         loadedSections.sort(Comparator.comparingDouble(builtChunk -> {
-            BlockPos origin = builtChunk.getOrigin();
+            BlockPos origin = builtChunk.getRenderOrigin();
             double dx = origin.getX() + 8.0 - cameraX;
             double dy = origin.getY() + 8.0 - cameraY;
             double dz = origin.getZ() + 8.0 - cameraZ;
@@ -315,19 +262,33 @@ public abstract class WorldRendererMixin
         try {
             for (SectionRenderDispatcher.RenderSection builtChunk : loadedSections) {
                 builtChunk.rebuildSectionAsync(sectionRenderDispatcher, regionBuilder);
-                // Prevent WorldRenderer.updateChunks from queueing this same slot a
-                // second time when it next walks vanilla's visible section list.
+                // Prevent compileSections from queueing this same slot a second
+                // time when it next walks vanilla's visible section list.
                 builtChunk.setNotDirty();
-                BlockPos origin = builtChunk.getOrigin();
-                queued.add(SectionPos.asLong(
-                        SectionPos.blockToSectionCoord(origin.getX()),
-                        SectionPos.blockToSectionCoord(origin.getY()),
-                        SectionPos.blockToSectionCoord(origin.getZ())));
+                queued.add(builtChunk.getSectionNode());
             }
         } finally {
             ((RegionBuilderRelease) regionBuilder).rtxremix$releaseSnapshots();
         }
         return queued;
+    }
+
+    private static boolean rtxremix$isLoadedLitSection(ClientLevel level, long section) {
+        int cx = SectionPos.x(section);
+        int sy = SectionPos.y(section);
+        int cz = SectionPos.z(section);
+        LevelChunk worldChunk = level.getChunkSource().getChunk(cx, cz, false);
+        if (worldChunk == null) {
+            return false;
+        }
+        int sectionIndex = worldChunk.getSectionIndexFromSectionY(sy);
+        if (sectionIndex < 0
+                || sectionIndex >= worldChunk.getSectionsCount()
+                || worldChunk.getSection(sectionIndex).hasOnlyAir()) {
+            return false;
+        }
+        LevelLightEngine lightingProvider = level.getLightEngine();
+        return lightingProvider.lightOnInColumn(SectionPos.getZeroNode(section));
     }
 
     @Override
@@ -348,7 +309,7 @@ public abstract class WorldRendererMixin
      * reflections.
      */
     @WrapOperation(
-            method = "renderLevel",
+            method = "renderEntities",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/LevelRenderer;renderEntity(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"
@@ -402,9 +363,12 @@ public abstract class WorldRendererMixin
      * is camera-relative and the consumer writes into the GL effect buffer, while the
      * capture supplies an identity stack and its own crack projection so the geometry
      * stays block-local. When Remix declines, vanilla renders as usual.
+     *
+     * <p>Optional because Forge passes the block's model data in a call of its own, which
+     * its {@code WorldRendererForgeMixin} wraps instead.
      */
     @WrapOperation(
-            method = "renderLevel",
+            method = "renderBlockDestroyAnimation",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBreakingTexture(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;)V"
@@ -440,15 +404,7 @@ public abstract class WorldRendererMixin
     }
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void rtxremix$renderHead(
-            DeltaTracker tickCounter,
-            boolean renderBlockOutline,
-            Camera camera,
-            GameRenderer gameRenderer,
-            LightTexture lightmapTextureManager,
-            Matrix4f positionMatrix,
-            Matrix4f projectionMatrix,
-            CallbackInfo ci) {
+    private void rtxremix$renderHead(CallbackInfo ci) {
         MinecraftRuntime.beginWorldRenderFrame();
         rtxremix$openJfrOnly(
                 rtxremix$renderScope,
@@ -466,15 +422,7 @@ public abstract class WorldRendererMixin
     }
 
     @Inject(method = "renderLevel", at = @At("RETURN"))
-    private void rtxremix$renderReturn(
-            DeltaTracker tickCounter,
-            boolean renderBlockOutline,
-            Camera camera,
-            GameRenderer gameRenderer,
-            LightTexture lightmapTextureManager,
-            Matrix4f positionMatrix,
-            Matrix4f projectionMatrix,
-            CallbackInfo ci) {
+    private void rtxremix$renderReturn(CallbackInfo ci) {
         rtxremix$closeProfilerPhase();
         rtxremix$close(rtxremix$renderScope);
         ProfileScope.markWorldRenderEnd();
@@ -495,6 +443,18 @@ public abstract class WorldRendererMixin
         rtxremix$transitionProfilerPhase(name);
     }
 
+    // The frame graph runs the main pass in a lambda, so its phases are marked where vanilla's
+    // own methods start rather than at the profiler calls inside it.
+    @Inject(method = "renderEntities", at = @At("HEAD"))
+    private void rtxremix$entitiesPhase(CallbackInfo ci) {
+        rtxremix$transitionProfilerPhase("entities");
+    }
+
+    @Inject(method = "renderBlockDestroyAnimation", at = @At("HEAD"))
+    private void rtxremix$destroyProgressPhase(CallbackInfo ci) {
+        rtxremix$transitionProfilerPhase("destroyProgress");
+    }
+
     @Inject(method = "renderSectionLayer", at = @At("HEAD"), cancellable = true)
     private void rtxremix$skipVanillaTerrainLayer(
             RenderType renderLayer,
@@ -504,6 +464,11 @@ public abstract class WorldRendererMixin
             Matrix4f matrix4f,
             Matrix4f positionMatrix,
             CallbackInfo ci) {
+        if (renderLayer == RenderType.solid()) {
+            rtxremix$transitionProfilerPhase("terrain");
+        } else if (renderLayer == RenderType.translucent()) {
+            rtxremix$transitionProfilerPhase("translucent");
+        }
         rtxremix$renderLayerCalls++;
         if (MinecraftRuntime.isRemixWorldRendering() && rtxremix$isVanillaTerrainLayer(renderLayer)) {
             rtxremix$renderLayerSkips++;
@@ -512,116 +477,16 @@ public abstract class WorldRendererMixin
     }
 
     @Redirect(
-            method = "renderLevel",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V"
-            ),
-            require = 0)
-    private void rtxremix$skipVanillaParticleDraw(
-            ParticleEngine particleManager,
-            LightTexture lightmapTextureManager,
-            Camera camera,
-            float tickDelta) {
-        if (MinecraftRuntime.shouldDrawVanillaParticles()) {
-            particleManager.render(lightmapTextureManager, camera, tickDelta);
-        }
-    }
-
-    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$skipVanillaCloudDraw(
-            PoseStack matrices,
-            Matrix4f positionMatrix,
-            Matrix4f projectionMatrix,
-            float tickDelta,
-            double cameraX,
-            double cameraY,
-            double cameraZ,
-            CallbackInfo ci) {
-        if (MinecraftRuntime.isRemixWorldRendering()
-                && MinecraftRuntime.renderer()
-                        .getCloudRenderer()
-                        .shouldSuppressVanillaClouds()) {
-            ci.cancel();
-        }
-    }
-
-    @Inject(method = "renderSnowAndRain", at = @At("HEAD"))
-    private void rtxremix$beginWeatherCapture(
-            LightTexture lightmapTextureManager,
-            float tickDelta,
-            double cameraX,
-            double cameraY,
-            double cameraZ,
-            CallbackInfo ci) {
-        rtxremix$weatherRenderer = rtxremix$getWeatherRenderer();
-        rtxremix$weatherTexture = null;
-        if (rtxremix$weatherRenderer != null) {
-            rtxremix$weatherRenderer.beginCaptureFrame(lightmapTextureManager);
-        }
-    }
-
-    @WrapOperation(
-            method = "renderSnowAndRain",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShaderTexture(ILnet/minecraft/resources/ResourceLocation;)V"
-            ))
-    private void rtxremix$captureWeatherTexture(
-            int textureUnit,
-            ResourceLocation texture,
-            Operation<Void> original) {
-        if (rtxremix$weatherRenderer != null && textureUnit == 0) {
-            rtxremix$weatherTexture = texture;
-            return;
-        }
-        original.call(textureUnit, texture);
-    }
-
-    @WrapOperation(
-            method = "renderSnowAndRain",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"
-            ))
-    private void rtxremix$captureWeatherDraw(
-            MeshData buffer,
-            Operation<Void> original) {
-        if (rtxremix$weatherRenderer == null) {
-            original.call(buffer);
-            return;
-        }
-
-        rtxremix$weatherRenderer.capture(
-                buffer,
-                rtxremix$weatherTexture);
-    }
-
-    @Inject(method = "renderSnowAndRain", at = @At("RETURN"))
-    private void rtxremix$endWeatherCapture(
-            LightTexture lightmapTextureManager,
-            float tickDelta,
-            double cameraX,
-            double cameraY,
-            double cameraZ,
-            CallbackInfo ci) {
-        rtxremix$weatherRenderer = null;
-        rtxremix$weatherTexture = null;
-    }
-
-    @Redirect(
-            method = "renderLevel",
-            slice = @Slice(
-                    from = @At(value = "CONSTANT", args = "stringValue=blockentities"),
-                    to = @At(value = "CONSTANT", args = "stringValue=destroyProgress")),
+            method = "renderBlockEntities",
             at = @At(
                     value = "INVOKE",
                     target = "Lit/unimi/dsi/fastutil/objects/ObjectArrayList;iterator()Lit/unimi/dsi/fastutil/objects/ObjectListIterator;",
                     remap = false
-            ),
-            require = 0)
+            ))
     private ObjectListIterator<SectionRenderDispatcher.RenderSection> rtxremix$iterateBlockEntityChunks(
             ObjectArrayList<SectionRenderDispatcher.RenderSection> chunks) {
+        // Marked here rather than at the method's head, whose return type differs on Forge.
+        rtxremix$transitionProfilerPhase("blockentities");
         if (!MinecraftRuntime.isRemixWorldRendering()) {
             return chunks.iterator();
         }
@@ -722,8 +587,7 @@ public abstract class WorldRendererMixin
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;rebuildSectionSync(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;Lnet/minecraft/client/renderer/chunk/RenderRegionCache;)V"
-            ),
-            require = 0)
+            ))
     private void rtxremix$beforeSyncRebuild(Camera camera, CallbackInfo ci) {
         rtxremix$open(
                 rtxremix$syncRebuildScope,
@@ -738,8 +602,7 @@ public abstract class WorldRendererMixin
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;rebuildSectionSync(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;Lnet/minecraft/client/renderer/chunk/RenderRegionCache;)V",
                     shift = At.Shift.AFTER
-            ),
-            require = 0)
+            ))
     private void rtxremix$afterSyncRebuild(Camera camera, CallbackInfo ci) {
         rtxremix$close(rtxremix$syncRebuildScope);
     }
@@ -749,8 +612,7 @@ public abstract class WorldRendererMixin
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;uploadAllPendingUploads()V"
-            ),
-            require = 0)
+            ))
     private void rtxremix$beforeChunkUpload(Camera camera, CallbackInfo ci) {
         rtxremix$open(
                 rtxremix$uploadScope,
@@ -765,8 +627,7 @@ public abstract class WorldRendererMixin
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;uploadAllPendingUploads()V",
                     shift = At.Shift.AFTER
-            ),
-            require = 0)
+            ))
     private void rtxremix$afterChunkUpload(Camera camera, CallbackInfo ci) {
         rtxremix$close(rtxremix$uploadScope);
     }
@@ -808,9 +669,7 @@ public abstract class WorldRendererMixin
             scope.visibleChunkCount(visibleChunks);
             scope.captureCount(visibleChunks);
         }
-        scope.entityCount(renderedEntities);
-        scope.blockEntityCount(culledEntities);
-        scope.blockCount(culledEntities);
+        scope.entityCount(visibleEntityCount);
         scope.noCullBlockEntityCount(rtxremix$noCullBlockEntityCount());
         scope.blockBreakingCount(destructionProgress == null ? -1 : destructionProgress.size());
         scope.renderLayerCalls(rtxremix$renderLayerCalls - rtxremix$phaseRenderLayerCallsStart);
@@ -898,12 +757,5 @@ public abstract class WorldRendererMixin
                 || renderLayer == RenderType.cutout()
                 || renderLayer == RenderType.translucent()
                 || renderLayer == RenderType.tripwire();
-    }
-
-    private static RemixWeatherRenderer rtxremix$getWeatherRenderer() {
-        if (!MinecraftRuntime.isRemixWorldRendering()) {
-            return null;
-        }
-        return MinecraftRuntime.renderer().getWeatherRenderer();
     }
 }

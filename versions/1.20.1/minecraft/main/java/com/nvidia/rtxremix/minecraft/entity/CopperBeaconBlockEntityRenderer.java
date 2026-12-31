@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
+import net.minecraft.util.FastColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,16 +35,16 @@ public final class CopperBeaconBlockEntityRenderer
         implements BlockEntityRenderer<CopperBeaconBlockEntity> {
 
     public static final ModelLayerLocation BODY_MODEL_LAYER = new ModelLayerLocation(
-            ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "body");
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "body");
     public static final ModelLayerLocation LENS_MODEL_LAYER = new ModelLayerLocation(
-            ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "lens");
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "lens");
     private static final Material COPPER_TEXTURE = new Material(
             InventoryMenu.BLOCK_ATLAS,
-            ResourceLocation.withDefaultNamespace("block/copper_block"));
+            new ResourceLocation("block/copper_block"));
     static final ResourceLocation LENS_SPRITE_ID =
-            ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens");
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens");
     static final ResourceLocation UNLIT_LENS_SPRITE_ID =
-            ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens_unlit");
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens_unlit");
     private static final Material LENS_TEXTURE = new Material(
             InventoryMenu.BLOCK_ATLAS,
             LENS_SPRITE_ID);
@@ -145,7 +146,12 @@ public final class CopperBeaconBlockEntityRenderer
                 lensTexture(beacon.isActive(), beacon.getIntensityMultiplier());
         VertexConsumer lensVertices =
                 lensTexture.buffer(vertexConsumers, RenderType::entitySolid);
-        lens.render(matrices, lensVertices, light, overlay, beacon.getLensTint());
+        int tint = beacon.getLensTint();
+        lens.render(matrices, lensVertices, light, overlay,
+                FastColor.ARGB32.red(tint) / 255.0f,
+                FastColor.ARGB32.green(tint) / 255.0f,
+                FastColor.ARGB32.blue(tint) / 255.0f,
+                FastColor.ARGB32.alpha(tint) / 255.0f);
         matrices.popPose();
     }
 
@@ -190,39 +196,54 @@ public final class CopperBeaconBlockEntityRenderer
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            delegate.addVertex(x, y, z);
+        public VertexConsumer vertex(double x, double y, double z) {
+            delegate.vertex(x, y, z);
             return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            delegate.setColor(red, green, blue, alpha);
+        public VertexConsumer color(int red, int green, int blue, int alpha) {
+            delegate.color(red, green, blue, alpha);
             return this;
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v) {
-            delegate.setUv(u, copperTextureV(v));
+        public VertexConsumer uv(float u, float v) {
+            delegate.uv(u, copperTextureV(v));
             return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v) {
-            delegate.setUv1(u, v);
+        public VertexConsumer overlayCoords(int u, int v) {
+            delegate.overlayCoords(u, v);
             return this;
         }
 
         @Override
-        public VertexConsumer setUv2(int u, int v) {
-            delegate.setUv2(u, v);
+        public VertexConsumer uv2(int u, int v) {
+            delegate.uv2(u, v);
             return this;
         }
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            delegate.setNormal(x, y, z);
+        public VertexConsumer normal(float x, float y, float z) {
+            delegate.normal(x, y, z);
             return this;
+        }
+
+        @Override
+        public void endVertex() {
+            delegate.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {
+            delegate.defaultColor(red, green, blue, alpha);
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            delegate.unsetDefaultColor();
         }
     }
 }

@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.mojang.blaze3d.buffers.BufferUsage;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import org.spongepowered.asm.mixin.Mixin;
@@ -56,7 +57,7 @@ public abstract class BuiltChunkBuffersMixin {
         // Constructed on the render thread, like the sections themselves.
         if (rtxremix$scratchBuffers.isEmpty()) {
             for (RenderType layer : RenderType.chunkBufferLayers()) {
-                rtxremix$scratchBuffers.put(layer, new VertexBuffer(VertexBuffer.Usage.STATIC));
+                rtxremix$scratchBuffers.put(layer, new VertexBuffer(BufferUsage.STATIC_WRITE));
             }
         }
         return Collector.of(

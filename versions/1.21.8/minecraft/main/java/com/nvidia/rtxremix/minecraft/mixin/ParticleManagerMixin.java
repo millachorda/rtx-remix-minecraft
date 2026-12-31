@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.profiling.ParticleTickProfiler;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import net.minecraft.client.particle.Particle;
@@ -21,7 +22,8 @@ import java.util.Map;
 import java.util.Queue;
 
 /**
- * Coarse particle ticking markers. These intentionally avoid per-particle
+ * Skips vanilla's particle draw while Remix draws the particles, and adds coarse
+ * particle ticking markers. These intentionally avoid per-particle
  * zones because the benchmark scene can tick thousands of particles per frame.
  */
 @Mixin(ParticleEngine.class)
@@ -73,6 +75,23 @@ public abstract class ParticleManagerMixin {
     @Inject(method = "tickParticleList", at = @At("RETURN"), require = 0)
     private void rtxremix$tickParticlesReturn(Collection<Particle> particles, CallbackInfo ci) {
         rtxremix$closeScope(rtxremix$sheetScope);
+    }
+
+    // Vanilla's signature, Forge's with the frustum, and NeoForge's with a sheet filter too.
+    @Inject(
+            method = {
+                    "render(Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V",
+                    "render(Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"
+                            + "Lnet/minecraft/client/renderer/culling/Frustum;)V",
+                    "render(Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"
+                            + "Lnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V"
+            },
+            at = @At("HEAD"),
+            cancellable = true)
+    private void rtxremix$skipVanillaParticleDraw(CallbackInfo ci) {
+        if (!MinecraftRuntime.shouldDrawVanillaParticles()) {
+            ci.cancel();
+        }
     }
 
     private static void rtxremix$openScope(ThreadLocal<ProfileScope> holder, ProfileScope scope) {

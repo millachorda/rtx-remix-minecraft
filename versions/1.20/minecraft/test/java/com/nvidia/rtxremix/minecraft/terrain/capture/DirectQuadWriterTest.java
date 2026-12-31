@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DirectQuadWriterTest {
 
-    private static final Identifier CUTOUT_SPRITE = Identifier.withDefaultNamespace("test/cutout");
+    private static final ResourceLocation CUTOUT_SPRITE = new ResourceLocation("test/cutout");
     private static final float[] FRONT_POSITIONS = {
             0.0f, 0.0f, 0.0f,
             1.0f, 0.0f, 0.0f,
@@ -152,7 +152,7 @@ class DirectQuadWriterTest {
         stageCutoutQuad(writer, FRONT_POSITIONS, FRONT_UVS, 1.0f, CUTOUT_SPRITE, 0xFFFFFFFF);
         stageCutoutQuad(writer, BACK_POSITIONS, DISTINCT_BACK_UVS, 1.0f, CUTOUT_SPRITE, 0xFFFFFFFF);
         stageCutoutQuad(writer, BACK_POSITIONS, DISTINCT_BACK_UVS, -1.0f,
-                Identifier.withDefaultNamespace("test/cutout_overlay"), 0xFFFFFFFF);
+                new ResourceLocation("test/cutout_overlay"), 0xFFFFFFFF);
         writer.flushBlock(null);
 
         assertEquals(12, totalVertices(writer.buildMeshData()));
@@ -205,29 +205,6 @@ class DirectQuadWriterTest {
         assertTrue(BlockTextureManager.layerType("glass") < BlockTextureManager.LAYER_COUNT);
     }
 
-    @Test
-    void blockFlagsMarkOneBlocksVerticesAndAreHashed() {
-        DirectQuadWriter writer = new DirectQuadWriter();
-        writer.beginSection();
-        writer.setBlockFlags(DirectQuadWriter.FLAG_CANOPY);
-        stageQuad(writer, FRONT_POSITIONS, FRONT_UVS, 1.0f, CUTOUT_SPRITE, 0xFFFFFFFF, "solid");
-        writer.flushBlock(null);
-        stageQuad(writer, BACK_POSITIONS, DISTINCT_BACK_UVS, -1.0f, CUTOUT_SPRITE, 0xFFFFFFFF, "solid");
-        writer.flushBlock(null);
-        SectionMeshData meshData = writer.buildMeshData();
-
-        ByteBuffer vertices = surface(meshData, "solid").vertexBuffer().duplicate()
-                .order(ByteOrder.LITTLE_ENDIAN);
-        for (int v = 0; v < 4; v++) {
-            assertEquals(DirectQuadWriter.FLAG_CANOPY,
-                    vertices.getInt(v * HardcodedVertex.STRIDE + DirectQuadWriter.VERTEX_FLAGS_OFFSET));
-            assertEquals(0,
-                    vertices.getInt((v + 4) * HardcodedVertex.STRIDE + DirectQuadWriter.VERTEX_FLAGS_OFFSET),
-                    "flags reset after the flagged block");
-        }
-        assertEquals(new SectionMeshData(meshData.surfaces()).contentHash(), meshData.contentHash());
-    }
-
     private static SectionMeshData.Surface surface(SectionMeshData meshData, String bucketKey) {
         return meshData.surfaces().stream()
                 .filter(s -> bucketKey.equals(s.bucketKey()))
@@ -240,12 +217,12 @@ class DirectQuadWriterTest {
     }
 
     private static void stageCutoutQuad(DirectQuadWriter writer, float[] positions, float[] uvs,
-                                        float normalZ, Identifier sprite, int color) {
+                                        float normalZ, ResourceLocation sprite, int color) {
         stageQuad(writer, positions, uvs, normalZ, sprite, color, "cutout");
     }
 
     private static void stageQuad(DirectQuadWriter writer, float[] positions, float[] uvs,
-                                  float normalZ, Identifier sprite, int color, String layer) {
+                                  float normalZ, ResourceLocation sprite, int color, String layer) {
         writer.stageQuad(positions, uvs,
                 0.0f, 0.0f, normalZ,
                 color, sprite,

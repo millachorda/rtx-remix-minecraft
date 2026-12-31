@@ -32,14 +32,8 @@ public abstract class VertexBufferMixin {
         rtxremix$upload(target, data, usage, rtxremix$vertexStorage);
     }
 
-    // Both overloads are named explicitly: the refmap keys one selector string to one
-    // intermediary method, so a bare overloaded name would reach only one of them in a
-    // production (intermediary-mapped) client.
     @Redirect(
-        method = {
-            "uploadIndexBuffer(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder$Result;)V",
-            "uploadIndexBuffer(Lcom/mojang/blaze3d/vertex/MeshData$DrawState;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer;"
-        },
+        method = "uploadIndexBuffer",
         at = @At(value = "INVOKE", target = rtxremix$GL_BUFFER_DATA, remap = false))
     private void rtxremix$uploadIndexData(int target, ByteBuffer data, int usage) {
         rtxremix$upload(target, data, usage, rtxremix$indexStorage);

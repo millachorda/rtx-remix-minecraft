@@ -93,7 +93,6 @@ class SettingsRowWidthTest {
             entry("rtxremix.setting.terrain.occlusionCull", "OFF"),
             entry("rtxremix.setting.terrain.farLod", "OFF"),
             entry("rtxremix.setting.terrain.fullDetailDistance", "32"),
-            entry("rtxremix.setting.terrain.extendedHorizon", "128"),
             entry("rtxremix.setting.framerate.unfocused", "Unlimited"),
             entry("rtxremix.setting.sky.enabled", "OFF"),
             entry("rtxremix.setting.sky.ambient", "OFF"),
@@ -275,10 +274,14 @@ class SettingsRowWidthTest {
 
         static DefaultFont load() {
             DefaultFont font = new DefaultFont();
-            font.loadSpaceProvider(readJson("/assets/minecraft/font/include/space.json"));
-            for (JsonElement provider
-                    : readJson("/assets/minecraft/font/include/default.json").getAsJsonArray("providers")) {
-                font.loadBitmapProvider(provider.getAsJsonObject());
+            for (JsonElement element
+                    : readJson("/assets/minecraft/font/default.json").getAsJsonArray("providers")) {
+                JsonObject provider = element.getAsJsonObject();
+                switch (provider.get("type").getAsString()) {
+                    case "space" -> font.loadSpaceProvider(provider);
+                    case "bitmap" -> font.loadBitmapProvider(provider);
+                    default -> { }
+                }
             }
             return font;
         }
@@ -295,8 +298,7 @@ class SettingsRowWidthTest {
             return width;
         }
 
-        private void loadSpaceProvider(JsonObject spaceFont) {
-            JsonObject provider = spaceFont.getAsJsonArray("providers").get(0).getAsJsonObject();
+        private void loadSpaceProvider(JsonObject provider) {
             for (Map.Entry<String, JsonElement> advance
                     : provider.getAsJsonObject("advances").entrySet()) {
                 advances.putIfAbsent(advance.getKey().codePointAt(0), advance.getValue().getAsInt());

@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.material.Material;
+import net.minecraft.world.level.material.MaterialColor;
 
 /**
  * Base for aimable light sources, the lamp room of a lighthouse.
@@ -64,7 +66,7 @@ public abstract class SpotLightBlock extends DirectionalBlock implements Overrid
 
     /** Shared settings for every beacon variant. */
     protected static BlockBehaviour.Properties beaconSettings() {
-        return BlockBehaviour.Properties.of()
+        return BlockBehaviour.Properties.of(Material.METAL, MaterialColor.NONE)
                 .strength(3.0f)
                 .sound(SoundType.METAL)
                 .lightLevel(state -> LUMINANCE);
@@ -90,12 +92,12 @@ public abstract class SpotLightBlock extends DirectionalBlock implements Overrid
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 }

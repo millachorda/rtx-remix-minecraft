@@ -7,7 +7,7 @@ package com.nvidia.rtxremix.minecraft;
 /**
  * Bounds Minecraft's shared background worker pool before the game creates it.
  *
- * <p>{@code net.minecraft.util.Util} sizes its {@code Worker-Main} pool to the
+ * <p>{@code net.minecraft.Util} sizes its {@code Worker-Main} pool to the
  * logical CPU count minus one, capped by the {@code max.bg.threads} system
  * property. Every section build, chunk load, lighting update and resource reload
  * runs there, so on a 32-thread machine a chunk-boundary crossing puts 31

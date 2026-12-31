@@ -4,19 +4,18 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * Captures block entities where vanilla extracts them, instead of rendering them twice.
@@ -30,7 +29,7 @@ import org.spongepowered.asm.mixin.Mixin;
  * an identity one so the geometry stays block-local. When Remix declines, vanilla keeps
  * the state and renders it as usual.
  *
- * <p>The frustum, render-distance and renderer checks all run inside the wrapped
+ * <p>The frustum, render-distance and renderer checks all run inside that
  * extraction, so only a block entity vanilla would draw reaches capture. A block entity
  * a renderer submits from inside an entity capture, as an item's special model does,
  * arrives through that capture's collector and becomes that owner's parts.
@@ -38,13 +37,16 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(BlockEntityRenderDispatcher.class)
 public abstract class BlockEntityRenderDispatcherMixin {
 
-    @WrapMethod(
-        method = "tryExtractRenderState(Lnet/minecraft/world/level/block/entity/BlockEntity;FLnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;ZLnet/minecraft/client/renderer/culling/Frustum;)Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;"
+    // Vanilla's signature, and the wider one of a loader that passes the frustum along.
+    @ModifyReturnValue(
+        method = {
+            "tryExtractRenderState(Lnet/minecraft/world/level/block/entity/BlockEntity;FLnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;Z)Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;",
+            "tryExtractRenderState(Lnet/minecraft/world/level/block/entity/BlockEntity;FLnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;ZLnet/minecraft/client/renderer/culling/Frustum;)Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;"
+        },
+        at = @At("RETURN")
     )
-    private <E extends BlockEntity, S extends BlockEntityRenderState> @Nullable S rtxremix$captureBlockEntityInPlace(
-            E be, float partialTicks, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress,
-            boolean isGloballyRendered, @Nullable Frustum frustum, Operation<S> original) {
-        S state = original.call(be, partialTicks, breakProgress, isGloballyRendered, frustum);
+    private @Nullable BlockEntityRenderState rtxremix$captureBlockEntityInPlace(
+            @Nullable BlockEntityRenderState state, @Local(argsOnly = true) BlockEntity be) {
         if (state == null) {
             return null;
         }

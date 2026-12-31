@@ -17,7 +17,21 @@ public interface TerrainMaterialSet {
 
     RemixMaterial waterMaterial();
 
+    /** Bucket of far water drawn with {@link #flatWaterMaterial()}. */
+    String FLAT_WATER_BUCKET = "water_flat";
+
+    /**
+     * Water without the rippled normal map, for far water whose ripples would
+     * only alias; the rippled material where there is none.
+     */
+    default RemixMaterial flatWaterMaterial() {
+        return waterMaterial();
+    }
+
     default RemixMaterial materialForBucket(String bucketKey) {
+        if (FLAT_WATER_BUCKET.equals(bucketKey)) {
+            return flatWaterMaterial();
+        }
         boolean sss = bucketKey.endsWith("_sss");
         String baseName = sss
                 ? bucketKey.substring(0, bucketKey.length() - 4)

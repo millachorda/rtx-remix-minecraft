@@ -32,7 +32,10 @@ public final class BlockLightIntensityControls {
             control("conduit", "block.minecraft.conduit"),
             control("light", "block.minecraft.light"),
             control("candles", "rtxremix.setting.blockLights.candles"),
-            control("candle_cakes", "rtxremix.setting.blockLights.candleCakes"));
+            control("candle_cakes", "rtxremix.setting.blockLights.candleCakes"),
+            control("lantern", "block.minecraft.lantern"),
+            control("soul_lantern", "block.minecraft.soul_lantern"),
+            control("other_light_blocks", "rtxremix.setting.blockLights.otherLightBlocks"));
     private static final Map<ResourceLocation, Control> BY_RULE_ID = indexByRuleId();
 
     private BlockLightIntensityControls() {}

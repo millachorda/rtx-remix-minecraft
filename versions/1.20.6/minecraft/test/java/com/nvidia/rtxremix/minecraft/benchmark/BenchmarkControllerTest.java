@@ -201,41 +201,6 @@ class BenchmarkControllerTest {
         assertEquals(99, BenchmarkController.warmupLapPathFrame(127, 170, 100));
     }
 
-    @Test
-    void triggerMayNameTheLoadedWorldInsteadOfTheBenchmarkSave() {
-        assertTrue(BenchmarkController.triggerNamesLoadedWorld("Demo", "demo"));
-        assertFalse(BenchmarkController.triggerNamesLoadedWorld("demo", "other"));
-        assertFalse(BenchmarkController.triggerNamesLoadedWorld("", ""));
-    }
-
-    @Test
-    void finishedStillsPassWithoutExitReturnsToIdleAndTakesTheNextTrigger() throws Exception {
-        BenchmarkController controller = new BenchmarkController(new CameraController());
-        controller.applyTrigger(triggerJson("{\"benchmarkWorld\":\"demo\",\"mode\":\"stills\","
-                + "\"shots\":[\"rapids\"],\"exitOnComplete\":false}"));
-        Field stateField = BenchmarkController.class.getDeclaredField("state");
-        stateField.setAccessible(true);
-        @SuppressWarnings({"rawtypes", "unchecked"})
-        Object complete = Enum.valueOf((Class) stateField.getType(), "COMPLETE");
-        stateField.set(controller, complete);
-        Field pendingField = BenchmarkController.class.getDeclaredField("autoTriggerPending");
-        pendingField.setAccessible(true);
-        pendingField.setBoolean(controller, true);
-        Field joinField = BenchmarkController.class.getDeclaredField("worldJoinRequested");
-        joinField.setAccessible(true);
-        joinField.setBoolean(controller, true);
-
-        controller.releaseStillShotPass(null);
-
-        assertEquals("idle", controller.getStatus());
-        assertFalse(controller.isRunning());
-        assertFalse(pendingField.getBoolean(controller));
-        assertFalse(joinField.getBoolean(controller));
-        assertEquals("", controller.benchmarkWorldName());
-        assertEquals("benchmark", controller.autoTriggerMode());
-        assertTrue(controller.shotFilter().isEmpty());
-    }
-
     private static JsonObject triggerJson(String json) {
         return JsonParser.parseString(json).getAsJsonObject();
     }

@@ -82,8 +82,8 @@ public class TextureOverlay {
         );
         RenderSystem.setProjectionMatrix(projMatrix, VertexSorting.ORTHOGRAPHIC_Z);
 
-        RenderSystem.getModelViewStack().pushMatrix();
-        RenderSystem.getModelViewStack().identity();
+        RenderSystem.getModelViewStack().pushPose();
+        RenderSystem.getModelViewStack().setIdentity();
         RenderSystem.applyModelViewMatrix();
 
         // position_tex discards texels whose alpha is zero, which is what
@@ -95,17 +95,17 @@ public class TextureOverlay {
         // Standard GL UVs, with (0,0) at the top left: the interop blit already
         // corrects the Vulkan image's orientation.
         Matrix4f identity = new Matrix4f();
-        BufferBuilder bufferBuilder = Tesselator.getInstance()
-            .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder bufferBuilder = Tesselator.getInstance().getBuilder();
+        bufferBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 
-        bufferBuilder.addVertex(identity, 0,     0,      0).setUv(0.0f, 0.0f);
-        bufferBuilder.addVertex(identity, 0,     height, 0).setUv(0.0f, 1.0f);
-        bufferBuilder.addVertex(identity, width, height, 0).setUv(1.0f, 1.0f);
-        bufferBuilder.addVertex(identity, width, 0,      0).setUv(1.0f, 0.0f);
+        bufferBuilder.vertex(identity, 0,     0,      0).uv(0.0f, 0.0f).endVertex();
+        bufferBuilder.vertex(identity, 0,     height, 0).uv(0.0f, 1.0f).endVertex();
+        bufferBuilder.vertex(identity, width, height, 0).uv(1.0f, 1.0f).endVertex();
+        bufferBuilder.vertex(identity, width, 0,      0).uv(1.0f, 0.0f).endVertex();
 
-        BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+        BufferUploader.drawWithShader(bufferBuilder.end());
 
-        RenderSystem.getModelViewStack().popMatrix();
+        RenderSystem.getModelViewStack().popPose();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(savedProjection, VertexSorting.ORTHOGRAPHIC_Z);
 

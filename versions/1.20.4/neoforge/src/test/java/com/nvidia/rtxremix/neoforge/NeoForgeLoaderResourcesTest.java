@@ -24,19 +24,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class NeoForgeLoaderResourcesTest {
     private static final Path PROJECT = Path.of("").toAbsolutePath().normalize();
     private static final Path NEOFORGE =
-            PROJECT.resolve("versions/26.3/neoforge");
+            PROJECT.resolve("versions/1.20.4/neoforge");
     private static final Path RESOURCES = NEOFORGE.resolve("src/main/resources");
     private static final String SHARED_MIXINS = "rtx-remix-renderer.mixins.json";
+    private static final String VANILLA_SECTION_MIXINS =
+            "rtx-remix-renderer.vanilla-section.mixins.json";
     private static final String NEOFORGE_MIXINS =
             "rtx-remix-renderer.neoforge.mixins.json";
 
     @Test
     void metadataRegistersSharedAndNeoForgeMixinConfigs() throws Exception {
         String metadata = Files.readString(
-                RESOURCES.resolve("META-INF/neoforge.mods.toml"));
+                RESOURCES.resolve("META-INF/mods.toml"));
 
         assertTrue(metadata.contains("config=\"" + SHARED_MIXINS + "\""),
                 "NeoForge metadata must register the shared mixins");
+        assertTrue(metadata.contains("config=\"" + VANILLA_SECTION_MIXINS + "\""),
+                "NeoForge metadata must register the section-build mixins");
         assertTrue(metadata.contains("config=\"" + NEOFORGE_MIXINS + "\""),
                 "NeoForge metadata must register the NeoForge mixins");
         assertTrue(metadata.contains("modLoader=\"javafml\""));
@@ -91,8 +95,7 @@ class NeoForgeLoaderResourcesTest {
         assertEquals(
                 Set.of(
                         "ChunkRendererRegionNeoForgeMixin",
-                        "LevelRendererNeoForgeMixin",
-                        "SectionBuilderNeoForgeMixin"),
+                        "WorldRendererNeoForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);
         assertTrue(config.getAsJsonArray("server") == null);
@@ -104,11 +107,11 @@ class NeoForgeLoaderResourcesTest {
                 NeoForgePlatformServices.class));
         assertEquals("neoforge", new NeoForgePlatformServices().loaderId());
         assertEquals(
-                "META-INF/neoforge.mods.toml",
+                "META-INF/mods.toml",
                 new NeoForgePlatformServices().metadataResource());
         for (String resource :
                 LoaderArchitectureContract.requiredRuntimeResources(
-                        "META-INF/neoforge.mods.toml")) {
+                        "META-INF/mods.toml")) {
             assertNotNull(
                     getClass().getClassLoader().getResource(resource),
                     "NeoForge artifact is missing " + resource);
@@ -135,7 +138,7 @@ class NeoForgeLoaderResourcesTest {
     private static void assertStrictMixinDefaults(JsonObject config) {
         assertTrue(config.get("required").getAsBoolean());
         assertEquals("0.8", config.get("minVersion").getAsString());
-        assertEquals("JAVA_21", config.get("compatibilityLevel").getAsString());
+        assertEquals("JAVA_17", config.get("compatibilityLevel").getAsString());
         assertEquals(
                 "rtx-remix-renderer-refmap.json",
                 config.get("refmap").getAsString());

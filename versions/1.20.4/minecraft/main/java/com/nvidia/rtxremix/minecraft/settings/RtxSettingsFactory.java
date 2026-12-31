@@ -126,13 +126,7 @@ public final class RtxSettingsFactory {
                 FarTerrainZone.MIN_FULL_DETAIL_CHUNKS, FarTerrainZone.MAX_FULL_DETAIL_CHUNKS,
                 chunks.getFullDetailDistance(),
                 chunks::getFullDetailDistance, chunks::setFullDetailDistance));
-        // 0 is off; any other value below the render distance acts as the render distance.
-        list.add(RtxSetting.ofInt("terrain.extendedHorizon", SettingGroup.TERRAIN_DETAIL,
-                "rtxremix.setting.terrain.extendedHorizon",
-                "rtxremix.setting.terrain.extendedHorizon.tip",
-                0, ChunkManager.MAX_EXTENDED_HORIZON_CHUNKS,
-                chunks.getExtendedHorizonDistance(),
-                chunks::getExtendedHorizonDistance, chunks::setExtendedHorizonDistance));
+        // No terrain.extendedHorizon row: this version supplies no horizon source.
 
         // --- Framerate ---
         list.add(unfocusedFramerate());

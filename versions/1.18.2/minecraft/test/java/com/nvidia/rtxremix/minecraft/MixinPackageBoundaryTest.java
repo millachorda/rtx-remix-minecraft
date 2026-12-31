@@ -34,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MixinPackageBoundaryTest {
     private static final String MIXIN_PACKAGE = "com.nvidia.rtxremix.minecraft.mixin";
     private static final List<String> MIXIN_CONFIGS = List.of(
-            "rtx-remix-renderer.mixins.json");
+            "rtx-remix-renderer.mixins.json",
+            "rtx-remix-renderer.vanilla-section.mixins.json");
     private static final String MIXIN_ANNOTATION_PACKAGE = "org.spongepowered.asm.mixin";
     private static final String MEMBER_PREFIX = "rtxremix$";
 

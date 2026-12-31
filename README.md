@@ -120,7 +120,7 @@ high distances.
 
 **Key optimizations:** The Copper Beacon block adds lighting overhead; disable
 held lights (`rtx.showheldlights = false`) and reduce light reach for better
-performance in complex areas. See [FPS Estimates](FPS_ESTIMATES.md) for detailed
+performance in complex areas. See [FPS Estimates](docs/FPS_ESTIMATES.md) for detailed
 benchmark data per GPU, preset, and load combination.
 
 **A settings screen in the game.** Distances, framerate, sky, lighting,

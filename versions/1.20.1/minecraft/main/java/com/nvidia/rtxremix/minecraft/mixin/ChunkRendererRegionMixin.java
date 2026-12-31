@@ -29,13 +29,13 @@ public abstract class ChunkRendererRegionMixin
 
     @Shadow
     @Final
-    protected RenderChunk[] chunks;
+    protected RenderChunk[][] chunks;
 
     private final AtomicBoolean rtxremix$retained = new AtomicBoolean();
     private final AtomicBoolean rtxremix$released = new AtomicBoolean();
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void rtxremix$retainSnapshots(Level world, int chunkX, int chunkZ, RenderChunk[] renderedChunks, CallbackInfo ci) {
+    private void rtxremix$retainSnapshots(Level world, int chunkX, int chunkZ, RenderChunk[][] renderedChunks, CallbackInfo ci) {
         rtxremix$retainSnapshots();
     }
 
@@ -44,8 +44,10 @@ public abstract class ChunkRendererRegionMixin
         if (!rtxremix$retained.compareAndSet(false, true)) {
             return;
         }
-        for (RenderChunk snapshot : chunks) {
-            ((RegionSnapshotRelease) snapshot).rtxremix$retain();
+        for (RenderChunk[] column : chunks) {
+            for (RenderChunk snapshot : column) {
+                ((RegionSnapshotRelease) snapshot).rtxremix$retain();
+            }
         }
     }
 
@@ -59,8 +61,10 @@ public abstract class ChunkRendererRegionMixin
         if (!rtxremix$released.compareAndSet(false, true)) {
             return;
         }
-        for (RenderChunk snapshot : chunks) {
-            ((RegionSnapshotRelease) snapshot).rtxremix$release();
+        for (RenderChunk[] column : chunks) {
+            for (RenderChunk snapshot : column) {
+                ((RegionSnapshotRelease) snapshot).rtxremix$release();
+            }
         }
     }
 }

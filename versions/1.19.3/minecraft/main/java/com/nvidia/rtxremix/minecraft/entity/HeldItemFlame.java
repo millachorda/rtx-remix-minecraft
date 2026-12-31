@@ -7,7 +7,7 @@ package com.nvidia.rtxremix.minecraft.entity;
 import com.nvidia.rtxremix.minecraft.mixin.TorchBlockAccessor;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
@@ -109,23 +109,23 @@ public final class HeldItemFlame {
                 || block.defaultBlockState().getLightEmission() <= 0) {
             return null;
         }
-        return ((TorchBlockAccessor) block).getParticle();
+        return ((TorchBlockAccessor) block).getParticle() instanceof SimpleParticleType flame ? flame : null;
     }
 
     /** Whether an item render mode is a hand, in first or third person. */
-    public static boolean isHandMode(ItemDisplayContext mode) {
+    public static boolean isHandMode(ItemTransforms.TransformType mode) {
         return mode.firstPerson()
-                || mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                || mode == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+                || mode == ItemTransforms.TransformType.THIRD_PERSON_LEFT_HAND
+                || mode == ItemTransforms.TransformType.THIRD_PERSON_RIGHT_HAND;
     }
 
     /** The toward-camera placement offset for a hand mode, in block space. */
-    static float cameraOffset(ItemDisplayContext mode) {
+    static float cameraOffset(ItemTransforms.TransformType mode) {
         return mode.firstPerson() ? FIRST_PERSON_CAMERA_OFFSET : 0.0f;
     }
 
     /** The line-of-sight depth fraction for a hand mode; 1 leaves the quad at its anchor. */
-    static float depthFraction(ItemDisplayContext mode) {
+    static float depthFraction(ItemTransforms.TransformType mode) {
         return mode.firstPerson() ? FIRST_PERSON_DEPTH_FRACTION : 1.0f;
     }
 
@@ -138,7 +138,7 @@ public final class HeldItemFlame {
      * its effects rise along the camera's up and keep their place on the card as the
      * view tilts; along world up they swung around the head with the pitch.
      */
-    static Quaternionfc riseFrame(ItemDisplayContext mode, Quaternionfc facing) {
+    static Quaternionfc riseFrame(ItemTransforms.TransformType mode, Quaternionfc facing) {
         return mode.firstPerson() ? facing : WORLD_FRAME;
     }
 

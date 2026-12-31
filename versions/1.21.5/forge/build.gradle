@@ -1,29 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-buildscript {
-    def modulePath = rootProject.relativePath(project.projectDir).replace('\\', '/')
-    def loaderEntry = gradle.ext.targetState.loaders.find { loaderId, candidate ->
-        candidate.projectPath == project.path && candidate.module == modulePath
-    }
-    if (loaderEntry == null) {
-        throw new GradleException(
-                "Project ${project.path} has no matching loader declaration")
-    }
-    repositories {
-        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-    }
-    dependencies {
-        classpath "org.spongepowered:mixingradle:" +
-                loaderEntry.value.mixinGradleVersion
-    }
-}
-
 plugins {
     id 'java'
     id 'net.minecraftforge.gradle'
 }
-apply plugin: 'org.spongepowered.mixin'
 jarJar.enable()
 apply from: rootProject.file('gradle/loader-module.gradle')
 
@@ -42,7 +23,10 @@ logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
 
 minecraft {
     mappings channel: 'official', version: minecraftVersion
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    // Forge runs on Mojmap names since 1.20.6, so the built classes ship as compiled.
+    reobf = false
+    // ForgeGradle 6 applies this to the SRG-named game; Forge reads META-INF/accesstransformer.cfg.
+    accessTransformer = file('accesstransformer.srg.cfg')
     runs {
         configureEach {
             workingDirectory rootProject.file('run')
@@ -55,14 +39,6 @@ minecraft {
             }
         }
     }
-}
-
-mixin {
-    add sourceSets.main, 'rtx-remix-renderer-refmap.json'
-    config 'rtx-remix-renderer.mixins.json'
-    config 'rtx-remix-renderer.vanilla-section.mixins.json'
-    config 'rtx-remix-renderer.forge.mixins.json'
-    config 'rtx-remix-renderer.forge-quick-play.mixins.json'
 }
 
 repositories {
@@ -78,9 +54,6 @@ dependencies {
         jarJar.ranged(it, '[0.4.1,0.5)')
     }
     compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
-    annotationProcessor 'org.spongepowered:mixin:0.8.7'
-    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
-    annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
     testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
 }
 
@@ -107,9 +80,8 @@ jar {
 }
 
 processResources {
-    // The supported Forge target ships Mojmap-named game classes. MixinGradle still emits an
-    // SRG refmap for reobfuscation, which would turn source selectors such as
-    // runTick and flameParticle into names that do not exist at runtime.
+    // The supported Forge target ships Mojmap-named game classes, so mixins need no refmap and
+    // none is generated here.
     // Forge's early display owns its GL 4.6 context; the Fabric-only window
     // creation hook lives in Fabric's mixin set.
     filesMatching('rtx-remix-renderer*.mixins.json') {

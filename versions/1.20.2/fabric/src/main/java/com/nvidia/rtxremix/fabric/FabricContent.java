@@ -4,14 +4,15 @@
  */
 package com.nvidia.rtxremix.fabric;
 
+import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlock;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenData;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
+import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticles;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.core.Registry;
@@ -20,14 +21,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.MenuType;
 
+/** Fabric registrations for shared Minecraft content and its control packet. */
 public final class FabricContent {
     private FabricContent() {
     }
 
     public static void register() {
         ResourceLocation beaconId =
-                ResourceLocation.fromNamespaceAndPath(
+                new ResourceLocation(
                         MinecraftPlatform.RESOURCE_NAMESPACE, CopperBeaconBlock.ID);
         Registry.register(BuiltInRegistries.BLOCK, beaconId, CopperBeaconBlock.INSTANCE);
         BlockItem beaconItem = Registry.register(
@@ -40,7 +43,8 @@ public final class FabricContent {
                 BuiltInRegistries.BLOCK_ENTITY_TYPE, beaconId, CopperBeaconBlockEntity.TYPE);
 
         MenuType<CopperBeaconScreenHandler> menuType = new ExtendedScreenHandlerType<>(
-                CopperBeaconScreenHandler::new, CopperBeaconScreenData.PACKET_CODEC);
+                (syncId, inventory, buffer) -> new CopperBeaconScreenHandler(
+                        syncId, inventory, CopperBeaconScreenData.read(buffer)));
         CopperBeaconScreenHandler.installType(menuType);
         Registry.register(BuiltInRegistries.MENU, beaconId, menuType);
         Registry.register(
@@ -56,17 +60,17 @@ public final class FabricContent {
                 id("rapid_mist"),
                 RapidFoamParticles.RAPID_MIST);
 
-        PayloadTypeRegistry.playC2S().register(
-                CopperBeaconUpdatePayload.ID, CopperBeaconUpdatePayload.PACKET_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(
                 CopperBeaconUpdatePayload.ID,
-                (payload, context) -> context.server().execute(() ->
-                        MinecraftNetworking.handleServerPayload(
-                                context.player(), payload)));
+                (server, player, handler, buffer, responseSender) -> {
+                    CopperBeaconUpdatePayload payload = CopperBeaconUpdatePayload.read(buffer);
+                    server.execute(() ->
+                            MinecraftNetworking.handleServerPayload(player, payload));
+                });
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(
+        return new ResourceLocation(
                 MinecraftPlatform.RESOURCE_NAMESPACE, path);
     }
 }

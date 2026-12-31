@@ -8,10 +8,9 @@ import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBlockData;
 import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.impl.client.indigo.renderer.IndigoRenderer;
-import net.fabricmc.fabric.impl.client.indigo.renderer.mesh.MeshBuilderImpl;
+import net.fabricmc.fabric.impl.client.indigo.renderer.mesh.MutableMeshImpl;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.SharedConstants;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -39,8 +38,8 @@ class FabricRenderContextTest {
     @ParameterizedTest
     @EnumSource(MeshOutput.class)
     void consumesIndigoMeshThroughCaptureEmitterWithVertexDataIntact(MeshOutput output) {
-        MeshBuilderImpl builder = new MeshBuilderImpl();
-        QuadEmitter emitter = builder.getEmitter();
+        MutableMeshImpl builder = new MutableMeshImpl();
+        QuadEmitter emitter = builder.emitter();
         emitter.square(Direction.UP, 0, 0, 1, 1, 0);
         for (int vertex = 0; vertex < 4; vertex++) {
             emitter.color(vertex, 0xFF123456 + vertex);
@@ -48,16 +47,16 @@ class FabricRenderContextTest {
             emitter.lightmap(vertex, 0x00F000A0 + vertex);
             emitter.normal(vertex, 0, 1, 0);
         }
-        emitter.colorIndex(3).tag(42).emit();
-        Mesh mesh = builder.build();
+        emitter.tintIndex(3).tag(42).emit();
+        Mesh mesh = builder.immutableCopy();
         FabricRenderContext context = context();
         int[] visits = {0};
-        context.pushTransform(quad -> {
+        context.getEmitter().pushTransform(quad -> {
             visits[0]++;
-            assertSame(IndigoRenderer.MATERIAL_STANDARD, quad.material());
+            assertSame(IndigoRenderer.STANDARD_MATERIAL, quad.material());
             assertEquals(Direction.UP, quad.cullFace());
             assertEquals(Direction.UP, quad.nominalFace());
-            assertEquals(3, quad.colorIndex());
+            assertEquals(3, quad.tintIndex());
             assertEquals(42, quad.tag());
             for (int vertex = 0; vertex < 4; vertex++) {
                 assertEquals(0xFF123456 + vertex, quad.color(vertex));
@@ -84,15 +83,15 @@ class FabricRenderContextTest {
     @ParameterizedTest
     @EnumSource(MeshOutput.class)
     void meshQuadsFollowTransformStackFilteringAndFaceCulling(MeshOutput output) {
-        MeshBuilderImpl builder = new MeshBuilderImpl();
-        QuadEmitter emitter = builder.getEmitter();
+        MutableMeshImpl builder = new MutableMeshImpl();
+        QuadEmitter emitter = builder.emitter();
         for (int tag = 0; tag < 3; tag++) {
             emitter.square(Direction.UP, 0, 0, 1, 1, 0).tag(tag).emit();
         }
-        Mesh mesh = builder.build();
+        Mesh mesh = builder.immutableCopy();
         FabricRenderContext context = context();
-        context.prepare(null, null, BlockPos.ZERO, face -> face == Direction.NORTH);
-        context.pushTransform(quad -> {
+        context.prepare(face -> face == Direction.NORTH);
+        context.getEmitter().pushTransform(quad -> {
             // Transforms run in reverse push order: tag 0 has already been rejected.
             assertTrue(quad.tag() > 0);
             if (quad.tag() == 1) {
@@ -103,26 +102,26 @@ class FabricRenderContextTest {
             }
             return true;
         });
-        context.pushTransform(quad -> quad.tag() != 0);
+        context.getEmitter().pushTransform(quad -> quad.tag() != 0);
 
         output.accept(mesh, context);
 
         assertEquals(1, context.harvest().size());
         assertEquals(2.0f, context.harvest().getFirst().positions()[0]);
-        context.popTransform();
-        context.popTransform();
+        context.getEmitter().popTransform();
+        context.getEmitter().popTransform();
         assertFalse(context.hasTransform());
     }
 
     @ParameterizedTest
     @EnumSource(MeshOutput.class)
     void repeatedMeshConsumptionClearsStaleEmitterStateAndKeepsEarlierCaptures(MeshOutput output) {
-        MeshBuilderImpl builder = new MeshBuilderImpl();
-        builder.getEmitter().square(Direction.UP, 0, 0, 1, 1, 0).emit();
-        Mesh mesh = builder.build();
+        MutableMeshImpl builder = new MutableMeshImpl();
+        builder.emitter().square(Direction.UP, 0, 0, 1, 1, 0).emit();
+        Mesh mesh = builder.immutableCopy();
         FabricRenderContext context = context();
         context.getEmitter().normal(0, 1, 0, 0).tag(99);
-        context.pushTransform(quad -> {
+        context.getEmitter().pushTransform(quad -> {
             assertFalse(quad.hasNormal(0));
             assertEquals(0, quad.tag());
             return true;
@@ -132,7 +131,7 @@ class FabricRenderContextTest {
         output.accept(mesh, context);
 
         assertEquals(2, context.harvest().size());
-        context.prepare(null, null, BlockPos.ZERO, null);
+        context.prepare(null);
         output.accept(mesh, context);
         assertEquals(1, context.harvest().size());
         assertFalse(context.hasTransform());
@@ -140,9 +139,9 @@ class FabricRenderContextTest {
 
     @Test
     void meshOutputReplacesStaleNormalsOnTheSameEmitter() {
-        MeshBuilderImpl builder = new MeshBuilderImpl();
-        builder.getEmitter().square(Direction.UP, 0, 0, 1, 1, 0).normal(1, 0, 1, 0).emit();
-        Mesh mesh = builder.build();
+        MutableMeshImpl builder = new MutableMeshImpl();
+        builder.emitter().square(Direction.UP, 0, 0, 1, 1, 0).normal(1, 0, 1, 0).emit();
+        Mesh mesh = builder.immutableCopy();
         FabricRenderContext context = context();
         QuadEmitter emitter = context.getEmitter();
         for (int vertex = 0; vertex < 4; vertex++) {
@@ -150,7 +149,7 @@ class FabricRenderContextTest {
         }
         int[] vanilla = new int[32];
         int[] visits = {0};
-        context.pushTransform(quad -> {
+        emitter.pushTransform(quad -> {
             visits[0]++;
             quad.toVanilla(vanilla, 0);
             for (int vertex = 0; vertex < 4; vertex++) {
@@ -181,10 +180,10 @@ class FabricRenderContextTest {
     @ParameterizedTest
     @EnumSource(MeshOutput.class)
     void emptyMeshDoesNotEmitAndClearsStaleEmitterState(MeshOutput output) {
-        Mesh empty = new MeshBuilderImpl().build();
+        Mesh empty = new MutableMeshImpl().immutableCopy();
         FabricRenderContext context = context();
         QuadEmitter emitter = context.getEmitter().normal(0, 1, 0, 0).tag(99);
-        context.pushTransform(quad -> {
+        context.getEmitter().pushTransform(quad -> {
             assertFalse(quad.hasNormal(0));
             assertEquals(0, quad.tag());
             return true;
@@ -199,18 +198,18 @@ class FabricRenderContextTest {
 
     @Test
     void outputToIndigoEmitterPreservesQuadsAndClearsEmitter() {
-        MeshBuilderImpl source = new MeshBuilderImpl();
-        source.getEmitter().square(Direction.UP, 0, 0, 1, 1, 0).tag(42).emit();
-        source.getEmitter().square(Direction.NORTH, 0, 0, 1, 1, 0).tag(43).emit();
-        MeshBuilderImpl target = new MeshBuilderImpl();
-        QuadEmitter emitter = target.getEmitter().normal(0, 1, 0, 0).tag(99);
+        MutableMeshImpl source = new MutableMeshImpl();
+        source.emitter().square(Direction.UP, 0, 0, 1, 1, 0).tag(42).emit();
+        source.emitter().square(Direction.NORTH, 0, 0, 1, 1, 0).tag(43).emit();
+        MutableMeshImpl target = new MutableMeshImpl();
+        QuadEmitter emitter = target.emitter().normal(0, 1, 0, 0).tag(99);
 
-        source.build().outputTo(emitter);
+        source.immutableCopy().outputTo(emitter);
 
         assertEquals(0, emitter.tag());
         assertFalse(emitter.hasNormal(0));
         int[] visits = {0};
-        target.build().forEach(quad -> {
+        target.immutableCopy().forEach(quad -> {
             assertEquals(42 + visits[0], quad.tag());
             assertEquals(visits[0] == 0 ? Direction.UP : Direction.NORTH, quad.cullFace());
             assertFalse(quad.hasNormal(0));
@@ -221,22 +220,22 @@ class FabricRenderContextTest {
 
     @Test
     void nestedMeshOutputRestoresTheOuterEmitter() {
-        MeshBuilderImpl outerBuilder = new MeshBuilderImpl();
-        outerBuilder.getEmitter().square(Direction.UP, 0, 0, 1, 1, 0).tag(1).emit();
-        outerBuilder.getEmitter().square(Direction.UP, 0, 0, 1, 1, 0).tag(2).emit();
-        MeshBuilderImpl innerBuilder = new MeshBuilderImpl();
-        innerBuilder.getEmitter().square(Direction.NORTH, 0, 0, 1, 1, 0).emit();
-        Mesh innerMesh = innerBuilder.build();
+        MutableMeshImpl outerBuilder = new MutableMeshImpl();
+        outerBuilder.emitter().square(Direction.UP, 0, 0, 1, 1, 0).tag(1).emit();
+        outerBuilder.emitter().square(Direction.UP, 0, 0, 1, 1, 0).tag(2).emit();
+        MutableMeshImpl innerBuilder = new MutableMeshImpl();
+        innerBuilder.emitter().square(Direction.NORTH, 0, 0, 1, 1, 0).emit();
+        Mesh innerMesh = innerBuilder.immutableCopy();
         FabricRenderContext outer = context();
         FabricRenderContext inner = context();
-        outer.pushTransform(quad -> {
+        outer.getEmitter().pushTransform(quad -> {
             if (quad.tag() == 1) {
                 innerMesh.outputTo(inner.getEmitter());
             }
             return true;
         });
 
-        outerBuilder.build().outputTo(outer.getEmitter());
+        outerBuilder.immutableCopy().outputTo(outer.getEmitter());
 
         assertEquals(2, outer.harvest().size());
         assertEquals(1, inner.harvest().size());
@@ -246,19 +245,20 @@ class FabricRenderContextTest {
 
     private static FabricRenderContext context() {
         FabricRenderContext context = new FabricRenderContext();
-        context.prepare(null, null, BlockPos.ZERO, null);
+        context.prepare(null);
         return context;
     }
 
     enum MeshOutput {
+        /** Indigo's bulk path, which the Remix mixin reroutes for foreign emitters. */
         DIRECT,
-        DEPRECATED;
+        PUBLIC_API;
 
         void accept(Mesh mesh, FabricRenderContext context) {
             if (this == DIRECT) {
                 mesh.outputTo(context.getEmitter());
             } else {
-                context.meshConsumer().accept(mesh);
+                MeshQuadOutput.output(mesh, context.getEmitter());
             }
         }
     }

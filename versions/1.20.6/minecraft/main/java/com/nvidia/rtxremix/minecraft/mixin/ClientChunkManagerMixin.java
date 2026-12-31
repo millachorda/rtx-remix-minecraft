@@ -14,9 +14,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
@@ -28,10 +31,6 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  */
 @Mixin(ClientChunkCache.class)
 public abstract class ClientChunkManagerMixin {
-    private static final String rtxremix$REPLACE_WITH_PACKET_DATA =
-            "replaceWithPacketData(II"
-                    + "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;)"
-                    + "Lnet/minecraft/world/level/chunk/LevelChunk;";
 
     /**
      * Drops section rebuilds requested only because the client light engine changed a
@@ -41,7 +40,7 @@ public abstract class ClientChunkManagerMixin {
      * the section builder captures every section for Remix and reports its blocks invisible
      * to vanilla, so vanilla's section buffers are empty and Remix terrain carries no baked
      * light; the rebuild would only recapture identical geometry, publish an identical page,
-     * and retire the old one. The gate is the capture gate the section-compiler mixin latches, not
+     * and retire the old one. The gate is the capture gate SectionBuilderMixin latches, not
      * whether Remix is drawing the world: vanilla has no terrain geometry to relight whenever
      * capture is on, including with world rendering toggled off or the renderer
      * uninitialized. Toggling RTX off reloads the world renderer, which rebuilds every
@@ -67,11 +66,13 @@ public abstract class ClientChunkManagerMixin {
      * already captured. Slot reuse by another position and unload() are covered by the loader
      * CHUNK_UNLOAD event.
      */
-    @Inject(method = rtxremix$REPLACE_WITH_PACKET_DATA, at = @At("HEAD"))
+    @Inject(method = "replaceWithPacketData", at = @At("HEAD"))
     private void rtxremix$invalidateNeighboursOnInPlaceReload(
             int x,
             int z,
-            ClientboundLevelChunkPacketData chunkData,
+            FriendlyByteBuf buf,
+            CompoundTag nbt,
+            Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> consumer,
             CallbackInfoReturnable<LevelChunk> cir) {
         if (!MinecraftRuntime.isRtxEnabled()) {
             return;
@@ -93,22 +94,26 @@ public abstract class ClientChunkManagerMixin {
      * Times each chunk apply for {@link LocalChunkBatchPacing}, which sizes the
      * integrated server's batches from what a chunk costs this thread.
      */
-    @Inject(method = rtxremix$REPLACE_WITH_PACKET_DATA, at = @At("HEAD"))
+    @Inject(method = "replaceWithPacketData", at = @At("HEAD"))
     private void rtxremix$beginApplyTiming(
             int x,
             int z,
-            ClientboundLevelChunkPacketData chunkData,
+            FriendlyByteBuf buf,
+            CompoundTag nbt,
+            Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> consumer,
             CallbackInfoReturnable<LevelChunk> cir) {
         if (LocalChunkBatchPacing.ENABLED) {
             rtxremix$applyStartNanos = System.nanoTime();
         }
     }
 
-    @Inject(method = rtxremix$REPLACE_WITH_PACKET_DATA, at = @At("RETURN"))
+    @Inject(method = "replaceWithPacketData", at = @At("RETURN"))
     private void rtxremix$endApplyTiming(
             int x,
             int z,
-            ClientboundLevelChunkPacketData chunkData,
+            FriendlyByteBuf buf,
+            CompoundTag nbt,
+            Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> consumer,
             CallbackInfoReturnable<LevelChunk> cir) {
         if (LocalChunkBatchPacing.ENABLED) {
             LocalChunkBatchPacing.recordApplyNanos(System.nanoTime() - rtxremix$applyStartNanos);
@@ -132,7 +137,7 @@ public abstract class ClientChunkManagerMixin {
             return;
         }
         ClientChunkCache self = (ClientChunkCache) (Object) this;
-        rtxremix$unloadIsReal = self.getChunk(pos.x(), pos.z(), ChunkStatus.FULL, false) != null;
+        rtxremix$unloadIsReal = self.getChunk(pos.x, pos.z, ChunkStatus.FULL, false) != null;
         rtxremix$unloadStartNanos = System.nanoTime();
     }
 

@@ -103,7 +103,8 @@ public final class HeldItemEffectsRenderer {
 
         Quaternionfc facing = client.gameRenderer.getMainCamera().rotation();
         Quaternionfc frame = HeldItemFlame.riseFrame(mode, facing);
-        double ticks = client.level.getGameTime() + client.getTimer().getGameTimeDeltaPartialTick(false);
+        double ticks = client.level.getGameTime()
+                + MinecraftRuntime.frameTickDelta();
         float phase = mode.ordinal();
         float cameraOffset = HeldItemFlame.cameraOffset(mode);
         // Null when the capture does not know where the eye is; the poses then stay at depth 1.
@@ -169,11 +170,12 @@ public final class HeldItemEffectsRenderer {
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose entry,
                                float x, float y, float u, float v, int grey, int alpha) {
-        buffer.addVertex(entry, x, y, 0.0f)
-                .setColor(grey, grey, grey, alpha)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(entry, 0.0f, 0.0f, 1.0f);
+        buffer.vertex(entry.pose(), x, y, 0.0f)
+                .color(grey, grey, grey, alpha)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT)
+                .normal(entry.normal(), 0.0f, 0.0f, 1.0f)
+                .endVertex();
     }
 }

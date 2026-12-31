@@ -7,6 +7,8 @@ package com.nvidia.rtxremix.minecraft.entity;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.nvidia.rtxremix.minecraft.GameBootstrap;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,6 +18,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import net.minecraft.world.item.ItemDisplayContext;
 
 class HeldItemSmokeTest {
+    /** This version's registries refuse to load outside a bootstrapped game. */
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        GameBootstrap.run();
+    }
+
 
     private static final float EPSILON = 1.0e-5f;
 

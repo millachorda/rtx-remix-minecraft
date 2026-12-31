@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
+import com.nvidia.rtxremix.core.LauncherAccountOptions;
 import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixAssetStores;
@@ -38,7 +39,8 @@ import com.nvidia.rtxremix.minecraft.terrain.MinecraftTerrainHost;
 import com.nvidia.rtxremix.minecraft.texture.AtlasAnimationForwarder;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.texture.MinecraftBlockAtlasSource;
-import com.nvidia.rtxremix.minecraft.texture.MinecraftParticleAtlasManager;
+import com.nvidia.rtxremix.minecraft.texture.MinecraftParticleAtlasSource;
+import com.nvidia.rtxremix.minecraft.texture.ParticleAtlasManager;
 import com.nvidia.rtxremix.minecraft.particle.RemixParticleRenderer.PreparedFrame;
 import com.nvidia.rtxremix.minecraft.particle.RemixParticleRenderer;
 import com.nvidia.rtxremix.minecraft.particle.MinecraftParticleCapture;
@@ -62,15 +64,11 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
-import net.minecraft.client.renderer.state.level.PlayerRenderState;
-import net.minecraft.world.attribute.EnvironmentAttributeProbe;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
@@ -79,11 +77,8 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
@@ -173,7 +168,7 @@ public class RemixRenderer {
     private RemixBlockOutlinePass blockOutlinePass;
 
     // Particle rendering: atlas manager + per-frame renderer
-    private MinecraftParticleAtlasManager particleAtlasManager;
+    private ParticleAtlasManager particleAtlasManager;
     private RemixParticleRenderer particleRenderer;
     private MinecraftParticleCapture particleCapture;
     private RemixWeatherRenderer weatherRenderer;
@@ -375,13 +370,7 @@ public class RemixRenderer {
                     dllPath,
                     runtimeHome,
                     startupInfo,
-                    List.of(
-                            "--username",
-                            "--accessToken",
-                            "--uuid",
-                            "--xuid",
-                            "--clientId"
-                    ),
+                    LauncherAccountOptions.ALL,
                     configOverrides);
             rendererSession = opened.session();
             remixApi = rendererSession.api();
@@ -425,7 +414,8 @@ public class RemixRenderer {
             cloudCapture = new MinecraftCloudCapture(remixApi);
             cloudRenderer = cloudCapture.renderer();
             
-            particleAtlasManager = new MinecraftParticleAtlasManager(remixApi);
+            particleAtlasManager = new ParticleAtlasManager(
+                    remixApi, new MinecraftParticleAtlasSource());
             entityPass = new RemixEntityPass(lightManager::ownsLightThisFrame);
             entitySubmitter = new RemixEntitySubmitter(
                     remixApi,
@@ -607,7 +597,7 @@ public class RemixRenderer {
             Minecraft client = Minecraft.getInstance();
             if (client != null && client.levelRenderer != null) {
                 LongSet built = MinecraftRuntime.builtSections(client);
-                client.levelExtractor.allChanged();
+                client.levelRenderer.allChanged();
                 MinecraftRuntime.recaptureTerrainForRemix(client, built);
             }
             pendingTerrainRecaptureAfterTextureReload = false;
@@ -674,7 +664,7 @@ public class RemixRenderer {
         if (!initialized || remixApi == null || client == null) {
             return;
         }
-        if (!shouldAdvanceWorldRenderFrame(tick, client.isGameLoadFinished(), client.level != null)) {
+        if (!shouldAdvanceWorldRenderFrame(tick, true, client.level != null)) {
             return;
         }
 
@@ -697,7 +687,6 @@ public class RemixRenderer {
      * stamped with the frame that will decide whether to retire them.
      */
     public void beginEntityFrame() {
-        entitiesCapturedInPlace.clear();
         if (entityPass == null || entitySubmitter == null) {
             return;
         }
@@ -708,25 +697,16 @@ public class RemixRenderer {
     }
 
     /**
-     * Render states of entities captured in place this frame, by identity: vanilla
-     * extracts a fresh state for every entity it will draw.
-     */
-    private final Set<EntityRenderState> entitiesCapturedInPlace =
-            Collections.newSetFromMap(new IdentityHashMap<>());
-
-    /**
-     * Captures one entity at vanilla's own traversal point, from the render state
-     * vanilla just extracted for it, in place of the render that would have gone
-     * to OpenGL.
+     * Captures one entity at vanilla's own traversal point, in place of the render
+     * that would have gone to OpenGL.
      *
-     * <p>Called from the wrap of {@code LevelExtractor.extractEntity}, with the
-     * partial tick vanilla extracted the entity at. A captured state is recorded so
-     * that {@code WorldRendererMixin}'s wrap of {@code EntityRenderDispatcher.submit}
-     * skips vanilla's submit of it, which is what reduces each entity to a single
-     * model evaluation per frame. Returning false hands the entity back to vanilla,
-     * so an uninitialised renderer or a disabled toggle still renders normally.
+     * <p>Called from {@code WorldRendererMixin}'s wrap of
+     * {@code WorldRenderer.renderEntity}. Returning true tells the mixin to skip
+     * vanilla's call, which is what reduces each entity to a single model
+     * evaluation per frame. Returning false hands the entity back to vanilla, so
+     * an uninitialised renderer or a disabled toggle still renders normally.
      */
-    public boolean renderEntityInPlace(Entity entity, EntityRenderState state, float tickDelta) {
+    public boolean renderEntityInPlace(Entity entity, float tickDelta) {
         if (!initialized || remixApi == null || entityPass == null || entitySubmitter == null) {
             return false;
         }
@@ -739,14 +719,8 @@ public class RemixRenderer {
             return false;
         }
         entityPass.beginFrame(entitySubmitter);
-        entityPass.captureAndSubmit(entity, state, dispatcher, tickDelta, entitySubmitter);
-        entitiesCapturedInPlace.add(state);
+        entityPass.captureAndSubmit(entity, dispatcher, tickDelta, entitySubmitter);
         return true;
-    }
-
-    /** Whether {@code state} was captured in place this frame, so vanilla must not submit it. */
-    public boolean isEntityCapturedInPlace(EntityRenderState state) {
-        return entitiesCapturedInPlace.contains(state);
     }
 
     /**
@@ -867,8 +841,8 @@ public class RemixRenderer {
         @Override
         public void startParticlePreparation() {
             Minecraft client = Minecraft.getInstance();
-            frameCamera = client.gameRenderer.mainCamera();
-            frameTickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+            frameCamera = client.gameRenderer.getMainCamera();
+            frameTickDelta = MinecraftRuntime.frameTickDelta();
             frameParticleFuture = startParticleRenderTask(
                     frameTickDelta, ProfileScope.currentFrameIndex());
         }
@@ -881,7 +855,7 @@ public class RemixRenderer {
             } finally {
                 perfTimer.end(perfCamera);
             }
-            frameCameraPos = frameCamera.position();
+            frameCameraPos = frameCamera.getPosition();
         }
 
         @Override
@@ -952,7 +926,7 @@ public class RemixRenderer {
             perfTimer.begin(perfSky);
             try (ProfileScope ignored = ProfileScope.begin("Sky")) {
                 skyRenderer.render(captureSkyFrame(
-                        frameWorld, frameCamera, frameCameraPos, frameTickDelta));
+                        frameWorld, frameCameraPos, frameTickDelta));
             } catch (Exception exception) {
                 LOGGER.error("Error rendering sky", exception);
             } finally {
@@ -1113,22 +1087,16 @@ public class RemixRenderer {
         }
     }
 
-    /**
-     * The celestial state vanilla's sky renderer extracts for this frame: the sun
-     * angle (a fraction of a turn, as the sky angle has always been), star
-     * brightness and moon phase come from the camera's environment attributes.
-     */
-    private SkyFrame captureSkyFrame(ClientLevel world, Camera camera, Vec3 cameraPos, float tickDelta) {
+    private SkyFrame captureSkyFrame(ClientLevel world, Vec3 cameraPos, float tickDelta) {
         ConfLayerDriver.WeatherStrengths weather = confLayerDriver != null
                 && confLayerDriver.isActive()
                 ? confLayerDriver.weatherStrengths()
                 : new ConfLayerDriver.WeatherStrengths(
                         world.getRainLevel(tickDelta),
                         world.getThunderLevel(tickDelta));
-        EnvironmentAttributeProbe probe = camera.attributeProbe();
         SkyFrame.Type skyType;
-        switch (world.dimensionType().skybox()) {
-            case OVERWORLD:
+        switch (world.effects().skyType()) {
+            case NORMAL:
                 skyType = SkyFrame.Type.NORMAL;
                 break;
             case END:
@@ -1146,9 +1114,9 @@ public class RemixRenderer {
                 cameraPos.x,
                 cameraPos.y,
                 cameraPos.z,
-                probe.getValue(EnvironmentAttributes.SUN_ANGLE, tickDelta) / 360.0f,
-                probe.getValue(EnvironmentAttributes.STAR_BRIGHTNESS, tickDelta),
-                probe.getValue(EnvironmentAttributes.MOON_PHASE, tickDelta).index(),
+                world.getTimeOfDay(tickDelta),
+                world.getStarBrightness(tickDelta),
+                world.getMoonPhase(),
                 weather.rain(),
                 weather.thunder(),
                 skyLightRenderer != null ? skyLightRenderer.state() : SkyLightState.empty());
@@ -1182,9 +1150,9 @@ public class RemixRenderer {
             return null;
         }
 
-        // Unconditional: the item atlas mirror initializes after the particle atlas
-        // and returns at once when both are built.
-        particleAtlasManager.initialize();
+        if (!particleAtlasManager.isInitialized()) {
+            particleAtlasManager.initialize();
+        }
         if (!particleAtlasManager.isInitialized()) {
             return null;
         }
@@ -1361,9 +1329,9 @@ public class RemixRenderer {
      */
     private void updateCamera(Camera camera, float tickDelta) {
         try {
-            Vec3 pos = camera.position();
-            float pitch = camera.xRot();
-            float yaw = camera.yRot();
+            Vec3 pos = camera.getPosition();
+            float pitch = camera.getXRot();
+            float yaw = camera.getYRot();
     
             float yawRad = (float) Math.toRadians(-yaw);
             float pitchRad = (float) Math.toRadians(pitch);
@@ -1381,7 +1349,7 @@ public class RemixRenderer {
             float upZ = rightX * forwardY - rightY * forwardX;
     
             Minecraft client = Minecraft.getInstance();
-            float worldFov = camera.getFov();
+            float worldFov = (float) client.gameRenderer.getFov(camera, tickDelta, true);
             int width = client.getWindow().getWidth();
             int height = client.getWindow().getHeight();
             float aspect = (float) width / (float) height;
@@ -1419,12 +1387,7 @@ public class RemixRenderer {
     
             remixApi.setupCamera(worldCameraInfo);
             remixApi.setupCamera(viewModelCameraInfo);
-            float viewDistanceStrength = viewDistanceFade.layerStrength(visibleTerrainChunks());
-            ChunkManager fadeChunks = chunkManager;
-            if (fadeChunks != null) {
-                // Far columns wholly in or past the fade band drop their canopy.
-                fadeChunks.setDistanceFadeStart(viewDistanceFade.fadeMinBlocks());
-            }
+            float viewDistanceStrength = viewDistanceFade.layerStrength(ClientViewDistance.chunks());
             updateCameraMedium(camera, pos, viewDistanceStrength, tickDelta);
         } catch (RemixException e) {
             LOGGER.error("Error updating camera: {} (code: {})", e.getMessage(), e.getErrorCode());
@@ -1452,27 +1415,11 @@ public class RemixRenderer {
      * frame recomputes it anyway. The driver takes its strength from
      * {@code updateCamera}.
      */
-    /**
-     * How far terrain is drawn, in chunks: Minecraft's render distance, or the
-     * extended horizon when far terrain LOD is on and reaches further. The
-     * distance fade follows this so it never hides the horizon in haze. It
-     * deliberately does not shrink to the horizon's explored coverage: in a
-     * partly explored world that pulled the whole view in.
-     */
-    private int visibleTerrainChunks() {
-        int renderDistance = ClientViewDistance.chunks();
-        ChunkManager chunks = chunkManager;
-        if (chunks != null && chunks.isFarTerrainLodEnabled()) {
-            return Math.max(renderDistance, chunks.getExtendedHorizonDistance());
-        }
-        return renderDistance;
-    }
-
     private void syncViewDistanceFade() {
         if (!initialized) {
             return;
         }
-        viewDistanceFade.layerStrength(visibleTerrainChunks());
+        viewDistanceFade.layerStrength(ClientViewDistance.chunks());
     }
 
     private void updateCameraMedium(Camera camera, Vec3 cameraPos, float viewDistanceStrength, float tickDelta) {
@@ -1522,7 +1469,7 @@ public class RemixRenderer {
     
     /**
      * Presents the frame through Remix, which owns the swapchain for as long as the
-     * renderer is initialized: this method replaces the SDL buffer swap, so returning
+     * renderer is initialized: this method replaces the GLFW buffer swap, so returning
      * without calling present leaves the window frozen on the last presented image.
      * A failed GL-to-Remix copy therefore still presents, and a failure is logged once
      * per run rather than once per frame.
@@ -1721,7 +1668,7 @@ public class RemixRenderer {
     }
 
     /**
-     * Completes native runtime shutdown after Minecraft has destroyed its SDL window.
+     * Completes native runtime shutdown after Minecraft has destroyed its GLFW window.
      */
     public void shutdownNativeRuntime() {
         shutdownRemixApi();
@@ -1819,13 +1766,13 @@ public class RemixRenderer {
     }
 
     public void captureFirstPersonModel(
-            FirstPersonHandsAndItemsRenderer handsRenderer,
+            ItemInHandRenderer heldItemRenderer,
             float tickDelta,
             PoseStack matrices,
-            PlayerRenderState playerState,
-            FirstPersonHandsAndItemsRenderState handsState) {
+            LocalPlayer player,
+            int light) {
         if (firstPersonPass != null && initialized && MinecraftRuntime.isRtxEnabled()) {
-            firstPersonPass.capture(handsRenderer, tickDelta, matrices, playerState, Minecraft.getInstance().player);
+            firstPersonPass.capture(heldItemRenderer, tickDelta, matrices, player, light);
         }
     }
 }

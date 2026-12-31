@@ -8,9 +8,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.nvidia.rtxremix.InteropInfo;
 import com.nvidia.rtxremix.RemixBridge;
 import com.nvidia.rtxremix.TextureFormat;
+import org.lwjgl.opengl.EXTMemoryObject;
 import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.ByteBuffer;
 
 import static org.lwjgl.opengl.EXTMemoryObject.*;
 import static org.lwjgl.opengl.EXTMemoryObjectWin32.GL_HANDLE_TYPE_OPAQUE_WIN32_EXT;
@@ -27,6 +30,11 @@ import static org.lwjgl.opengl.GL45.*;
 
 /**
  * Imports Remix color and primary-depth images into OpenGL under one semaphore pair.
+ *
+ * <p>With GL timeline semaphores (NVIDIA) GL waits and signals on the GPU. Without them
+ * (AMD, Intel, or {@code -Drtxremix.interop.forceFallbackSync=true}) a
+ * {@link VulkanTimelineSync} waits for Remix on the CPU, and GL is finished before the
+ * CPU signals Remix: correct, at the cost of serialising the two APIs each frame.
  */
 public final class GlInterop {
     private static final Logger LOGGER = LoggerFactory.getLogger(GlInterop.class);
@@ -43,18 +51,37 @@ public final class GlInterop {
     private long lastWaitedVkDoneSemaphoreValue = -1;
     private int[] barrierTextures = new int[0];
     private int[] barrierLayouts = new int[0];
+    /** The CPU fallback, or null while GL syncs through timeline semaphores. */
+    private VulkanTimelineSync cpuSync;
 
-    public GlInterop(InteropInfo interopInfo) {
+    public GlInterop(InteropInfo interopInfo, boolean glSemaphoreSync) {
         if (interopInfo.dxvkDoneSemaphore_Handle == 0
                 || interopInfo.clientDoneSemaphore_Handle == 0) {
             throw new IllegalArgumentException("Remix interop semaphore handles must be nonzero");
         }
         dxvkDoneSemaphoreHandle = interopInfo.dxvkDoneSemaphore_Handle;
         clientDoneSemaphoreHandle = interopInfo.clientDoneSemaphore_Handle;
+        if (!glSemaphoreSync) {
+            cpuSync = new VulkanTimelineSync(
+                    dxvkDoneSemaphoreHandle, clientDoneSemaphoreHandle, glDeviceUuid());
+            LOGGER.info("GlInterop: CPU fallback sync through a Vulkan host wait/signal");
+            return;
+        }
         vkDoneSemaphore = importVulkanSemaphore(
                 dxvkDoneSemaphoreHandle, "dxvkDoneSemaphore_Handle");
         clientDoneSemaphore = importVulkanSemaphore(
                 clientDoneSemaphoreHandle, "clientDoneSemaphore_Handle");
+    }
+
+    /** The GL context's device UUID, or null when the driver reports none. */
+    private static ByteBuffer glDeviceUuid() {
+        // EXTMemoryObject qualified: EXTSemaphore declares the same names.
+        if (glGetInteger(EXTMemoryObject.GL_NUM_DEVICE_UUIDS_EXT) < 1) {
+            return null;
+        }
+        ByteBuffer uuid = ByteBuffer.allocateDirect(EXTMemoryObject.GL_UUID_SIZE_EXT);
+        EXTMemoryObject.glGetUnsignedBytei_vEXT(EXTMemoryObject.GL_DEVICE_UUID_EXT, 0, uuid);
+        return glGetError() == GL_NO_ERROR ? uuid : null;
     }
 
     private int importVulkanSemaphore(long win32Handle, String debugName) {
@@ -113,6 +140,11 @@ public final class GlInterop {
                             + info.dxvkDoneSemaphore_ValueToWait + " after "
                             + lastWaitedVkDoneSemaphoreValue);
         }
+        if (cpuSync != null) {
+            cpuSync.waitDxvkDone(info.dxvkDoneSemaphore_ValueToWait);
+            lastWaitedVkDoneSemaphoreValue = info.dxvkDoneSemaphore_ValueToWait;
+            return;
+        }
         drainStaleGlErrors();
         int result = RemixBridge.openglSemaphoreParameterui64vEXT(
                 vkDoneSemaphore,
@@ -138,6 +170,12 @@ public final class GlInterop {
 
     public void signalDone() {
         clientDoneSemaphoreValue++;
+        if (cpuSync != null) {
+            // Remix reads the image once signalled; no GL semaphore orders that, so finish GL first.
+            glFinish();
+            cpuSync.signalClientDone(clientDoneSemaphoreValue);
+            return;
+        }
         int result = RemixBridge.openglSemaphoreParameterui64vEXT(
                 clientDoneSemaphore,
                 RemixBridge.GL_TIMELINE_SEMAPHORE_VALUE_NV,
@@ -220,6 +258,10 @@ public final class GlInterop {
         if (clientDoneSemaphore != 0) {
             glDeleteSemaphoresEXT(clientDoneSemaphore);
             clientDoneSemaphore = 0;
+        }
+        if (cpuSync != null) {
+            cpuSync.close();
+            cpuSync = null;
         }
         barrierTextures = new int[0];
         barrierLayouts = new int[0];

@@ -13,6 +13,7 @@ import com.nvidia.rtxremix.core.terrain.TerrainMaterialSet;
 import com.nvidia.rtxremix.core.terrain.TerrainProfile;
 import com.nvidia.rtxremix.core.terrain.TerrainSectionData;
 import com.nvidia.rtxremix.core.terrain.TerrainSectionSnapshot;
+import com.nvidia.rtxremix.core.terrain.lod.FarColumnDetail;
 import com.nvidia.rtxremix.minecraft.asset.RemixInstance;
 import com.nvidia.rtxremix.minecraft.asset.RemixInstanceStore;
 import com.nvidia.rtxremix.minecraft.asset.RemixMesh;
@@ -57,10 +58,68 @@ public final class ColumnPublicationOrchestrator {
             COLUMN_STREAM_SETTLE_FRAMES,
             Integer.getInteger("rtxremix.chunk.columnStreamMaxWaitFrames", 30));
     private static final int DIAGNOSTICS_REFRESH_FRAMES = 8;
+    /** Byte reservation for a far-mesh build before its real size is known. */
+    private static final long LOD_ESTIMATED_BYTES = 64L * 1024L;
+
+    /** Told when a loaded column starts or stops showing anything, render thread only. */
+    public interface PresenceListener {
+        void presenceChanged(int cx, int cz, boolean showing);
+
+        /**
+         * A showing column switched representation or its far mesh's heights
+         * changed, so the edges it offers neighbours changed.
+         */
+        default void edgesChanged(int cx, int cz) {
+        }
+    }
+
+    /**
+     * Heights of columns the loaded terrain does not have, from the extended
+     * horizon, so a far mesh at the edge of the loaded area meets the horizon
+     * beside it instead of dropping a deep wall into it. Render thread only.
+     */
+    public interface ExternalHeights {
+        ExternalHeights NONE = new ExternalHeights() {
+            @Override public int[] heightsOf(int cx, int cz) { return null; }
+            @Override public int[] solidHeightsOf(int cx, int cz) { return null; }
+        };
+
+        /** Top heights, water surfaces included, or null. */
+        int[] heightsOf(int cx, int cz);
+
+        /** Solid ground heights, the bed under water, or null. */
+        int[] solidHeightsOf(int cx, int cz);
+    }
+
+    /** Which banded full-detail pages the occlusion cull keeps out of the scene. */
+    public interface BandCulling {
+        BandCulling NONE = (cx, cz, band) -> false;
+
+        boolean isBandCulled(int cx, int cz, int band);
+    }
 
     private final TerrainState terrain;
     private final BlockMeshBuilder meshBuilder;
+    private final LodColumnBuilder lodBuilder = new LodColumnBuilder();
     private final Reporter reporter;
+    /** Sections per full-detail page band; 0 builds whole-column pages. */
+    private int bandSections;
+    private BandCulling bandCulling = BandCulling.NONE;
+    private PresenceListener presenceListener;
+    private ExternalHeights externalHeights = ExternalHeights.NONE;
+    /** API of the install pass in progress, for visibility changes made inside it. */
+    private RemixAPI installApi;
+
+    // Far-terrain zone, pushed by the owner once per frame.
+    private boolean farZoneActive;
+    private boolean zoneConfigured;
+    /** Distance fade start in blocks; far meshes wholly past it drop their canopy. */
+    private float canopyCutoffBlocks = Float.POSITIVE_INFINITY;
+    private int zoneCx;
+    private int zoneCz;
+    private int zoneFullChunks;
+    private int lodColumnsShown;
+    private long lodTrianglesShown;
     private final LongObjectMap<ColumnRenderState> renderColumns =
             new LongObjectMap<ColumnRenderState>();
     private final TerrainNativeCallStats nativeCallStats = new TerrainNativeCallStats();
@@ -152,6 +211,147 @@ public final class ColumnPublicationOrchestrator {
     }
 
     /**
+     * Splits full-detail pages into bands of this many sections so the occlusion
+     * cull can hide each band. Applies to builds submitted from now on.
+     */
+    public void setBandSections(int sections) {
+        bandSections = Math.max(0, sections);
+    }
+
+    public void setBandCulling(BandCulling culling) {
+        bandCulling = culling == null ? BandCulling.NONE : culling;
+    }
+
+    public void setPresenceListener(PresenceListener listener) {
+        presenceListener = listener;
+    }
+
+    public void setExternalHeights(ExternalHeights heights) {
+        externalHeights = heights == null ? ExternalHeights.NONE : heights;
+    }
+
+    /**
+     * The external heights of a column changed: far meshes beside it that cut
+     * their seams against them re-mesh.
+     */
+    public void externalHeightsChanged(int cx, int cz) {
+        ColumnRenderState self = renderColumns.get(packChunkKey(cx, cz));
+        if (self != null && self.showLod) return; // neighbours use its far mesh
+        markLodNeighbourDirty(cx, cz - 1);
+        markLodNeighbourDirty(cx, cz + 1);
+        markLodNeighbourDirty(cx - 1, cz);
+        markLodNeighbourDirty(cx + 1, cz);
+    }
+
+    /** Whether a loaded column shows anything: full-detail pages or its far mesh. */
+    public boolean isColumnShowing(int cx, int cz) {
+        ColumnRenderState state = renderColumns.get(packChunkKey(cx, cz));
+        return state != null && isPublished(state);
+    }
+
+    /** Top heights of a loaded column's last far mesh, or null. */
+    int[] lodHeightsOf(int cx, int cz) {
+        ColumnRenderState state = renderColumns.get(packChunkKey(cx, cz));
+        return state != null && state.showLod ? state.lodHeights : null;
+    }
+
+    /** Solid ground heights of a loaded column's last far mesh, or null. */
+    int[] lodSolidHeightsOf(int cx, int cz) {
+        ColumnRenderState state = renderColumns.get(packChunkKey(cx, cz));
+        return state != null && state.showLod ? state.lodSolidHeights : null;
+    }
+
+    /** Retires an instance someone else owned through this frame-paced queue. */
+    void retireInstance(com.nvidia.rtxremix.minecraft.asset.RemixInstance instance) {
+        retirementQueue.retire(instance);
+    }
+
+    private void notifyPresence(ColumnRenderState state) {
+        boolean showing = isPublished(state);
+        if (showing == state.presenceReported) return;
+        state.presenceReported = showing;
+        if (presenceListener != null) presenceListener.presenceChanged(state.cx, state.cz, showing);
+    }
+
+    /** Columns currently showing their far mesh, as of the last diagnostics refresh. */
+    public int lodColumnsShown() {
+        return lodColumnsShown;
+    }
+
+    /** Triangles of the far meshes in the scene, as of the last diagnostics refresh. */
+    public long lodTrianglesShown() {
+        return lodTrianglesShown;
+    }
+
+    /** Whether a column's far mesh is what the scene shows, so its lights are left out. */
+    public boolean isShowingFarMesh(int cx, int cz) {
+        ColumnRenderState state = renderColumns.get(packChunkKey(cx, cz));
+        return state != null && state.showLod;
+    }
+
+    /**
+     * Applies the frame's far-terrain zone. Only a camera chunk, radius or
+     * on/off change walks the columns; each column then switches representation
+     * with hysteresis, and only once the target representation is installed.
+     */
+    public void updateZones(boolean farActive, int cameraCx, int cameraCz, int fullChunks,
+                            RemixAPI api) {
+        if (zoneConfigured && farActive == farZoneActive && cameraCx == zoneCx
+                && cameraCz == zoneCz && fullChunks == zoneFullChunks) {
+            return;
+        }
+        zoneConfigured = true;
+        farZoneActive = farActive;
+        zoneCx = cameraCx;
+        zoneCz = cameraCz;
+        zoneFullChunks = fullChunks;
+        for (ColumnRenderState state : renderColumns.values()) {
+            int distance = FarTerrainZone.distanceChunks(state.cx, state.cz, cameraCx, cameraCz);
+            boolean wants = farActive
+                    && FarTerrainZone.wantsFarMesh(state.wantsLod, distance, fullChunks);
+            if (wants != state.wantsLod) {
+                state.wantsLod = wants;
+                if (!wants && state.fullRetired) {
+                    // Coming back into full detail: rebuild ahead of streaming work.
+                    state.urgentBuild = true;
+                    state.settleUntilFrame = frame;
+                }
+            }
+            if ((state.lodPublished || state.lodBuildInFlight)
+                    && lodDetail(state.cx, state.cz) != state.lodBuiltDetail) {
+                // The camera or the fade moved the column across a detail
+                // distance; the current far mesh shows until the new one lands.
+                state.lodDirty = true;
+            }
+            updateRepresentation(state, api);
+        }
+    }
+
+    /**
+     * Sets the distance fade's start in blocks. Far meshes lying wholly past it
+     * are built without their canopy ({@link FarColumnDetail}); a change
+     * re-walks the columns at the next {@link #updateZones}.
+     */
+    public void setCanopyCutoff(float blocks) {
+        float cutoff = FarColumnDetail.CANOPY_FADE ? blocks : Float.POSITIVE_INFINITY;
+        if (Float.compare(cutoff, canopyCutoffBlocks) == 0) return;
+        canopyCutoffBlocks = cutoff;
+        zoneConfigured = false;
+    }
+
+    /** The {@link FarColumnDetail} flags of a far mesh built now for {@code (cx, cz)}. */
+    private int lodDetail(int cx, int cz) {
+        return FarColumnDetail.flags(cx - zoneCx, cz - zoneCz, canopyCutoffBlocks,
+                FarColumnDetail.flatWaterCutoffBlocks());
+    }
+
+    /** Re-applies page visibility for one column after its culled bands changed. */
+    public void refreshColumnVisibility(int cx, int cz, RemixAPI api) {
+        ColumnRenderState state = renderColumns.get(packChunkKey(cx, cz));
+        if (state != null) applyColumnVisibility(state, api);
+    }
+
+    /**
      * Installs one translated section capture into canonical terrain state and
      * schedules only the column categories whose mesh content changed.
      */
@@ -185,19 +385,40 @@ public final class ColumnPublicationOrchestrator {
     public void removeColumn(int cx, int cz) {
         ColumnRenderState state = renderColumns.remove(packChunkKey(cx, cz));
         if (state == null) return;
+        if (state.presenceReported) {
+            state.presenceReported = false;
+            if (presenceListener != null) presenceListener.presenceChanged(cx, cz, false);
+        }
         for (InstalledMeshPage page : state.activePages) {
             retirementQueue.retire(page.instance);
         }
         retainedPageCount -= state.activePages.size();
         state.activePages.clear();
+        retireLodPages(state);
         state.dirtyMask = 0;
         state.generation++;
+        if (state.lodHeights != null) {
+            // Neighbour skirts were cut to this column's surface; it is gone.
+            markLodNeighbourDirty(cx, cz - 1);
+            markLodNeighbourDirty(cx, cz + 1);
+            markLodNeighbourDirty(cx - 1, cz);
+            markLodNeighbourDirty(cx + 1, cz);
+        }
     }
 
     public void submitDirtyBuilds(
             TerrainMaterialSet materials, int playerCx, int playerCz) {
         dirtyBuildScratch.clear();
         for (ColumnRenderState state : renderColumns.values()) {
+            if (farMeshWanted(state)) {
+                // Far columns build only their simplified mesh; full-detail work
+                // stays pending in dirtyMask until the column comes back.
+                if (state.lodDirty && !state.lodBuildInFlight
+                        && frame >= state.lodSettleUntilFrame) {
+                    dirtyBuildScratch.add(state);
+                }
+                continue;
+            }
             boolean streamSettled = frame >= state.settleUntilFrame;
             boolean maxWaitElapsed = state.dirtySinceFrame != Long.MIN_VALUE
                     && frame - state.dirtySinceFrame >= COLUMN_STREAM_MAX_WAIT_FRAMES;
@@ -210,8 +431,10 @@ public final class ColumnPublicationOrchestrator {
                 new java.util.Comparator<ColumnRenderState>() {
                     @Override
                     public int compare(ColumnRenderState left, ColumnRenderState right) {
-                        if (left.hasPublishedState != right.hasPublishedState) {
-                            return left.hasPublishedState ? 1 : -1;
+                        boolean leftPublished = isPublished(left);
+                        boolean rightPublished = isPublished(right);
+                        if (leftPublished != rightPublished) {
+                            return leftPublished ? 1 : -1;
                         }
                         int distanceOrder = Long.compare(
                                 columnDistanceSq(left, playerCx, playerCz),
@@ -226,6 +449,10 @@ public final class ColumnPublicationOrchestrator {
             if (pendingResults.get() >= MAX_PENDING) break;
             TerrainState.ChunkColumn column = terrain.findColumn(state.cx, state.cz);
             if (column == null || column.isEmpty()) continue;
+            if (farMeshWanted(state)) {
+                submitLodBuild(state, column, materials, currentEpoch);
+                continue;
+            }
 
             final List<TerrainSectionSnapshot> snapshots = terrain.createSnapshot(column);
             int[] fingerprints = columnCategoryFingerprints(snapshots);
@@ -244,6 +471,12 @@ public final class ColumnPublicationOrchestrator {
                 state.dirtyMask &= ~requestedMask;
                 clearDirtyTimingIfClean(state);
                 state.hasPublishedState = true;
+                notifyPresence(state);
+                if (state.fullRetired) {
+                    // Nothing to rebuild: the column has no full-detail geometry.
+                    state.fullRetired = false;
+                    updateRepresentation(state, installApi);
+                }
                 continue;
             }
 
@@ -259,6 +492,8 @@ public final class ColumnPublicationOrchestrator {
             final MeshBuildResult result = new MeshBuildResult(
                     state, generation, submittedMask, fingerprints,
                     currentEpoch, estimatedBytes);
+            result.restoresFull = state.fullRetired;
+            final int bands = bandSections;
             retainSnapshots(snapshots);
             state.dirtyMask &= ~requestedMask;
             clearDirtyTimingIfClean(state);
@@ -272,7 +507,8 @@ public final class ColumnPublicationOrchestrator {
                     public void run() {
                         try {
                             result.pages = meshBuilder.buildColumnMesh(
-                                    state.cx, state.cz, snapshots, submittedMask, materials);
+                                    state.cx, state.cz, snapshots, submittedMask, materials,
+                                    bands);
                             long actualBytes = estimatePageBytes(result.pages);
                             long reservedBytes = result.accountedBytes;
                             result.accountedBytes = actualBytes;
@@ -309,6 +545,7 @@ public final class ColumnPublicationOrchestrator {
     }
 
     public void installReadyMeshes(RemixAPI api) {
+        installApi = api;
         long deadline = System.nanoTime() + INSTALL_TIME_BUDGET_NS;
         int installedColumns = 0;
         while (installedColumns < MAX_INSTALLED_COLUMNS_PER_FRAME) {
@@ -411,8 +648,8 @@ public final class ColumnPublicationOrchestrator {
                     instance.drawFast(api);
                     nativeCallStats.instanceAdded();
                 }
-                cursor.installedPages.add(
-                        new InstalledMeshPage(instance, category, categoryFlags));
+                cursor.installedPages.add(new InstalledMeshPage(
+                        instance, category, categoryFlags, pendingPage.band(), result.lod));
             } catch (RuntimeException failure) {
                 failInstallPage(cursor, pages, pageIndex, pendingMesh, mesh, instance, category,
                         failure);
@@ -447,7 +684,14 @@ public final class ColumnPublicationOrchestrator {
         try (TerrainProfile.Scope scope = TerrainProfile.begin("activateTerrainPage")) {
             scope.meshCategory(page.category);
             page.instance.setCategoryFlags(page.categoryFlags);
-            page.instance.drawFast(api);
+            if (pageVisible(cursor.result.owner, page, true)) {
+                page.instance.drawFast(api);
+            } else {
+                // Not shown yet: an occlusion-culled band, or the representation
+                // the column does not show. finishInstall swaps it in atomically.
+                page.instance.hideFromScene(api);
+                page.hidden = true;
+            }
         } catch (RuntimeException failure) {
             reporter.error(
                     "Native terrain activation failed for category " + page.category, failure);
@@ -483,6 +727,10 @@ public final class ColumnPublicationOrchestrator {
     private void finishInstall(MeshInstallCursor cursor) {
         MeshBuildResult result = cursor.result;
         ColumnRenderState owner = result.owner;
+        if (result.lod) {
+            finishLodInstall(cursor);
+            return;
+        }
         int categoryMask = result.categoryMask;
         Iterator<InstalledMeshPage> oldPages = owner.activePages.iterator();
         while (oldPages.hasNext()) {
@@ -501,7 +749,249 @@ public final class ColumnPublicationOrchestrator {
         }
         owner.hasPublishedState = true;
         owner.buildInFlight = false;
+        if (result.restoresFull) owner.fullRetired = false;
         pendingMeshBytes.addAndGet(-result.accountedBytes);
+        // Re-sync pages whose band was culled or revealed while they were staged,
+        // then switch from the far mesh if this build brought the column back.
+        applyColumnVisibility(owner, installApi);
+        updateRepresentation(owner, installApi);
+        notifyPresence(owner);
+    }
+
+    /** Replaces the column's far mesh in one step; the new pages were staged hidden. */
+    private void finishLodInstall(MeshInstallCursor cursor) {
+        MeshBuildResult result = cursor.result;
+        ColumnRenderState owner = result.owner;
+        retireLodPages(owner);
+        owner.lodPages.addAll(cursor.installedPages);
+        retainedPageCount += cursor.installedPages.size();
+        owner.lodPublished = true;
+        owner.lodBuildInFlight = false;
+        owner.lodTriangles = result.lodTriangles;
+        int[] previousHeights = owner.lodHeights;
+        int[] previousSolid = owner.lodSolidHeights;
+        owner.lodHeights = result.lodHeights;
+        owner.lodSolidHeights = result.lodSolidHeights;
+        if (owner.showLod && presenceListener != null
+                && (!Arrays.equals(previousHeights, owner.lodHeights)
+                        || !Arrays.equals(previousSolid, owner.lodSolidHeights))) {
+            presenceListener.edgesChanged(owner.cx, owner.cz);
+        }
+        remeshNeighboursOnEdgeChange(owner, previousHeights);
+        pendingMeshBytes.addAndGet(-result.accountedBytes);
+        applyColumnVisibility(owner, installApi);
+        updateRepresentation(owner, installApi);
+        notifyPresence(owner);
+    }
+
+    // --- representation and visibility ---
+
+    private boolean farMeshWanted(ColumnRenderState state) {
+        return farZoneActive && state.wantsLod;
+    }
+
+    private static boolean isPublished(ColumnRenderState state) {
+        return state.hasPublishedState || state.lodPublished;
+    }
+
+    /**
+     * Chooses what the column shows. A switch happens only when the target
+     * representation is installed, so a column never shows both or neither;
+     * full detail stays up until a current far mesh exists. Once the far mesh is
+     * shown in the far zone the full pages are retired, and rebuilt on return.
+     */
+    private void updateRepresentation(ColumnRenderState state, RemixAPI api) {
+        boolean wantLod = farMeshWanted(state);
+        boolean fullReady = state.hasPublishedState && !state.fullRetired;
+        boolean lodReady = state.lodPublished;
+        boolean showLod;
+        if (wantLod) {
+            boolean lodCurrent = !state.lodDirty && !state.lodBuildInFlight;
+            if (lodReady && (lodCurrent || !fullReady)) {
+                showLod = true;
+            } else if (fullReady) {
+                showLod = false;
+            } else {
+                showLod = state.showLod;
+            }
+        } else {
+            showLod = !fullReady && lodReady;
+        }
+        if (showLod != state.showLod) {
+            state.showLod = showLod;
+            applyColumnVisibility(state, api);
+            // Neighbouring far meshes choose their skirt depth from what this
+            // column shows, so they rebuild when it switches representation.
+            markLodNeighbourDirty(state.cx, state.cz - 1);
+            markLodNeighbourDirty(state.cx, state.cz + 1);
+            markLodNeighbourDirty(state.cx - 1, state.cz);
+            markLodNeighbourDirty(state.cx + 1, state.cz);
+            if (presenceListener != null) presenceListener.edgesChanged(state.cx, state.cz);
+        }
+        if (state.showLod && wantLod && fullReady && !state.buildInFlight
+                && !state.activePages.isEmpty()) {
+            retireFullPages(state);
+        }
+        if (!farZoneActive && !state.showLod && !state.lodPages.isEmpty()
+                && !state.lodBuildInFlight) {
+            retireLodPages(state);
+            state.lodPublished = false;
+            state.lodDirty = true;
+        }
+    }
+
+    /** Drops a far column's full-detail pages; everything is rebuilt when it returns. */
+    private void retireFullPages(ColumnRenderState state) {
+        for (InstalledMeshPage page : state.activePages) {
+            retirementQueue.retire(page.instance);
+        }
+        retainedPageCount -= state.activePages.size();
+        state.activePages.clear();
+        Arrays.fill(state.categoryFingerprints, 0);
+        state.fullRetired = true;
+        if (state.dirtyMask == 0) state.dirtySinceFrame = frame;
+        state.dirtyMask |= BlockMeshBuilder.ALL_CATEGORY_MASK;
+        state.settleUntilFrame = frame;
+    }
+
+    private void retireLodPages(ColumnRenderState state) {
+        for (InstalledMeshPage page : state.lodPages) {
+            retirementQueue.retire(page.instance);
+        }
+        retainedPageCount -= state.lodPages.size();
+        state.lodPages.clear();
+        state.lodTriangles = 0;
+    }
+
+    /**
+     * Far-mesh resolution by distance past the full-detail radius: block
+     * resolution for the first 20 chunks, so the far surface keeps the shape of
+     * the terrain instead of two- and four-block steps, and half resolution only
+     * at the horizon. Greedy merging keeps block resolution cheap. The mesher
+     * keeps columns of different factors watertight.
+     */
+    static int lodDownsample(int chunksBeyondFullDetail) {
+        return chunksBeyondFullDetail <= 20 ? 1 : 2;
+    }
+
+    /**
+     * The top heights just outside the column, north, south, west, east, from
+     * the neighbours' last far meshes; null where a neighbour has none yet.
+     */
+    private int[][] neighbourEdges(ColumnRenderState state) {
+        int[][] edges = new int[8][];
+        for (int side = 0; side < 4; side++) {
+            int ncx = state.cx + (side == 2 ? -1 : side == 3 ? 1 : 0);
+            int ncz = state.cz + (side == 0 ? -1 : side == 1 ? 1 : 0);
+            int[] tops = neighbourHeights(ncx, ncz, false);
+            int[] solid = tops == LodColumnBuilder.ABSENT_EDGE ? tops
+                    : tops == null ? null : neighbourHeights(ncx, ncz, true);
+            edges[side] = facingEdge(tops, side);
+            edges[4 + side] = facingEdge(solid, side);
+        }
+        return edges;
+    }
+
+    /** The neighbour's cells touching this column on {@code side}; markers and null pass through. */
+    private static int[] facingEdge(int[] heights, int side) {
+        if (heights == null || heights == LodColumnBuilder.ABSENT_EDGE) return heights;
+        return switch (side) {
+            case 0 -> row(heights, 15);
+            case 1 -> row(heights, 0);
+            case 2 -> column(heights, 15);
+            default -> column(heights, 0);
+        };
+    }
+
+    /**
+     * A neighbour's far-mesh top heights, only while it shows its far mesh. A
+     * neighbour drawn in full detail can expose caves, cliffs and overhangs below
+     * its surface, so the edge facing it is treated as unknown and drops a deep
+     * skirt instead of stopping at that surface, which left the far column's
+     * hollow inside visible as sky-coloured holes.
+     */
+    private int[] neighbourHeights(int cx, int cz, boolean solid) {
+        ColumnRenderState neighbour = renderColumns.get(packChunkKey(cx, cz));
+        if (neighbour != null && neighbour.showLod) {
+            return solid ? neighbour.lodSolidHeights : neighbour.lodHeights;
+        }
+        // Full detail, not loaded, or not showing yet: the horizon's heights there
+        // when it has them.
+        int[] external = solid ? externalHeights.solidHeightsOf(cx, cz)
+                : externalHeights.heightsOf(cx, cz);
+        if (external != null) return external;
+        // Full detail with unknown heights: a deep skirt its surface hides. Nothing
+        // there: a skirt down to the column's own lowest ground.
+        if (neighbour != null && isPublished(neighbour)) return null;
+        return solid ? null : LodColumnBuilder.ABSENT_EDGE;
+    }
+
+    private static int[] row(int[] heights, int z) {
+        return Arrays.copyOfRange(heights, z * 16, z * 16 + 16);
+    }
+
+    private static int[] column(int[] heights, int x) {
+        int[] out = new int[16];
+        for (int z = 0; z < 16; z++) out[z] = heights[z * 16 + x];
+        return out;
+    }
+
+    /** Re-meshes the neighbours whose skirts were cut against an edge that changed. */
+    private void remeshNeighboursOnEdgeChange(ColumnRenderState state, int[] previous) {
+        int[] current = state.lodHeights;
+        if (current == null) return;
+        if (previous == null || !Arrays.equals(row(previous, 0), row(current, 0))) {
+            markLodNeighbourDirty(state.cx, state.cz - 1);
+        }
+        if (previous == null || !Arrays.equals(row(previous, 15), row(current, 15))) {
+            markLodNeighbourDirty(state.cx, state.cz + 1);
+        }
+        if (previous == null || !Arrays.equals(column(previous, 0), column(current, 0))) {
+            markLodNeighbourDirty(state.cx - 1, state.cz);
+        }
+        if (previous == null || !Arrays.equals(column(previous, 15), column(current, 15))) {
+            markLodNeighbourDirty(state.cx + 1, state.cz);
+        }
+    }
+
+    private void markLodNeighbourDirty(int cx, int cz) {
+        ColumnRenderState neighbour = renderColumns.get(packChunkKey(cx, cz));
+        if (neighbour == null || !neighbour.lodPublished) return;
+        neighbour.lodDirty = true;
+        neighbour.lodSettleUntilFrame = frame + COLUMN_STREAM_SETTLE_FRAMES;
+    }
+
+    private boolean pageVisible(ColumnRenderState state, InstalledMeshPage page, boolean staging) {
+        if (page.lod) return !staging && state.showLod;
+        return !state.showLod && !bandCulling.isBandCulled(state.cx, state.cz, page.band);
+    }
+
+    private void applyColumnVisibility(ColumnRenderState state, RemixAPI api) {
+        for (int i = 0; i < state.activePages.size(); i++) {
+            InstalledMeshPage page = state.activePages.get(i);
+            setPageVisible(page, pageVisible(state, page, false), api);
+        }
+        for (int i = 0; i < state.lodPages.size(); i++) {
+            InstalledMeshPage page = state.lodPages.get(i);
+            setPageVisible(page, pageVisible(state, page, false), api);
+        }
+    }
+
+    /**
+     * Adds or removes one retained instance. While every instance is hidden
+     * only the intent is recorded; {@link #resubmitHiddenInstances} honours it.
+     */
+    private void setPageVisible(InstalledMeshPage page, boolean visible, RemixAPI api) {
+        if (page.hidden == !visible) return;
+        page.hidden = !visible;
+        if (retainedInstancesHidden || api == null) return;
+        RemixInstance instance = page.instance;
+        if (instance == null || instance.isDeletedFast()) return;
+        if (visible) {
+            instance.drawFast(api);
+        } else {
+            instance.hideFromScene(api);
+        }
     }
 
     private void abortInstall(MeshInstallCursor cursor) {
@@ -518,15 +1008,23 @@ public final class ColumnPublicationOrchestrator {
         if (!retainedInstancesHidden) return 0;
         int drawCalls = 0;
         for (ColumnRenderState state : renderColumns.values()) {
-            for (int i = 0; i < state.activePages.size(); i++) {
-                RemixInstance instance = state.activePages.get(i).instance;
-                if (instance != null && !instance.isDeletedFast()) {
-                    instance.drawFast(api);
-                    drawCalls++;
-                }
-            }
+            drawCalls += resubmitVisible(state.activePages, api);
+            drawCalls += resubmitVisible(state.lodPages, api);
         }
         retainedInstancesHidden = false;
+        return drawCalls;
+    }
+
+    private static int resubmitVisible(List<InstalledMeshPage> pages, RemixAPI api) {
+        int drawCalls = 0;
+        for (int i = 0; i < pages.size(); i++) {
+            InstalledMeshPage page = pages.get(i);
+            RemixInstance instance = page.instance;
+            if (!page.hidden && instance != null && !instance.isDeletedFast()) {
+                instance.drawFast(api);
+                drawCalls++;
+            }
+        }
         return drawCalls;
     }
 
@@ -534,6 +1032,12 @@ public final class ColumnPublicationOrchestrator {
         if (api == null) return;
         for (ColumnRenderState state : renderColumns.values()) {
             for (InstalledMeshPage page : state.activePages) {
+                RemixInstance instance = page.instance;
+                if (instance != null && !instance.isDeletedFast()) {
+                    instance.hideFromScene(api);
+                }
+            }
+            for (InstalledMeshPage page : state.lodPages) {
                 RemixInstance instance = page.instance;
                 if (instance != null && !instance.isDeletedFast()) {
                     instance.hideFromScene(api);
@@ -563,17 +1067,25 @@ public final class ColumnPublicationOrchestrator {
         int withGeometry = 0;
         int missing = 0;
         int missingSections = 0;
+        int lodColumns = 0;
+        long lodTriangles = 0;
         for (TerrainState.ChunkColumn column : terrain.columns()) {
             ColumnRenderState state =
                     renderColumns.get(packChunkKey(column.cx, column.cz));
-            if (state != null && state.hasPublishedState) {
+            if (state != null && isPublished(state)) {
                 published++;
-                if (!state.activePages.isEmpty()) withGeometry++;
+                if (!state.activePages.isEmpty() || !state.lodPages.isEmpty()) withGeometry++;
+                if (state.showLod) {
+                    lodColumns++;
+                    lodTriangles += state.lodTriangles;
+                }
             } else {
                 missing++;
                 missingSections += column.sectionCount();
             }
         }
+        lodColumnsShown = lodColumns;
+        lodTrianglesShown = lodTriangles;
         diagnostics = new Diagnostics(
                 published, withGeometry, missing, missingSections, retainedPageCount,
                 pendingResults.get(), countCompletedBuilds(), knownCaptureQueue,
@@ -603,8 +1115,15 @@ public final class ColumnPublicationOrchestrator {
                 retirementQueue.retire(page.instance);
             }
             state.activePages.clear();
+            for (InstalledMeshPage page : state.lodPages) {
+                retirementQueue.retire(page.instance);
+            }
+            state.lodPages.clear();
         }
         renderColumns.clear();
+        zoneConfigured = false;
+        lodColumnsShown = 0;
+        lodTrianglesShown = 0;
         retainedPageCount = 0;
         retainedInstancesHidden = false;
         dirtyBuildScratch.clear();
@@ -659,15 +1178,22 @@ public final class ColumnPublicationOrchestrator {
         ColumnRenderState state = renderColumns.get(key);
         if (state == null) {
             state = new ColumnRenderState(key, cx, cz);
+            if (zoneConfigured && farZoneActive) {
+                state.wantsLod = FarTerrainZone.startsFar(
+                        FarTerrainZone.distanceChunks(cx, cz, zoneCx, zoneCz), zoneFullChunks);
+            }
             renderColumns.put(key, state);
         }
         if (categoryMask == 0) {
             if (!state.buildInFlight && state.dirtyMask == 0) {
                 state.hasPublishedState = true;
+                notifyPresence(state);
             }
             return state;
         }
         state.generation++;
+        state.lodDirty = true;
+        state.lodSettleUntilFrame = frame + COLUMN_STREAM_SETTLE_FRAMES;
         if (state.dirtyMask == 0) state.dirtySinceFrame = frame;
         state.dirtyMask |= categoryMask;
         if (immediate && state.hasPublishedState) {
@@ -682,6 +1208,12 @@ public final class ColumnPublicationOrchestrator {
     private void markForRebuildIfLive(MeshBuildResult result, boolean urgent) {
         ColumnRenderState owner = result.owner;
         if (result.epoch != epoch || renderColumns.get(owner.key) != owner) return;
+        if (result.lod) {
+            owner.lodBuildInFlight = false;
+            owner.lodDirty = true;
+            if (!urgent) owner.lodSettleUntilFrame = frame + COLUMN_STREAM_SETTLE_FRAMES;
+            return;
+        }
         owner.buildInFlight = false;
         if (urgent) {
             markBuildRetry(owner, result.categoryMask);
@@ -840,7 +1372,7 @@ public final class ColumnPublicationOrchestrator {
         return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
     }
 
-    private static InstanceInfoBlendEXT blendExtForCategory(int category) {
+    static InstanceInfoBlendEXT blendExtForCategory(int category) {
         switch (category) {
             case TerrainCategory.CUTOUT:
                 return InstanceInfoBlendEXT.textureTimesVertexColorAlphaTest(128);
@@ -851,7 +1383,7 @@ public final class ColumnPublicationOrchestrator {
         }
     }
 
-    private static Transform columnTransform(int cx, int cz) {
+    static Transform columnTransform(int cx, int cz) {
         Transform transform = Transform.identity();
         transform.setTranslation(cx * 16f, 0f, cz * 16f);
         return transform;
@@ -870,6 +1402,26 @@ public final class ColumnPublicationOrchestrator {
         boolean urgentBuild;
         long dirtySinceFrame = Long.MIN_VALUE;
         long settleUntilFrame;
+        // Far-terrain representation.
+        final List<InstalledMeshPage> lodPages = new ArrayList<InstalledMeshPage>();
+        /** The zone decision, with hysteresis. */
+        boolean wantsLod;
+        /** What the scene shows: the far mesh, or the full-detail pages. */
+        boolean showLod;
+        boolean lodPublished;
+        boolean lodDirty = true;
+        boolean lodBuildInFlight;
+        /** {@link FarColumnDetail} flags of the last far mesh submitted. */
+        int lodBuiltDetail = FarColumnDetail.ALL;
+        long lodSettleUntilFrame;
+        int lodTriangles;
+        /** Top heights of the last far mesh, which neighbours mesh their skirts against. */
+        int[] lodHeights;
+        int[] lodSolidHeights;
+        /** Full pages were dropped in the far zone and must be rebuilt before showing. */
+        boolean fullRetired;
+        /** What the presence listener was last told. */
+        boolean presenceReported;
 
         ColumnRenderState(long key, int cx, int cz) {
             this.key = key;
@@ -884,6 +1436,13 @@ public final class ColumnPublicationOrchestrator {
         final int categoryMask;
         final int[] categoryFingerprints;
         final int epoch;
+        /** A far-mesh build rather than full-detail category pages. */
+        final boolean lod;
+        /** Submitted for a column whose full pages had been retired. */
+        boolean restoresFull;
+        volatile int lodTriangles;
+        volatile int[] lodHeights;
+        volatile int[] lodSolidHeights;
         volatile BlockMeshBuilder.MeshPage[] pages;
         volatile long accountedBytes;
         volatile Throwable failure;
@@ -891,6 +1450,12 @@ public final class ColumnPublicationOrchestrator {
 
         MeshBuildResult(ColumnRenderState owner, int generation, int categoryMask,
                         int[] categoryFingerprints, int epoch, long estimatedBytes) {
+            this(owner, generation, categoryMask, categoryFingerprints, epoch, estimatedBytes, false);
+        }
+
+        MeshBuildResult(ColumnRenderState owner, int generation, int categoryMask,
+                        int[] categoryFingerprints, int epoch, long estimatedBytes, boolean lod) {
+            this.lod = lod;
             this.owner = owner;
             this.generation = generation;
             this.categoryMask = categoryMask;
@@ -920,11 +1485,81 @@ public final class ColumnPublicationOrchestrator {
         final RemixInstance instance;
         final int category;
         final int categoryFlags;
+        final int band;
+        final boolean lod;
+        /** Out of the scene by choice (culled band or unshown representation). */
+        boolean hidden;
 
         InstalledMeshPage(RemixInstance instance, int category, int categoryFlags) {
+            this(instance, category, categoryFlags, BlockMeshBuilder.NO_BAND, false);
+        }
+
+        InstalledMeshPage(RemixInstance instance, int category, int categoryFlags,
+                          int band, boolean lod) {
             this.instance = instance;
             this.category = category;
             this.categoryFlags = categoryFlags;
+            this.band = band;
+            this.lod = lod;
+        }
+    }
+
+    /** Hands a far-mesh build of the column's current sections to a worker. */
+    private void submitLodBuild(final ColumnRenderState state, TerrainState.ChunkColumn column,
+                                final TerrainMaterialSet materials, int currentEpoch) {
+        long currentPendingBytes = pendingMeshBytes.get();
+        if (currentPendingBytes > 0
+                && LOD_ESTIMATED_BYTES > MAX_PENDING_MESH_BYTES - currentPendingBytes) {
+            return;
+        }
+        final List<TerrainSectionSnapshot> snapshots = terrain.createSnapshot(column);
+        final int[][] edges = neighbourEdges(state);
+        final int downsample = lodDownsample(
+                FarTerrainZone.distanceChunks(state.cx, state.cz, zoneCx, zoneCz) - zoneFullChunks);
+        final int detail = lodDetail(state.cx, state.cz);
+        final MeshBuildResult result = new MeshBuildResult(
+                state, state.generation, 0, new int[TerrainCategory.COUNT],
+                currentEpoch, LOD_ESTIMATED_BYTES, true);
+        retainSnapshots(snapshots);
+        state.lodDirty = false;
+        state.lodBuildInFlight = true;
+        state.lodBuiltDetail = detail;
+        pendingResults.incrementAndGet();
+        pendingMeshBytes.addAndGet(LOD_ESTIMATED_BYTES);
+        try {
+            readyQueue.add(result);
+            meshBuildExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        LodColumnBuilder.Result built = lodBuilder.build(
+                                state.cx, state.cz, snapshots, edges, downsample, detail, materials);
+                        result.pages = built.pages();
+                        result.lodTriangles = built.triangles();
+                        result.lodHeights = built.heights();
+                        result.lodSolidHeights = built.solidHeights();
+                        long actualBytes = estimatePageBytes(result.pages);
+                        long reservedBytes = result.accountedBytes;
+                        result.accountedBytes = actualBytes;
+                        pendingMeshBytes.addAndGet(actualBytes - reservedBytes);
+                    } catch (Throwable failure) {
+                        disposePages(result.pages);
+                        result.pages = null;
+                        result.failure = failure;
+                    } finally {
+                        releaseSnapshots(snapshots);
+                        result.complete = true;
+                    }
+                }
+            });
+        } catch (RuntimeException | Error failure) {
+            releaseSnapshots(snapshots);
+            readyQueue.remove(result);
+            state.lodBuildInFlight = false;
+            state.lodDirty = true;
+            pendingResults.decrementAndGet();
+            pendingMeshBytes.addAndGet(-LOD_ESTIMATED_BYTES);
+            throw failure;
         }
     }
 

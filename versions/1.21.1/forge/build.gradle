@@ -42,7 +42,8 @@ logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
 
 minecraft {
     mappings channel: 'official', version: minecraftVersion
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    // META-INF/accesstransformer.cfg is the same list under the names the game runs with.
+    accessTransformer = file('accesstransformer.srg.cfg')
     runs {
         configureEach {
             workingDirectory rootProject.file('run')

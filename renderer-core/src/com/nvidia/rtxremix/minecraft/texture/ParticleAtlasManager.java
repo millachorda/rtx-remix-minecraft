@@ -40,6 +40,13 @@ public class ParticleAtlasManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ParticleAtlasManager.class);
 
+    /**
+     * Largest atlas mirrored, in pixels. A mod pack can stitch an item atlas far past
+     * vanilla's; the CPU copy and its planes grow with it, so a larger one is not
+     * mirrored and its particles stay out of the scene.
+     */
+    static final long MAX_ATLAS_PIXELS = 4096L * 4096L;
+
     private final RemixAPI api;
     private final ParticleAtlasSource source;
 
@@ -75,24 +82,25 @@ public class ParticleAtlasManager {
                 return;
             }
 
+            if ((long) atlasW * atlasH > MAX_ATLAS_PIXELS) {
+                LOGGER.warn("Atlas {}x{} exceeds the {} pixel mirror cap; its particles are not captured",
+                        atlasW, atlasH, MAX_ATLAS_PIXELS);
+                initFailed = true;
+                return;
+            }
+
             byte[] albedoRGBA = atlas.albedoRgba;
 
             int pixels = atlasW * atlasH;
-            byte[] normalAtlas    = new byte[pixels * 4];
-            byte[] heightAtlas    = new byte[pixels];
+            // Normal, height and emissive planes are allocated with the first sprite that
+            // has a sidecar for them; an atlas without LabPBR never pays for them.
+            byte[] normalAtlas    = null;
+            byte[] heightAtlas    = null;
             byte[] roughnessAtlas = new byte[pixels];
             byte[] metallicAtlas  = new byte[pixels];
-            byte[] emissiveAtlas  = new byte[pixels * 4];
+            byte[] emissiveAtlas  = null;
 
-            Arrays.fill(heightAtlas, (byte) 255);
             Arrays.fill(roughnessAtlas, (byte) 180);
-            for (int i = 0; i < pixels; i++) {
-                int idx4 = i * 4;
-                normalAtlas[idx4]     = (byte) 128;
-                normalAtlas[idx4 + 1] = (byte) 128;
-                normalAtlas[idx4 + 2] = (byte) 255;
-                normalAtlas[idx4 + 3] = (byte) 255;
-            }
 
             boolean hasAnyNormal = false, hasAnyHeight = false, hasAnyEmissive = false;
             source.scanVariants();
@@ -109,6 +117,11 @@ public class ParticleAtlasManager {
                         source.loadVariant(sprite.id, "_s");
                 try {
                     if (nImg != null) {
+                        if (normalAtlas == null) {
+                            normalAtlas = flatNormals(pixels);
+                            heightAtlas = new byte[pixels];
+                            Arrays.fill(heightAtlas, (byte) 255);
+                        }
                         LabPBRConverter.PixelImage nPixels = nImg;
                         LabPBRConverter.blitNormal(normalAtlas, atlasW, nPixels, pixX, pixY, pixW, pixH);
                         LabPBRConverter.blitHeight(heightAtlas, atlasW, nPixels, pixX, pixY, pixW, pixH);
@@ -123,6 +136,7 @@ public class ParticleAtlasManager {
                     }
                     if (sImg != null
                             && LabPBRConverter.hasEmissiveData(sImg)) {
+                        if (emissiveAtlas == null) emissiveAtlas = new byte[pixels * 4];
                         LabPBRConverter.blitEmissive(
                                 emissiveAtlas, atlasW, albedoRGBA, sImg,
                                 pixX, pixY, pixW, pixH, 0);
@@ -199,6 +213,18 @@ public class ParticleAtlasManager {
         if (emissive != null) mb.emissiveTexture(emissive.getHandle()).emissiveIntensity(40.0f);
 
         return registerMaterial(mb.opaqueExt(ob.build()).build());
+    }
+
+    private static byte[] flatNormals(int pixels) {
+        byte[] normals = new byte[pixels * 4];
+        for (int i = 0; i < pixels; i++) {
+            int idx4 = i * 4;
+            normals[idx4]     = (byte) 128;
+            normals[idx4 + 1] = (byte) 128;
+            normals[idx4 + 2] = (byte) 255;
+            normals[idx4 + 3] = (byte) 255;
+        }
+        return normals;
     }
 
     public RemixMaterial getMaterial()  { return material; }

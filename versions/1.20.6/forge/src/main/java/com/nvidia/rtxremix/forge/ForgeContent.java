@@ -23,7 +23,7 @@ import net.minecraftforge.registries.RegisterEvent;
 
 /** Forge registrations for gameplay behavior owned by the shared layer. */
 public final class ForgeContent {
-    private static final ResourceLocation BEACON_ID = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation BEACON_ID = new ResourceLocation(
             MinecraftPlatform.RESOURCE_NAMESPACE, CopperBeaconBlock.ID);
     private static BlockItem beaconItem;
     private static final MenuType<CopperBeaconScreenHandler> BEACON_MENU =
@@ -76,7 +76,7 @@ public final class ForgeContent {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(
+        return new ResourceLocation(
                 MinecraftPlatform.RESOURCE_NAMESPACE, path);
     }
 }

@@ -11,41 +11,29 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import com.nvidia.rtxremix.minecraft.texture.ScrolledGlintTextures;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * The per-layer vertex sink every Remix capture pass renders into.
+ * The {@link MultiBufferSource} every Remix capture pass renders into.
  *
- * <p>Stands in for the vanilla feature renderers' staged vertex buffer while an
- * entity, the first-person model or a block entity is submitted for Remix: the
- * {@link RemixSubmitNodeCollector} the vanilla renderer submits to writes each
- * submission's vertices here at once. For each {@link RenderType} requested via
- * {@link #getBuffer(RenderType)}, it returns a part-recording
- * {@link RemixCapturingConsumer} that records vertices alongside the layer's texture
- * {@link Identifier}.
+ * <p>Stands in for the vanilla {@code VertexConsumerProvider.Immediate} while an
+ * entity, the first-person model or a block entity is rendered for Remix. For each
+ * {@link RenderType} requested via {@link #getBuffer(RenderType)}, it returns a
+ * part-recording {@link RemixCapturingConsumer} that records vertices alongside the
+ * layer's texture {@link ResourceLocation}.
  *
  * <h3>Usage per capture</h3>
  * <ol>
  *   <li>Call {@link #beginEntity()} before rendering</li>
- *   <li>Hand the vanilla renderer a {@link RemixSubmitNodeCollector} over this provider</li>
+ *   <li>Pass this provider to the vanilla renderer</li>
  *   <li>Call {@link #endEntity()} after rendering; it returns all captured layers</li>
  * </ol>
- *
- * <h3>Enchantment glint</h3>
- * Vanilla draws the glint in the same pass as the surface it covers, from a second
- * sampler and the time-scrolled glint texturing, or, for a patterned shield and trimmed
- * armor, as a pass of its own. Remix has one texture per material, so the glint becomes
- * a layer of its own: an emissive overlay over the same geometry, drawn with the
- * per-frame scrolled glint texture of {@link ScrolledGlintTextures}. A surface layer that
- * carries a glint is captured as before, and {@link #endEntity} appends its overlay; a
- * glint-only layer is rewritten into one in place.
  */
-public class RemixVertexConsumerProvider {
+public class RemixVertexConsumerProvider implements MultiBufferSource {
 
     /**
      * Consumers created during the current entity's render, keyed by RenderLayer, in
@@ -62,9 +50,6 @@ public class RemixVertexConsumerProvider {
 
     /** Reusable result buffer, only safe when caller consumes before next beginEntity(). */
     private final List<CapturedLayer> resultBuffer = new ArrayList<>();
-
-    /** Glint overlays appended by {@link #endEntity}; returned to the pool by beginEntity(). */
-    private final List<RemixCapturingConsumer> glintOverlays = new ArrayList<>();
 
     /** The block the captured geometry is local to; see {@link #setBlockOrigin}. */
     private int originX, originY, originZ;
@@ -83,12 +68,6 @@ public class RemixVertexConsumerProvider {
             activeLayers[i] = null;
         }
         activeCount = 0;
-        for (int i = 0, n = glintOverlays.size(); i < n; i++) {
-            RemixCapturingConsumer consumer = glintOverlays.get(i);
-            consumer.clear();
-            consumerPool.add(consumer);
-        }
-        glintOverlays.clear();
         originX = 0;
         originY = 0;
         originZ = 0;
@@ -113,8 +92,6 @@ public class RemixVertexConsumerProvider {
      */
     public List<CapturedLayer> endEntity() {
         resultBuffer.clear();
-        int nextGlintIndex = 0;
-        boolean anyGlint = false;
         for (int i = 0; i < activeCount; i++) {
             RemixCapturingConsumer consumer = activeConsumers[i];
             consumer.finishOpenVertex();
@@ -122,128 +99,18 @@ public class RemixVertexConsumerProvider {
             // captured vertices. layerIndex is assigned at first request, so dropping
             // an empty layer here cannot shift the others.
             if (consumer.getVertexCount() > 0 || consumer.getPartCount() > 0) {
-                RenderLayerUtils.GlintLayer glint = RenderLayerUtils.glint(activeLayers[i]);
-                if (glint != null && glint.overlayOnly()) {
-                    // Idempotent: a replayed layer's cuboids already carry glint mappings.
-                    consumer.writeGlintOverlay(consumer, glint);
-                }
-                anyGlint |= glint != null && !glint.overlayOnly();
                 CapturedLayer layer = consumer.capturedLayer();
                 layer.bind(activeLayers[i]);
                 resultBuffer.add(layer);
-                nextGlintIndex = Math.max(nextGlintIndex, consumer.getLayerIndex() + 1);
             }
-        }
-        if (anyGlint) {
-            appendGlintOverlays(nextGlintIndex);
         }
         // The active set is kept: beginEntity() returns it to the pool.
         return resultBuffer;
     }
 
-    /**
-     * Appends the glint overlay of every surface layer that draws one, after every
-     * surface layer, so the overlay's shell sits above whatever it covers. Its layer
-     * index counts on from the highest captured one rather than from the request count,
-     * so a replayed pose, which never requests layers that captured nothing, keys the
-     * same overlay meshes as the capture it replays.
-     */
-    private void appendGlintOverlays(int firstIndex) {
-        int surfaceLayers = resultBuffer.size();
-        int index = firstIndex;
-        for (int i = 0; i < surfaceLayers; i++) {
-            CapturedLayer surface = resultBuffer.get(i);
-            RenderLayerUtils.GlintLayer glint = RenderLayerUtils.glint(surface.renderLayer());
-            if (glint == null || glint.overlayOnly()) continue;
-            RemixCapturingConsumer source = surface.consumer();
-            // Vanilla adds the glint only where the surface survives its alpha test. An
-            // opaque surface has no holes. On an atlas the holes are item cards, whose
-            // rebuilt faces cover only opaque texels; a part that kept a whole face is
-            // left without glint. Any other surface with holes (chainmail, armor) samples
-            // the glint through a texture masked by its own coverage, in its own UVs.
-            Identifier surfaceTexture = source.getTextureId();
-            boolean opaque = RenderLayerUtils.surfaceMode(surface.renderLayer()) == EntitySurfaceMode.OPAQUE;
-            boolean atlas = surfaceTexture.getPath().startsWith("textures/atlas/");
-            boolean masked = !opaque && !atlas;
-            Identifier overlayTexture = masked
-                    ? ScrolledGlintTextures.maskedId(glint.glintTexture(), surfaceTexture, glint.scale())
-                    : ScrolledGlintTextures.scrolledId(glint.glintTexture());
-            RemixCapturingConsumer overlay = acquireConsumer(
-                    overlayTexture, source.getTopology(), source.isTransientGeometry());
-            glintOverlays.add(overlay);
-            overlay.writeGlintOverlay(source, glint, masked, !opaque && atlas);
-            if (overlay.getPartCount() == 0) continue;
-            overlay.setLayerIndex(index++);
-            CapturedLayer layer = overlay.capturedLayer();
-            layer.bind(surface.renderLayer());
-            resultBuffer.add(layer);
-        }
-    }
+    // ---- VertexConsumerProvider ----
 
-    // ---- Rollback of a failed out-of-band build ----
-
-    private int markActiveCount;
-    private int[] markVertexCounts = new int[8];
-    private int[] markPartCounts = new int[8];
-
-    /**
-     * Records the capture's extent before a renderer the capture does not control writes
-     * into it, closing every open vertex and part so the mark falls between parts.
-     */
-    void mark() {
-        if (markVertexCounts.length < activeCount) {
-            markVertexCounts = Arrays.copyOf(markVertexCounts, activeLayers.length);
-            markPartCounts = Arrays.copyOf(markPartCounts, activeLayers.length);
-        }
-        for (int i = 0; i < activeCount; i++) {
-            RemixCapturingConsumer consumer = activeConsumers[i];
-            consumer.finishOpenVertex();
-            markVertexCounts[i] = consumer.getVertexCount();
-            markPartCounts[i] = consumer.getPartCount();
-        }
-        markActiveCount = activeCount;
-    }
-
-    /**
-     * Discards what was written since {@link #mark}: layers requested since are returned
-     * to the pool and the others cut back to their marked extent.
-     */
-    void rollbackToMark() {
-        for (int i = 0; i < activeCount; i++) {
-            RemixCapturingConsumer consumer = activeConsumers[i];
-            if (i < markActiveCount) {
-                consumer.truncate(markVertexCounts[i], markPartCounts[i]);
-            } else {
-                consumer.clear();
-                consumerPool.add(consumer);
-                activeConsumers[i] = null;
-                activeLayers[i] = null;
-            }
-        }
-        activeCount = Math.min(activeCount, markActiveCount);
-    }
-
-    private RemixCapturingConsumer acquireConsumer(Identifier textureId, EntityTopology topology,
-                                                   boolean transientGeometry) {
-        if (!consumerPool.isEmpty()) {
-            RemixCapturingConsumer consumer = consumerPool.remove(consumerPool.size() - 1);
-            consumer.reinit(textureId, true, topology, transientGeometry);
-            return consumer;
-        }
-        return new RemixCapturingConsumer(textureId, true, topology, transientGeometry);
-    }
-
-    /** A consumer that discards everything written to it. */
-    public static VertexConsumer discardingConsumer() {
-        return NoOpVertexConsumer.INSTANCE;
-    }
-
-    // ---- Per-layer consumers ----
-
-    /**
-     * The consumer that captures {@code layer}'s vertices for the current entity, or a
-     * consumer that discards them when Remix has nothing to draw for the layer.
-     */
+    @Override
     public VertexConsumer getBuffer(RenderType layer) {
         // Reuse consumer for same layer within one entity (e.g. left arm + right arm)
         for (int i = 0; i < activeCount; i++) {
@@ -252,17 +119,13 @@ public class RemixVertexConsumerProvider {
             }
         }
 
-        Optional<Identifier> texOpt = RenderLayerUtils.capturableTexture(layer);
-        Identifier textureId;
-        RenderLayerUtils.GlintLayer glint = texOpt.isPresent() ? RenderLayerUtils.glint(layer) : null;
-        if (glint != null && glint.overlayOnly()) {
-            // A glint-only pass draws the scrolled glint as an emissive overlay; see endEntity.
-            textureId = ScrolledGlintTextures.scrolledId(glint.glintTexture());
-        } else if (texOpt.isPresent()) {
+        Optional<ResourceLocation> texOpt = RenderLayerUtils.capturableTexture(layer);
+        ResourceLocation textureId;
+        if (texOpt.isPresent()) {
             textureId = texOpt.get();
         } else if (RenderLayerUtils.isCapturableUntexturedLayer(layer)) {
             // Shaded entirely by vertex colour, so it needs an identity to hang a
-            // material on but no texture of its own. The lead is the only vanilla
+            // material on but no texture of its own. In 1.21.1 the lead is the only
             // layer that reaches this.
             textureId = RenderLayerUtils.UNTEXTURED_LAYER_ID;
         } else {
@@ -274,7 +137,13 @@ public class RemixVertexConsumerProvider {
         EntityTopology topology = RenderLayerUtils.topology(layer)
                 .orElse(EntityTopology.QUADS);
         boolean transientGeometry = RenderLayerUtils.isStreamedPerFrame(layer);
-        RemixCapturingConsumer consumer = acquireConsumer(textureId, topology, transientGeometry);
+        RemixCapturingConsumer consumer;
+        if (!consumerPool.isEmpty()) {
+            consumer = consumerPool.remove(consumerPool.size() - 1);
+            consumer.reinit(textureId, true, topology, transientGeometry);
+        } else {
+            consumer = new RemixCapturingConsumer(textureId, true, topology, transientGeometry);
+        }
         if (EndPortalSurface.isSurfaceTexture(textureId)) {
             consumer.projectTexcoords(EndPortalSurface.TILE_BLOCKS,
                     EndPortalSurface.SIDE_TILE_HEIGHT_BLOCKS, originX, originY, originZ);
@@ -309,27 +178,12 @@ public class RemixVertexConsumerProvider {
         }
 
         void bind(RenderType renderLayer) {
-            Identifier id = consumer.getTextureId();
-            if (this.renderLayer != renderLayer || textureKey == null || textureKey.platformKey() != id) {
+            if (this.renderLayer != renderLayer) {
                 this.renderLayer = renderLayer;
+                ResourceLocation id = consumer.getTextureId();
                 textureKey = new EntityTextureKey(
                         id.getNamespace(), id.getPath(), id);
             }
-        }
-
-        /**
-         * Whether this layer is an enchantment-glint overlay. An overlay appended for a
-         * surface layer shares that layer's render type; a pose snapshot skips it, since
-         * replaying the surface appends it again.
-         */
-        public boolean isGlintOverlay() {
-            return consumer.getGlintOverlay() != null;
-        }
-
-        /** Whether this overlay was appended for a surface layer rather than captured itself. */
-        public boolean isAppendedGlintOverlay() {
-            RenderLayerUtils.GlintLayer glint = consumer.getGlintOverlay();
-            return glint != null && !glint.overlayOnly();
         }
 
         @Override
@@ -338,10 +192,7 @@ public class RemixVertexConsumerProvider {
         public RemixCapturingConsumer consumer() { return consumer; }
         @Override
         public EntitySurfaceMode surfaceMode() {
-            // The glint adds light over the surface, as vanilla's additive glint blend does.
-            return consumer.getGlintOverlay() != null
-                    ? EntitySurfaceMode.EMISSIVE
-                    : RenderLayerUtils.surfaceMode(renderLayer);
+            return RenderLayerUtils.surfaceMode(renderLayer);
         }
         @Override
         public CapturedEntityGeometry geometry() { return consumer; }
@@ -355,8 +206,7 @@ public class RemixVertexConsumerProvider {
         @Override
         public boolean isVanillaPlayerSkinLayer(Object owner) {
             return owner instanceof Player
-                    && consumer.getGlintOverlay() == null
-                    && renderLayer == RenderTypes.entityTranslucent(
+                    && renderLayer == RenderType.entityTranslucent(
                             consumer.getTextureId());
         }
     }
@@ -367,12 +217,9 @@ public class RemixVertexConsumerProvider {
         static final NoOpVertexConsumer INSTANCE = new NoOpVertexConsumer();
         @Override public VertexConsumer addVertex(float x, float y, float z) { return this; }
         @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
-        @Override public VertexConsumer setColor(int color) { return this; }
         @Override public VertexConsumer setUv(float u, float v) { return this; }
         @Override public VertexConsumer setUv1(int u, int v) { return this; }
         @Override public VertexConsumer setUv2(int u, int v) { return this; }
-        @Override public VertexConsumer setUv3(float u, float v) { return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
-        @Override public VertexConsumer setLineWidth(float width) { return this; }
     }
 }

@@ -27,20 +27,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BuiltChunkStorageMixin
         implements ChunkStorageTorus.StorageAccess, BuiltChunkStorageSectionAccess {
     @Shadow
-    protected int sectionGridSizeX;
+    protected int chunkGridSizeX;
 
     @Shadow
-    protected int sectionGridSizeY;
+    protected int chunkGridSizeY;
 
     @Shadow
-    protected int sectionGridSizeZ;
+    protected int chunkGridSizeZ;
 
     @Shadow
     @Final
     protected Level level;
 
     @Shadow
-    public ChunkRenderDispatcher.RenderChunk[] sections;
+    public ChunkRenderDispatcher.RenderChunk[] chunks;
 
     private ChunkStorageTorus.Workspace rtxremix$torusWorkspace;
 
@@ -57,38 +57,38 @@ public abstract class BuiltChunkStorageMixin
             int movedSlots = ChunkStorageTorus.reposition(
                     this,
                     rtxremix$torusWorkspace,
-                    sectionGridSizeX,
-                    sectionGridSizeY,
-                    sectionGridSizeZ,
+                    chunkGridSizeX,
+                    chunkGridSizeY,
+                    chunkGridSizeZ,
                     level.getMinBuildHeight(),
                     cameraX,
                     cameraZ);
-            scope.captureCount(movedSlots).scannedChunkCount(sectionGridSizeX + sectionGridSizeZ);
+            scope.captureCount(movedSlots).scannedChunkCount(chunkGridSizeX + chunkGridSizeZ);
         }
         ci.cancel();
     }
 
     @Override
     public int rtxremix$getOriginX(int slotIndex) {
-        return sections[slotIndex].getOrigin().getX();
+        return chunks[slotIndex].getOrigin().getX();
     }
 
     @Override
     public int rtxremix$getOriginZ(int slotIndex) {
-        return sections[slotIndex].getOrigin().getZ();
+        return chunks[slotIndex].getOrigin().getZ();
     }
 
     @Override
     public void rtxremix$setOrigin(int slotIndex, int x, int y, int z) {
-        sections[slotIndex].setOrigin(x, y, z);
+        chunks[slotIndex].setOrigin(x, y, z);
     }
 
     /** The slot vanilla aliases the section onto, or null unless that slot currently holds the section. */
     private ChunkRenderDispatcher.RenderChunk rtxremix$residentSlot(int cx, int sy, int cz) {
-        int slotX = Math.floorMod(cx, sectionGridSizeX);
-        int slotY = Math.floorMod(sy - level.getMinSection(), sectionGridSizeY);
-        int slotZ = Math.floorMod(cz, sectionGridSizeZ);
-        ChunkRenderDispatcher.RenderChunk slot = sections[ChunkStorageTorus.index(slotX, slotY, slotZ, sectionGridSizeX, sectionGridSizeY)];
+        int slotX = Math.floorMod(cx, chunkGridSizeX);
+        int slotY = Math.floorMod(sy - level.getMinSection(), chunkGridSizeY);
+        int slotZ = Math.floorMod(cz, chunkGridSizeZ);
+        ChunkRenderDispatcher.RenderChunk slot = chunks[ChunkStorageTorus.index(slotX, slotY, slotZ, chunkGridSizeX, chunkGridSizeY)];
         BlockPos origin = slot.getOrigin();
         boolean resident = SectionPos.blockToSectionCoord(origin.getX()) == cx
                 && SectionPos.blockToSectionCoord(origin.getY()) == sy
@@ -106,7 +106,7 @@ public abstract class BuiltChunkStorageMixin
 
     @Override
     public void rtxremix$flagLoadedSection(int cx, int sy, int cz) {
-        if (!NeighbourReflagFilter.sectionInRange(sy, level.getMinSection(), sectionGridSizeY)) {
+        if (!NeighbourReflagFilter.sectionInRange(sy, level.getMinSection(), chunkGridSizeY)) {
             return;
         }
         rtxremix$scheduleRebuildIfResident(cx, sy, cz);
@@ -136,7 +136,7 @@ public abstract class BuiltChunkStorageMixin
             int bit = NeighbourReflagFilter.bit(NeighbourReflagFilter.mirroredIndex(k));
             int neighbourX = cx + NeighbourReflagFilter.DX[k];
             int neighbourZ = cz + NeighbourReflagFilter.DZ[k];
-            for (int row = 0; row < sectionGridSizeY; row++) {
+            for (int row = 0; row < chunkGridSizeY; row++) {
                 ChunkRenderDispatcher.RenderChunk slot = rtxremix$residentSlot(neighbourX, bottomSection + row, neighbourZ);
                 if (slot != null) {
                     ((BuiltChunkNeighbourhoodAccess) slot).rtxremix$clearSnapshotBit(bit);

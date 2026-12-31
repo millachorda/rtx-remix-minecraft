@@ -48,9 +48,9 @@ import java.util.concurrent.ExecutionException;
 final class EndPortalSurface {
 
     static final ResourceLocation PORTAL_TEXTURE_ID =
-            ResourceLocation.fromNamespaceAndPath("rtxremix", "end_portal_surface");
+            new ResourceLocation("rtxremix", "end_portal_surface");
     static final ResourceLocation GATEWAY_TEXTURE_ID =
-            ResourceLocation.fromNamespaceAndPath("rtxremix", "end_gateway_surface");
+            new ResourceLocation("rtxremix", "end_gateway_surface");
     static final Optional<ResourceLocation> PORTAL_TEXTURE = Optional.of(PORTAL_TEXTURE_ID);
     static final Optional<ResourceLocation> GATEWAY_TEXTURE = Optional.of(GATEWAY_TEXTURE_ID);
 
@@ -107,9 +107,9 @@ final class EndPortalSurface {
     static final float DESATURATION = 0.3f;
 
     private static final ResourceLocation SKY_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/environment/end_sky.png");
+            new ResourceLocation("textures/environment/end_sky.png");
     private static final ResourceLocation PORTAL_TEXTURE_SOURCE =
-            ResourceLocation.withDefaultNamespace("textures/entity/end_portal.png");
+            new ResourceLocation("textures/entity/end_portal.png");
 
     /** {@code COLORS} in {@code rendertype_end_portal.fsh}, as RGB triples. */
     private static final float[] COLORS = {

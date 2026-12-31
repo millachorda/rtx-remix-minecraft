@@ -13,11 +13,29 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /**
  * Installs process-wide policy at Mixin configuration time, before Minecraft
  * can initialize the classes governed by that policy.
+ *
+ * <p>It also makes {@link RemixSupport}'s pre-launch decision. When that disables
+ * RTX Remix, no mixin outside {@link #KEPT_WHEN_DISABLED} applies, so the game,
+ * including its graphics backend choice, is vanilla's.
  */
 public final class RemixMixinPlugin implements IMixinConfigPlugin {
+    /**
+     * Mixins that stay when Remix is disabled: the copper beacon's wall placement
+     * is gameplay shared with servers, and the sidecar filter keeps the mod's
+     * built-in LabPBR sidecars out of vanilla's atlases.
+     */
+    static final Set<String> KEPT_WHEN_DISABLED = Set.of(
+            "WallBlockMixin",
+            "SpriteSourceListMixin");
+
+    private boolean remixDisabled;
+
     @Override
     public void onLoad(String mixinPackage) {
-        WorkerPoolPolicy.applyDefault();
+        remixDisabled = RemixSupport.decideBeforeLaunch();
+        if (!remixDisabled) {
+            WorkerPoolPolicy.applyDefault();
+        }
     }
 
     @Override
@@ -27,7 +45,11 @@ public final class RemixMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return true;
+        if (!remixDisabled) {
+            return true;
+        }
+        String simpleName = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
+        return KEPT_WHEN_DISABLED.contains(simpleName);
     }
 
     @Override

@@ -41,8 +41,8 @@ final class CopperBeaconState {
     }
 
     static Angles readAngles(CompoundTag nbt) {
-        float azimuth = nbt.getFloat(AZIMUTH_KEY);
-        float zenith = nbt.getFloat(ZENITH_KEY);
+        float azimuth = nbt.getFloatOr(AZIMUTH_KEY, 0.0f);
+        float zenith = nbt.getFloatOr(ZENITH_KEY, 0.0f);
         return new Angles(
                 Float.isFinite(azimuth) ? normalizeAzimuth(azimuth) : 0.0f,
                 Float.isFinite(zenith) ? clampZenith(zenith) : 0.0f);

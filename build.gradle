@@ -9,15 +9,6 @@ import org.gradle.process.ExecOperations
 
 apply from: 'packaging/runtime-payload.gradle'
 
-// Version and loader are selected via Gradle properties:
-//   -PmcVersion=<minecraft-version>  sets targetState.mod.version & targetState.minecraft.version
-//   -Ploader=<loader-id>             selects which loader module to build/task
-
-// Example invocations (from AGENTS.md):
-//   .\gradlew.bat build "-PmcVersion=26.3" "-Ploader=fabric"
-//   .\gradlew.bat package "-PmcVersion=26.3" "-Ploader=forge" -Parch=win64
-//   .\tools\rtx.bat launch                                   // builds + launches via Prism
-
 interface RuntimeFetchServices {
     @Inject
     ExecOperations getExecOperations()
@@ -41,6 +32,10 @@ def resolvedBuildVersion = version.toString()
 ext.sharedBuildArches = buildArches
 ext.sharedArchProperty = archProperty
 ext.sharedBuildVersion = resolvedBuildVersion
+// The mod version lives in the JAR's metadata; a stable name keeps one file per target.
+ext.distributableJarName = { String loaderName ->
+    "RTX-Remix-${targetState.minecraft.version}-${loaderName}${archProperty == 'arm64' ? '-arm64' : ''}.jar"
+}
 
 def runtimeFetchServices = objects.newInstance(RuntimeFetchServices)
 def runtimeManifest = file('packman/remix-sdk.packman.xml')
@@ -357,11 +352,9 @@ def worldArchiveTask = tasks.register('worldArchive', Zip) {
 }
 
 def loaderArchives = declaredLoaders.collectEntries { loader ->
-    def releaseArchiveBaseName =
-            "${targetState.mod.id}-${loader.id}-mc${targetState.minecraft.version}"
     [(loader.id): layout.projectDirectory.file(
             "${loader.module}/build/distributions/" +
-            "${releaseArchiveBaseName}-${resolvedBuildVersion}.jar")]
+            distributableJarName(loader.displayName))]
 }
 def stageReleaseArchiveTask = tasks.register('stageReleaseArchive', Sync) {
     description = 'Stages the selected Minecraft target JARs, release content, and installer'
@@ -420,21 +413,4 @@ tasks.register('stageReleaseAssets', Sync) {
     from(materialsArchiveTask)
     from(worldArchiveTask)
     from(releaseArchiveTask)
-}
-
-def fatInstallerJarTask = tasks.register('fatInstallerJar') {
-    dependsOn ':packaging:installer-java:fatJar'
-    doLast {
-        copy {
-            from file('packaging/installer-java/build/libs/installer-java-1.0.0.jar')
-            into layout.buildDirectory.dir('release/installer')
-        }
-    }
-}
-
-tasks.named('stageReleaseArchive') {
-    dependsOn fatInstallerJarTask
-    from(layout.buildDirectory.dir('release/installer')) {
-        into 'installer'
-    }
 }

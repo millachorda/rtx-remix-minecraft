@@ -44,7 +44,7 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
         }
         FabricRenderContext context = CONTEXT.get();
         context.prepare(world, state, pos, cullTest);
-        fabricModel.emitBlockQuads(world, state, pos, random, context);
+        fabricModel.emitBlockQuads(context.getEmitter(), world, state, pos, random, cullTest);
         return context.harvest();
     }
 

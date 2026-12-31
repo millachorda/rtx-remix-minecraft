@@ -10,6 +10,7 @@ import com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache;
 import com.nvidia.rtxremix.minecraft.texture.MinecraftBlockAtlasSource;
 import com.nvidia.rtxremix.minecraft.texture.LabPBRVariants;
 import com.nvidia.rtxremix.minecraft.texture.NativeImagePixels;
+import com.nvidia.rtxremix.minecraft.texture.ScrolledGlintTextures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,7 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
         try (NativeImage image = NativeImage.read(resource.get().open())) {
             EntityTextureKey spriteId = RemixEntitySubmitter.deriveLabPBRSpriteId(textureId);
             return new TextureSnapshot(
-                    abgrToRgba(image),
+                    argbToRgba(image),
                     image.getWidth(),
                     image.getHeight(),
                     loadVariant(resources, spriteId, "_n"),
@@ -55,7 +56,13 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
 
     @Override
     public DynamicTextureSnapshot dynamicTexture(EntityTextureKey textureId) {
-        DynamicTextureCache.Pixels pixels = DynamicTextureCache.get(minecraftId(textureId));
+        ResourceLocation id = minecraftId(textureId);
+        // The glint overlay's texture is resampled per frame rather than uploaded by the
+        // game, into one reused snapshot.
+        if (ScrolledGlintTextures.isScrolledId(id)) {
+            return ScrolledGlintTextures.snapshot(id);
+        }
+        DynamicTextureCache.Pixels pixels = DynamicTextureCache.get(id);
         return pixels == null
                 ? null
                 : new DynamicTextureSnapshot(
@@ -128,6 +135,8 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
     public void invalidateResources() {
         variants = null;
         endPortalSurfaces.clear();
+        ScrolledGlintTextures.invalidate();
+        GlintUvMapping.clear();
     }
 
     @Override
@@ -159,18 +168,18 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
                 : ResourceLocation.fromNamespaceAndPath(key.namespace(), key.path());
     }
 
-    private static byte[] abgrToRgba(NativeImage image) {
+    private static byte[] argbToRgba(NativeImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
         byte[] rgba = new byte[width * height * 4];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int abgr = image.getPixelRGBA(x, y);
+                int argb = image.getPixel(x, y);
                 int index = (y * width + x) * 4;
-                rgba[index] = (byte) (abgr & 0xFF);
-                rgba[index + 1] = (byte) ((abgr >> 8) & 0xFF);
-                rgba[index + 2] = (byte) ((abgr >> 16) & 0xFF);
-                rgba[index + 3] = (byte) ((abgr >> 24) & 0xFF);
+                rgba[index] = (byte) ((argb >> 16) & 0xFF);
+                rgba[index + 1] = (byte) ((argb >> 8) & 0xFF);
+                rgba[index + 2] = (byte) (argb & 0xFF);
+                rgba[index + 3] = (byte) ((argb >> 24) & 0xFF);
             }
         }
         return rgba;

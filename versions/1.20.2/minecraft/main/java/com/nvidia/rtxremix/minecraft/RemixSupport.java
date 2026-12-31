@@ -24,8 +24,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Whether RTX Remix runs this session, and if not, why.
  *
- * <p>The first decision is made at Mixin configuration time, before Minecraft's window or
- * graphics backend exists, from the kill switch, the platform and the display adapters
+ * <p>The first decision is made at Mixin configuration time, before Minecraft's window
+ * exists, from the kill switch, the platform and the display adapters
  * Windows reports. When it disables Remix, {@link RemixMixinPlugin} applies none of the
  * rendering mixins, so the game runs as vanilla. Otherwise the mixins apply and Remix can
  * still be disabled later, by the GL context Minecraft actually got or by the runtime
@@ -154,16 +154,6 @@ public final class RemixSupport {
     /** Whether the pre-launch decision disabled Remix, so no rendering mixin applies. */
     public static synchronized boolean isDisabledBeforeLaunch() {
         return decided && disabledBeforeLaunch;
-    }
-
-    /**
-     * Whether Minecraft's backend choice is replaced by OpenGL alone: when an adapter Remix
-     * may run on, supported or experimental, was found, and when the adapters could not be
-     * listed, since OpenGL is vanilla's default and the GL context check then decides.
-     */
-    public static synchronized boolean shouldForceOpenGl() {
-        return decided && disabled == null
-                && (adapterVerdict.allowed() || adapterVerdict.status() == GpuSupport.Status.UNKNOWN);
     }
 
     public static boolean isDisabled() {

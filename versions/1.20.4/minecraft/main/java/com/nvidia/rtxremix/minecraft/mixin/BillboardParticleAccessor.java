@@ -9,36 +9,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/**
- * Quad particle state. Colour, alpha and roll live on {@link SingleQuadParticle}
- * rather than on the particle base class.
- */
 @Mixin(SingleQuadParticle.class)
 public interface BillboardParticleAccessor {
     @Accessor("quadSize")
     float getScale();
-
-    @Accessor("rCol")
-    float getRed();
-
-    @Accessor("gCol")
-    float getGreen();
-
-    @Accessor("bCol")
-    float getBlue();
-
-    @Accessor("alpha")
-    float getAlpha();
-
-    @Accessor("roll")
-    float getAngle();
-
-    @Accessor("oRoll")
-    float getPrevAngle();
-
-    /** The render layer names the atlas the particle's sprite and UVs refer to. */
-    @Invoker("getLayer")
-    SingleQuadParticle.Layer invokeGetLayer();
 
     @Invoker("getU0")
     float invokeGetMinU();

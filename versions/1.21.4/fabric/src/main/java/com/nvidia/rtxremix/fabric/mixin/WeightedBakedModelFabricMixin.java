@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.fabric.mixin;
 
+import net.minecraft.util.random.SimpleWeightedRandomList;
+import com.nvidia.rtxremix.minecraft.mixin.WeightedRandomListAccessor;
 import com.nvidia.rtxremix.minecraft.terrain.capture.WeightedModelSelector;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +21,6 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.WeightedBakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -39,11 +40,7 @@ public abstract class WeightedBakedModelFabricMixin {
 
     @Shadow
     @Final
-    private int totalWeight;
-
-    @Shadow
-    @Final
-    private List<WeightedEntry.Wrapper<BakedModel>> list;
+    private SimpleWeightedRandomList<BakedModel> list;
 
     @Inject(method = "getQuads", at = @At("HEAD"), cancellable = true)
     private void rtxremix$getQuads(
@@ -51,7 +48,8 @@ public abstract class WeightedBakedModelFabricMixin {
             Direction face,
             RandomSource random,
             CallbackInfoReturnable<List<BakedQuad>> cir) {
-        BakedModel selected = WeightedModelSelector.select(totalWeight, list, random);
+        BakedModel selected = WeightedModelSelector.select(
+                ((WeightedRandomListAccessor) list).rtxremix$getTotalWeight(), list.unwrap(), random);
         cir.setReturnValue(selected == null
                 ? Collections.emptyList()
                 : selected.getQuads(state, face, random));

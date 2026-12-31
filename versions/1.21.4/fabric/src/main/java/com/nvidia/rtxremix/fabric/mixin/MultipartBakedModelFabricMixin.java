@@ -5,7 +5,6 @@
 package com.nvidia.rtxremix.fabric.mixin;
 
 import com.nvidia.rtxremix.minecraft.terrain.capture.MultipartModelSelector;
-import org.apache.commons.lang3.tuple.Pair;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -16,9 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.MultiPartBakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -44,7 +41,7 @@ public abstract class MultipartBakedModelFabricMixin {
 
     @Shadow
     @Final
-    private List<Pair<Predicate<BlockState>, BakedModel>> selectors;
+    private List<MultiPartBakedModel.Selector> selectors;
 
     @Shadow
     @Final
@@ -66,7 +63,7 @@ public abstract class MultipartBakedModelFabricMixin {
         for (int i = selected.nextSetBit(0); i >= 0; i = selected.nextSetBit(i + 1)) {
             LegacyRandomSource partRandom = MultipartModelSelector.partRandom(seed);
             List<BakedQuad> quads =
-                    selectors.get(i).getRight().getQuads(state, face, partRandom);
+                    selectors.get(i).model().getQuads(state, face, partRandom);
             result = MultipartModelSelector.append(result, quads);
         }
         cir.setReturnValue(MultipartModelSelector.finish(result));

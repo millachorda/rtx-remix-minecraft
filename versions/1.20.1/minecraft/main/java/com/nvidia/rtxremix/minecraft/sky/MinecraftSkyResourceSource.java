@@ -13,9 +13,9 @@ import java.io.IOException;
 /** Minecraft resource adapter for the canonical sky scene. */
 public final class MinecraftSkyResourceSource implements SkyResourceSource {
     private static final ResourceLocation SUN =
-            ResourceLocation.withDefaultNamespace("textures/environment/sun.png");
+            new ResourceLocation("textures/environment/sun.png");
     private static final ResourceLocation MOON =
-            ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
+            new ResourceLocation("textures/environment/moon_phases.png");
     private static final String OVERCAST_TEXTURE =
             "textures/overcast_thunderstorm_bc6u.dds";
 

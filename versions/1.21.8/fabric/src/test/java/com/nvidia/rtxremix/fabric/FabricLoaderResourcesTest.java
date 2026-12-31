@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FabricLoaderResourcesTest {
     private static final Path ROOT = Path.of("").toAbsolutePath().normalize();
-    private static final Path FABRIC = ROOT.resolve("versions/1.21.1/fabric");
+    private static final Path FABRIC = ROOT.resolve("versions/1.21.8/fabric");
     private static final Path RESOURCES = FABRIC.resolve("src/main/resources");
 
     @Test
@@ -34,7 +34,6 @@ class FabricLoaderResourcesTest {
         assertEquals(
                 Set.of(
                         "rtx-remix-renderer.mixins.json",
-                        "rtx-remix-renderer.vanilla-section.mixins.json",
                         "rtx-remix-renderer.fabric.mixins.json"),
                 strings(metadata.getAsJsonArray("mixins")));
         assertTrue(Files.isRegularFile(RESOURCES.resolve(
@@ -106,10 +105,9 @@ class FabricLoaderResourcesTest {
 
         assertEquals(
                 Set.of(
-                        "IndigoMeshFabricMixin",
-                        "MultipartBakedModelFabricMixin",
-                        "WeightedBakedModelFabricMixin",
-                        "WindowFabricMixin"),
+                        "SectionBuilderFabricMixin",
+                        "WindowFabricMixin",
+                        "WorldRendererFabricMixin"),
                 strings(config.getAsJsonArray("client")));
         assertEquals(
                 Set.of("CopperBeaconBlockEntityFabricMixin"),

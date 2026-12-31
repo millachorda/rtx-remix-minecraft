@@ -946,10 +946,10 @@ public class LightManager {
     // ================================================================
 
     private void updateSkyLight(ClientLevel world) {
-        // Only a NORMAL sky has a sun and a moon. The End and the Nether pin their time, so
+        // Only an OVERWORLD sky has a sun and a moon. The End and the Nether pin their time, so
         // evaluating them would light a permanent noon or midnight that vanilla never draws.
         skyLights.update(
-                world.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL,
+                world.effects().skyType() == DimensionSpecialEffects.SkyType.OVERWORLD,
                 world.getTimeOfDay(0f),
                 world.getRainLevel(0.0f),
                 world.getThunderLevel(0.0f));

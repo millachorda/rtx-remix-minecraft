@@ -36,6 +36,9 @@ import java.util.function.Predicate;
  * {@link RenderContext} implementation that captures quads emitted by FRAPI
  * models via {@code emitBlockQuads()}. The captured quads are converted to
  * {@link SectionBlockData.BlockQuad} records with full sprite/layer context.
+ *
+ * <p>Thread-local: one instance is reused per worker thread (via ThreadLocal
+ * in {@link BlockQuadEmitter}).
  */
 final class FabricRenderContext implements RenderContext {
 
@@ -78,8 +81,7 @@ final class FabricRenderContext implements RenderContext {
         return meshConsumer;
     }
 
-    @Override
-    public boolean isFaceCulled(@Nullable Direction face) {
+    private boolean isFaceCulled(@Nullable Direction face) {
         if (face == null) return false;
         return cullTest != null && cullTest.test(face);
     }
@@ -94,11 +96,17 @@ final class FabricRenderContext implements RenderContext {
         transformStack.pop();
     }
 
-    @Override
-    public boolean hasTransform() {
+    boolean hasTransform() {
         return !transformStack.isEmpty();
     }
 
+    // BakedModelConsumer (and the bakedModelConsumer() method on RenderContext)
+    // are @Deprecated(forRemoval = true) in Fabric API. Java 9+ tracks
+    // forRemoval separately from regular deprecation, so we need both
+    // suppressions. RenderContext still declares this as an abstract method,
+    // so we have to implement it until Fabric removes it from the interface.
+    // Replacement per the Fabric javadoc is to call FabricBakedModel.emitBlockQuads
+    // directly, which is what BlockQuadEmitter.emitFrapiBlock already does.
     @SuppressWarnings({"deprecation", "removal"})
     @Override
     public BakedModelConsumer bakedModelConsumer() {
@@ -112,10 +120,17 @@ final class FabricRenderContext implements RenderContext {
             public void accept(BakedModel model, @Nullable BlockState state) {
                 if (state == null) state = FabricRenderContext.this.state;
 
+                // Vanilla's per-position model-randomisation seed, matching
+                // BlockQuadEmitter.emitBlock. A constant here would put every
+                // instance of a multi-variant block on the same variant, which
+                // is the bug the seed plumbing exists to fix; this path is
+                // deprecated but still reachable, so it has to agree.
                 long seed = state.getSeed(FabricRenderContext.this.pos);
                 RandomSource random = RandomSource.create(seed);
 
                 for (Direction dir : Direction.values()) {
+                    // Re-seeded per direction, as vanilla does and as the loops
+                    // in BlockQuadEmitter.emitVanillaBlock do.
                     random.setSeed(seed);
                     for (BakedQuad quad : model.getQuads(state, dir, random)) {
                         emitter.fromVanilla(quad, null, dir);
@@ -134,6 +149,8 @@ final class FabricRenderContext implements RenderContext {
     /**
      * Complete {@link QuadEmitter} that stores quad data in flat arrays
      * and captures on {@link #emit()}.
+     *
+     * <p>All setters return {@code QuadEmitter} (covariant with interface).
      */
     final class CapturingQuadEmitter implements QuadEmitter {
 
@@ -196,6 +213,7 @@ final class FabricRenderContext implements RenderContext {
             float nx = fn.x(), ny = fn.y(), nz = fn.z();
 
             int capturedColor = colors[0];
+            // As Indigo decides: a material can opt its quads out of the block tint.
             int capturedColorIndex = materialVal != null && materialVal.disableColorIndex()
                     ? -1 : colorIndexVal;
 
@@ -264,9 +282,6 @@ final class FabricRenderContext implements RenderContext {
                     pos(1, depth, bottom, left);
                     pos(2, depth, bottom, right);
                     pos(3, depth, top, right);
-                }
-                default -> {
-                    // Unreachable for all six faces, but keep the switch complete.
                 }
             }
             return this;
@@ -360,13 +375,12 @@ final class FabricRenderContext implements RenderContext {
                     float rawU, rawV;
                     float px = posData[v * 3], py = posData[v * 3 + 1], pz = posData[v * 3 + 2];
                     switch (face) {
-                        case UP:
-                        case DOWN: { rawU = px; rawV = pz; break; }
-                        case NORTH: { rawU = 1 - px; rawV = 1 - py; break; }
-                        case SOUTH: { rawU = px; rawV = 1 - py; break; }
-                        case EAST: { rawU = 1 - pz; rawV = 1 - py; break; }
-                        case WEST: { rawU = pz; rawV = 1 - py; break; }
-                        default: { rawU = 0; rawV = 0; break; }
+                        case UP, DOWN -> { rawU = px; rawV = pz; }
+                        case NORTH    -> { rawU = 1 - px; rawV = 1 - py; }
+                        case SOUTH    -> { rawU = px; rawV = 1 - py; }
+                        case EAST     -> { rawU = 1 - pz; rawV = 1 - py; }
+                        case WEST     -> { rawU = pz; rawV = 1 - py; }
+                        default       -> { rawU = 0; rawV = 0; }
                     }
                     if (normalized) { rawU *= 16f; rawV *= 16f; }
                     uvData[v * 2] = rawU;
@@ -384,10 +398,9 @@ final class FabricRenderContext implements RenderContext {
                     float u = uvData[v * 2], vv = uvData[v * 2 + 1];
                     float du = u - 0.5f, dv = vv - 0.5f;
                     switch (rotation) {
-                        case MutableQuadView.BAKE_ROTATE_90:  { uvData[v * 2] = 0.5f + dv; uvData[v * 2 + 1] = 0.5f - du; break; }
-                        case MutableQuadView.BAKE_ROTATE_180: { uvData[v * 2] = 0.5f - du; uvData[v * 2 + 1] = 0.5f - dv; break; }
-                        case MutableQuadView.BAKE_ROTATE_270: { uvData[v * 2] = 0.5f - dv; uvData[v * 2 + 1] = 0.5f + du; break; }
-                        default: break;
+                        case MutableQuadView.BAKE_ROTATE_90  -> { uvData[v * 2] = 0.5f + dv; uvData[v * 2 + 1] = 0.5f - du; }
+                        case MutableQuadView.BAKE_ROTATE_180 -> { uvData[v * 2] = 0.5f - du; uvData[v * 2 + 1] = 0.5f - dv; }
+                        case MutableQuadView.BAKE_ROTATE_270 -> { uvData[v * 2] = 0.5f - dv; uvData[v * 2 + 1] = 0.5f + du; }
                     }
                 }
             }

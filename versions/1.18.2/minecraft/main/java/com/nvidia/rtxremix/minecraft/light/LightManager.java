@@ -4,7 +4,6 @@
  */
 package com.nvidia.rtxremix.minecraft.light;
 
-import com.mojang.math.Transformation;
 import com.nvidia.rtxremix.Float3D;
 import com.nvidia.rtxremix.LightInfo;
 import com.nvidia.rtxremix.LightInfoDiskEXT;
@@ -21,9 +20,6 @@ import com.nvidia.rtxremix.minecraft.entity.RemixFirstPersonPass;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.sky.SkyLightRenderer;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,13 +30,11 @@ import java.util.Objects;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -52,7 +46,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -63,8 +56,7 @@ import net.minecraft.world.phys.Vec3;
  * Copper Beacon block-entity lights, and the directional sky light (sun/moon).
  *
  * <p>Entity lights are rebuilt every frame rather than cached against a block
- * state, which is what lets a display-entity beacon rotate smoothly; see
- * {@link #ensureDisplayBeaconLight}.
+ * state. Display entities, and with them the spinning lighthouse, start at 1.19.4.
  */
 public class LightManager {
     @FunctionalInterface
@@ -81,10 +73,6 @@ public class LightManager {
     private static final float HELD_LIGHT_HEIGHT_OFFSET = 0.88f;
     private static final BlockPos ITEM_LIGHT_RULE_POS = BlockPos.ZERO;
     private static final float[] ITEM_LIGHT_RULE_CENTROID = {0.5f, 0.5f, 0.5f};
-    /** Floor for a display beacon's emitter radius, so a tiny scale cannot collapse it to a point. */
-    private static final float MIN_DISPLAY_BEACON_RADIUS = 0.01f;
-    /** Below this the display's transform has collapsed an axis and the beam has no direction. */
-    private static final float MIN_BEAM_LENGTH_SQ = 1.0e-12f;
     private final RemixAPI remixApi;
     private final BlockTextureManager textures;
     private final HeldLightPositionSource heldLightPositions;
@@ -99,16 +87,7 @@ public class LightManager {
     private final HeldLightPlacement heldLightPlacement = new HeldLightPlacement();
     private final FirstPersonShadowModelPlacement shadowModelPlacement =
             new FirstPersonShadowModelPlacement();
-    // Scratch for the display-beacon transform. Render thread only, overwritten
-    // per entity; keeps a spinning lighthouse from allocating every frame.
-    private final Quaternionf scratchBillboard = new Quaternionf();
-    private final Vector3f scratchLens = new Vector3f();
-    private final Vector3f scratchBeam = new Vector3f();
-    private final Vector3f scratchDiskX = new Vector3f();
-    private final Vector3f scratchDiskY = new Vector3f();
     private final CopperBeaconPose.Pose scratchPlacedBeaconPose =
-            new CopperBeaconPose.Pose();
-    private final CopperBeaconPose.Pose scratchDisplayBeaconPose =
             new CopperBeaconPose.Pose();
     private Vec3 firstPersonShadowModelOffset = Vec3.ZERO;
     private long lastEntityLightUpdateNanos;
@@ -148,18 +127,13 @@ public class LightManager {
     // ================================================================
 
     /**
-     * Updates lights for light-emitting entities: held and dropped block items,
-     * plus beacon beams carried by {@code block_display} entities.
+     * Updates lights for light-emitting entities: held and dropped block items.
      *
-     * <p>Every loaded entity is considered, with no distance cull. That is not an
-     * oversight to tidy up later: a display beacon is a lighthouse, and being
-     * visible from far outside any sensible entity-light range is the whole point
-     * of it. A cull added here would have to exempt the beacon paths.
+     * <p>Every loaded entity is considered, with no distance cull: a held beacon is
+     * meant to be visible from far outside any sensible entity-light range.
      *
      * @param camera current render camera used to place local first-person item lights
-     * @param tickDelta partial tick, used to match the display-entity renderer's
-     *                  interpolated rotation so a spinning beam does not lag its
-     *                  own housing
+     * @param tickDelta partial tick, used to match the renderer's interpolated rotation
      */
     public void updateEntityLights(ClientLevel world, Camera camera, float tickDelta) {
         if (world == null || camera == null) return;
@@ -188,8 +162,6 @@ public class LightManager {
                     updateHandLight(living, EquipmentSlot.OFFHAND,
                             EntityLightKey.offHand(entity.getId()), tickDelta);
                 }
-            } else if (entity instanceof Display.BlockDisplay display) {
-                ensureDisplayBeaconLight(display, tickDelta);
             }
         }
 
@@ -332,7 +304,7 @@ public class LightManager {
 
         firstPersonShadowModelOffset = shadowModelPlacement.resolve(
                 world, camera, player, constraints, frameDtSeconds);
-        Vec3 displacedHeadCenter = camera.position().add(firstPersonShadowModelOffset);
+        Vec3 displacedHeadCenter = camera.getPosition().add(firstPersonShadowModelOffset);
 
         // The rig lights surfaces but never the air. A first-person emitter is
         // locked to the camera, and the volumetric grid reuses the previous
@@ -485,152 +457,12 @@ public class LightManager {
         entityLights.touch(key, info);
     }
 
-    // ================================================================
-    //  Display-entity beacons (the spinning lighthouse)
-    // ================================================================
-
-    /**
-     * Per-frame beacon beam for a {@code block_display} holding a
-     * {@link SpotLightBlock} state.
-     *
-     * <p>This is what lets a lighthouse sweep. A display entity has a real yaw,
-     * so a command block can turn it a few degrees per tick and the beam follows
-     * every frame:
-     *
-     * <pre>{@code
-     * /summon block_display ~ ~ ~ {Tags:["lighthouse"],teleport_duration:1,
-     *     block_state:{Name:"rtx-remix-renderer:copper_beacon"}}
-     * /execute as @e[tag=lighthouse] at @s run tp @s ~ ~ ~ ~5 ~
-     * }</pre>
-     *
-     * <p>Placed articulated beacons use the same per-frame light path, but take
-     * their motion from synchronized block-entity state rather than an entity
-     * transform.
-     *
-     * <p>The emitter is placed by running the block-local lens point through the
-     * same transform chain {@code DisplayEntityRenderer} uses (the interpolated
-     * display transformation, then the entity's yaw/pitch), so the light stays
-     * glued to the visible lens under translation, scaling, and rotation.
-     *
-     * <p>Billboard modes other than {@code FIXED} are deliberately ignored. Those
-     * swing the model to face the camera; a light that did the same would be lit
-     * correctly for one viewer and wrong for every other.
-     */
-    private void ensureDisplayBeaconLight(Display.BlockDisplay display, float tickDelta) {
-        Display.BlockDisplay.BlockRenderState data = display.blockRenderState();
-        if (data == null) return;
-
-        BlockState state = data.blockState();
-        if (!(state.getBlock() instanceof SpotLightBlock beacon)) return;
-
-        int luminance = state.getLightEmission();
-        if (luminance <= 0) return;
-
-        // Rendering data arrives a tick after the entity spawns; until then there
-        // is no transformation to read and the beam would be misplaced.
-        Display.RenderState renderState = display.renderState();
-        if (renderState == null) return;
-
-        EntityLightKey key = EntityLightKey.blockDisplay(display.getId());
-
-        Transformation transform =
-                renderState.transformation().get(display.calculateInterpolationProgress(tickDelta));
-        Matrix4fc matrix = transform.getMatrix();
-
-        // Matches DisplayEntityRenderer.getBillboardRotation for BillboardMode.FIXED.
-        float yaw = Mth.rotLerp(tickDelta, display.yRotO, display.getYRot());
-        float pitch = Mth.lerp(tickDelta, display.xRotO, display.getXRot());
-        Quaternionf billboard = scratchBillboard.rotationYXZ(
-                -Mth.DEG_TO_RAD * yaw,
-                Mth.DEG_TO_RAD * pitch,
-                0.0f);
-
-        Direction facing = state.getValue(BlockStateProperties.FACING);
-        Direction mount = state.getValue(CopperBeaconBlock.MOUNT);
-        CopperBeaconPose.evaluate(
-                mount, facing, 0.0f, 0.0f, scratchDisplayBeaconPose);
-
-        Vector3f beam = scratchBeam.set(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-        matrix.transformDirection(beam);
-        billboard.transform(beam);
-        if (beam.lengthSquared() < MIN_BEAM_LENGTH_SQ) return;
-        beam.normalize();
-
-        // A block_display renders its model in [0,1]^3 with the minimum corner at
-        // the entity position, so the lens point is block-local and needs the
-        // entity's own position added back after the transform chain.
-        Vector3f lens = scratchLens.set(
-                BeaconBeam.lensLocal(mount.getStepX(), facing.getStepX()),
-                BeaconBeam.lensLocal(mount.getStepY(), facing.getStepY()),
-                BeaconBeam.lensLocal(mount.getStepZ(), facing.getStepZ()));
-        matrix.transformPosition(lens);
-        billboard.transform(lens);
-        Vec3 origin = display.getPosition(tickDelta);
-
-        Vector3f diskX = scratchDiskX.set(scratchDisplayBeaconPose.xAxis());
-        matrix.transformDirection(diskX);
-        billboard.transform(diskX);
-        float xRadius = BeaconBeam.RADIUS * diskX.length();
-        if (xRadius < MIN_DISPLAY_BEACON_RADIUS) return;
-        diskX.normalize();
-
-        Vector3f diskY = scratchDiskY.set(scratchDisplayBeaconPose.yAxis());
-        matrix.transformDirection(diskY);
-        billboard.transform(diskY);
-        diskY.fma(-diskY.dot(diskX), diskX);
-        float yRadius = BeaconBeam.RADIUS * diskY.length();
-        if (yRadius < MIN_DISPLAY_BEACON_RADIUS) return;
-        diskY.normalize();
-
-        LightEntry.ColorOverride color = beacon.beamColor();
-        // The sweeping block_display lighthouse is tuned independently and sits
-        // outside the placed/held Copper Beacon user control.
-        float intensity = BeaconBeam.displayIntensity(luminance);
-        float r = color.hasColor() ? color.r() : 1.0f;
-        float g = color.hasColor() ? color.g() : 1.0f;
-        float b = color.hasColor() ? color.b() : 1.0f;
-
-        LightInfoLightShaping shaping = new LightInfoLightShaping();
-        shaping.direction = new Float3D(beam.x(), beam.y(), beam.z());
-        shaping.coneAngleDegrees = BeaconBeam.CONE_ANGLE_DEGREES;
-        shaping.coneSoftness = BeaconBeam.CONE_SOFTNESS;
-        shaping.focusExponent = BeaconBeam.FOCUS_EXPONENT;
-
-        // Claimed only once the beam is known good: a frame that bails out above
-        // leaves the key unseen, so the sweep cleanup below drops a stale light
-        // instead of freezing it at its last direction.
-        lightOwnerIds.add(key.entityId());
-
-        try {
-            LightInfo info = LightInfo.builder()
-                    .radiance(r * intensity, g * intensity, b * intensity)
-                    .diskExt(LightInfoDiskEXT.builder()
-                            .position(
-                                    (float) (origin.x + lens.x()),
-                                    (float) (origin.y + lens.y()),
-                                    (float) (origin.z + lens.z()))
-                            .xAxis(diskX.x(), diskX.y(), diskX.z())
-                            .xRadius(xRadius)
-                            .yAxis(diskY.x(), diskY.y(), diskY.z())
-                            .yRadius(yRadius)
-                            .direction(beam.x(), beam.y(), beam.z())
-                            .shaping(shaping)
-                            .volumetricRadianceScale(BeaconBeam.DISPLAY_VOLUMETRIC_SCALE)
-                            .build())
-                    .build();
-
-            putLight(key, info);
-        } catch (RemixException e) {
-            LOGGER.error("Failed to create display beacon light for {}: {}", key, e.getMessage());
-        }
-    }
-
     /**
      * Per-frame beam for a {@link SpotLightBlock} held in an entity's hand,
      * aimed along the holder's look direction.
      *
-     * <p>Base cone shape and colour are shared with the placed and
-     * {@code block_display} paths so a beacon reads as the same instrument
+     * <p>Base cone shape and colour are shared with the placed
+     * path so a beacon reads as the same instrument
      * wherever it is. A local first-person beam widens near obstructing geometry.
      * Radiance and god-ray strength are path-specific, via
      * {@link BeaconBeam#HELD_INTENSITY_SCALE} and
@@ -689,9 +521,7 @@ public class LightManager {
         if (luminance <= 0) return null;
 
         // Unit by construction, but only to the precision of MathHelper's sine
-        // table, so it still gets normalized before it becomes a cone axis. No
-        // degenerate-length guard here, unlike the display path: a look vector
-        // cannot collapse the way a display transform can.
+        // table, so it still gets normalized before it becomes a cone axis.
         Vec3 look = holder.getViewVector(tickDelta).normalize();
 
         boolean localFirstPerson = isLocalFirstPersonPlayer(holder);
@@ -712,7 +542,7 @@ public class LightManager {
                 lensOffsetDirection.scale(BeaconBeam.HELD_LENS_OFFSET));
         float coneAngle = BeaconBeam.CONE_ANGLE_DEGREES;
         if (localFirstPerson && collisionWorld != null && collisionCamera != null) {
-            Vec3 collisionOrigin = collisionCamera.position();
+            Vec3 collisionOrigin = collisionCamera.getPosition();
             Vec3 preferredOffset = pos.subtract(collisionOrigin);
             double preferredDistance = preferredOffset.length();
             if (preferredDistance > 1.0e-6) {
@@ -766,7 +596,7 @@ public class LightManager {
 
     private Vec3 lightPosition(Entity entity, EquipmentSlot lightSlot) {
         if (lightSlot != null && entity instanceof LivingEntity living) {
-            float yawRad = living.getVisualRotationYInDegrees() * Mth.DEG_TO_RAD;
+            float yawRad = living.yBodyRot * Mth.DEG_TO_RAD;
             double forwardX = -Mth.sin(yawRad);
             double forwardZ = Mth.cos(yawRad);
             double rightX = forwardZ;
@@ -856,11 +686,11 @@ public class LightManager {
                 : entry.lightLevel() * LightPowerPolicy.RADIANCE_PER_LIGHT_LEVEL;
         baseIntensity *= entry.authoredIntensityMultiplier();
         return BlockLightIntensityControls.apply(
-                Identifier.parse(entry.key().ruleId()), baseIntensity);
+                new ResourceLocation(entry.key().ruleId()), baseIntensity);
     }
 
     private float[] itemLightColor(Block block) {
-        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        ResourceLocation id = Registry.BLOCK.getKey(block);
         return textures.getLightColorForBlock(id.getNamespace(), id.getPath());
     }
 
@@ -930,17 +760,12 @@ public class LightManager {
             return new EntityLightKey(entityId, Kind.OFF_HAND);
         }
 
-        private static EntityLightKey blockDisplay(int entityId) {
-            return new EntityLightKey(entityId, Kind.BLOCK_DISPLAY);
-        }
-
     }
 
     private enum Kind {
         ITEM,
         MAIN_HAND,
-        OFF_HAND,
-        BLOCK_DISPLAY
+        OFF_HAND
     }
 
     // ================================================================
@@ -948,16 +773,11 @@ public class LightManager {
     // ================================================================
 
     private void updateSkyLight(ClientLevel world) {
-        // Only an overworld skybox has a sun and a moon. The End and the Nether pin their
-        // time, so evaluating them would light a permanent noon or midnight that vanilla
-        // never draws. The sun angle is the dimension's timeline value in degrees, 0 at
-        // noon, which is the celestial angle times 360. It is a positional attribute,
-        // read at the camera as vanilla's sky does.
+        // Only a NORMAL sky has a sun and a moon. The End and the Nether pin their time, so
+        // evaluating them would light a permanent noon or midnight that vanilla never draws.
         skyLights.update(
-                world.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD,
-                world.environmentAttributes().getValue(
-                        EnvironmentAttributes.SUN_ANGLE,
-                        Minecraft.getInstance().gameRenderer.mainCamera().position()) / 360.0f,
+                world.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL,
+                world.getTimeOfDay(0f),
                 world.getRainLevel(0.0f),
                 world.getThunderLevel(0.0f));
     }

@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.screen;
 
+import net.minecraft.client.renderer.RenderType;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconAnimationMode;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconAxisState;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
@@ -297,6 +298,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
         context.renderOutline(leftPos, topPos, imageWidth, imageHeight, 0xFF8B8B8B);
         for (var slot : menu.slots) {
             context.blitSprite(
+                    RenderType::guiTextured,
                     SLOT_TEXTURE,
                     leftPos + slot.x - 1,
                     topPos + slot.y - 1,

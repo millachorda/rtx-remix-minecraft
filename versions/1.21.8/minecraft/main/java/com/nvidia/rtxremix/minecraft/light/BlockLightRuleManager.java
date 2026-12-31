@@ -49,10 +49,17 @@ public final class BlockLightRuleManager {
     // The initial resource reload publishes the default catalog before section capture starts.
     private static volatile RuleCatalog activeCatalog = new RuleCatalog(Map.of());
 
-    /** Immutable rule snapshot indexed by the canonical raw ID of each registered block state. */
+    /**
+     * Immutable rule snapshot indexed by the canonical raw ID of each registered block state.
+     *
+     * <p>Fallback rules are indexed apart: a state gets its fallback only when
+     * no ordinary rule matches it. Whether one does is decided here, once per
+     * state at reload, except where a tag rule could still match at runtime.
+     */
     private static final class RuleCatalog {
         private final List<Rule>[] matchesByRawStateId;
         private final CandidatePlan<Rule>[] candidatePlansByRawStateId;
+        private final Rule[] fallbackByRawStateId;
 
         RuleCatalog(Map<ResourceLocation, Rule> rules) {
             Map<ResourceLocation, Rule> immutableRules =
@@ -60,29 +67,74 @@ public final class BlockLightRuleManager {
             if (immutableRules.isEmpty()) {
                 this.matchesByRawStateId = emptyMatchTable();
                 this.candidatePlansByRawStateId = null;
+                this.fallbackByRawStateId = new Rule[0];
                 return;
             }
 
-            boolean hasTagRules = immutableRules.values().stream()
+            List<Rule> primary = new ArrayList<>();
+            List<Rule> fallbacks = new ArrayList<>();
+            for (Rule rule : immutableRules.values()) {
+                (rule.fallback() ? fallbacks : primary).add(rule);
+            }
+
+            int stateCount = Block.BLOCK_STATE_REGISTRY.size();
+            boolean hasTagRules = primary.stream()
                     .anyMatch(BlockLightRuleManager::hasDynamicTags);
             if (hasTagRules) {
                 this.matchesByRawStateId = emptyMatchTable();
                 this.candidatePlansByRawStateId = IndexedRuleCatalog.precomputeCandidatePlans(
-                        Block.BLOCK_STATE_REGISTRY.size(), Block.BLOCK_STATE_REGISTRY::byId, immutableRules.values(),
+                        stateCount, Block.BLOCK_STATE_REGISTRY::byId, primary,
                         BlockLightRuleManager::matchesStatically,
                         BlockLightRuleManager::isDynamicCandidate);
             } else {
                 this.matchesByRawStateId = IndexedRuleCatalog.precomputeMatches(
-                        Block.BLOCK_STATE_REGISTRY.size(), Block.BLOCK_STATE_REGISTRY::byId,
-                        immutableRules.values(), Rule::matches);
+                        stateCount, Block.BLOCK_STATE_REGISTRY::byId,
+                        primary, Rule::matches);
                 this.candidatePlansByRawStateId = null;
             }
+            this.fallbackByRawStateId = precomputeFallbacks(stateCount, fallbacks);
+        }
+
+        private Rule[] precomputeFallbacks(int stateCount, List<Rule> fallbacks) {
+            Rule[] table = new Rule[stateCount];
+            if (fallbacks.isEmpty()) {
+                return table;
+            }
+            for (int rawId = 0; rawId < stateCount; rawId++) {
+                BlockState state = Block.BLOCK_STATE_REGISTRY.byId(rawId);
+                if (state == null || hasStaticPrimaryMatch(rawId)) {
+                    continue;
+                }
+                for (Rule rule : fallbacks) {
+                    if (rule.matches(state)) {
+                        table[rawId] = rule;
+                        break;
+                    }
+                }
+            }
+            return table;
+        }
+
+        private boolean hasStaticPrimaryMatch(int rawId) {
+            if (candidatePlansByRawStateId == null) {
+                return !matchesByRawStateId[rawId].isEmpty();
+            }
+            CandidatePlan<Rule> plan = candidatePlansByRawStateId[rawId];
+            for (int i = 0; i < plan.size(); i++) {
+                if (!plan.requiresDynamicMatch(i)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         boolean hasMatchingRules(BlockState state) {
             int rawId = Block.getId(state);
             if (!isCanonicalState(rawId, state)) {
                 return false;
+            }
+            if (fallbackByRawStateId[rawId] != null) {
+                return true;
             }
 
             if (candidatePlansByRawStateId == null) {
@@ -106,30 +158,34 @@ public final class BlockLightRuleManager {
             }
 
             List<LightEntry> resolved = null;
+            boolean matched = false;
             if (candidatePlansByRawStateId == null) {
                 for (Rule rule : matchesByRawStateId[rawId]) {
+                    matched = true;
                     resolved = appendResolved(resolved, rule, state, pos, sampler);
                 }
-                return resolved == null ? List.of() : resolved;
-            }
-
-            CandidatePlan<Rule> plan = candidatePlansByRawStateId[rawId];
-            for (int i = 0; i < plan.size(); i++) {
-                Rule rule = plan.ruleAt(i);
-                if (plan.requiresDynamicMatch(i) && !matchesDynamicTag(rule, state)) {
-                    continue;
+            } else {
+                CandidatePlan<Rule> plan = candidatePlansByRawStateId[rawId];
+                for (int i = 0; i < plan.size(); i++) {
+                    Rule rule = plan.ruleAt(i);
+                    if (plan.requiresDynamicMatch(i) && !matchesDynamicTag(rule, state)) {
+                        continue;
+                    }
+                    matched = true;
+                    resolved = appendResolved(resolved, rule, state, pos, sampler);
                 }
-                resolved = appendResolved(resolved, rule, state, pos, sampler);
+            }
+            Rule fallback = fallbackByRawStateId[rawId];
+            if (!matched && fallback != null) {
+                resolved = appendResolved(resolved, fallback, state, pos, sampler);
             }
             return resolved == null ? List.of() : resolved;
         }
 
         private boolean isCanonicalState(int rawId, BlockState state) {
-            int tableLength = candidatePlansByRawStateId == null
-                    ? matchesByRawStateId.length
-                    : candidatePlansByRawStateId.length;
             // Minecraft maps an unregistered state to raw ID zero, so range alone is insufficient.
-            return rawId >= 0 && rawId < tableLength && Block.BLOCK_STATE_REGISTRY.byId(rawId) == state;
+            return rawId >= 0 && rawId < fallbackByRawStateId.length
+                    && Block.BLOCK_STATE_REGISTRY.byId(rawId) == state;
         }
 
         @SuppressWarnings("unchecked")
@@ -213,7 +269,15 @@ public final class BlockLightRuleManager {
     }
 
     static Rule rule(ResourceLocation id, Predicate<BlockState> matcher, Resolver resolver) {
-        return new FunctionalRule(id, matcher, resolver);
+        return new FunctionalRule(id, matcher, resolver, false);
+    }
+
+    /**
+     * A rule that applies to a state only when no ordinary rule, built-in or
+     * from a resource pack, matches it.
+     */
+    static Rule fallbackRule(ResourceLocation id, Predicate<BlockState> matcher, Resolver resolver) {
+        return new FunctionalRule(id, matcher, resolver, true);
     }
 
     static Rule parseJsonRule(ResourceLocation id, JsonObject root) {
@@ -318,13 +382,19 @@ public final class BlockLightRuleManager {
         ResourceLocation id();
         boolean matches(BlockState state);
         List<LightEntry> resolve(BlockState state, BlockPos pos, ModelSampler sampler);
+
+        /** Whether this rule yields to every ordinary rule matching the same state. */
+        default boolean fallback() {
+            return false;
+        }
     }
 
     interface Resolver {
         List<LightEntry> resolve(ResourceLocation id, BlockState state, BlockPos pos, ModelSampler sampler);
     }
 
-    private record FunctionalRule(ResourceLocation id, Predicate<BlockState> matcher, Resolver resolver) implements Rule {
+    private record FunctionalRule(ResourceLocation id, Predicate<BlockState> matcher, Resolver resolver,
+                                  boolean fallback) implements Rule {
         @Override
         public boolean matches(BlockState state) {
             return matcher.test(state);

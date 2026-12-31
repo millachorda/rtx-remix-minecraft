@@ -11,12 +11,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.SortedSet;
-import net.minecraft.client.Camera;
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -25,64 +21,59 @@ import net.minecraftforge.client.model.data.ModelData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Adapts Forge-added render-call parameters to canonical capture policy. */
+/** Captures the block-breaking crack at Forge's model-data-aware draw call. */
 @Mixin(LevelRenderer.class)
 abstract class WorldRendererForgeMixin {
-    @Shadow @Final
-    private Long2ObjectMap<SortedSet<BlockDestructionProgress>>
-            destructionProgress;
+    @Shadow
+    @Final
+    private Long2ObjectMap<SortedSet<BlockDestructionProgress>> destructionProgress;
 
+    /**
+     * Captures the block-breaking crack where vanilla renders it, instead of letting it
+     * fall into the OpenGL frame that Remix's image replaces.
+     *
+     * <p>Vanilla's matrix stack and consumer are deliberately not forwarded: the stack
+     * is camera-relative and the consumer writes into the GL effect buffer, while the
+     * capture supplies an identity stack and its own crack projection so the geometry
+     * stays block-local. When Remix declines, vanilla renders as usual.
+     */
     @WrapOperation(
-            method = "renderLevel",
+            method = "renderBlockDestroyAnimation",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBreakingTexture(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraftforge/client/model/data/ModelData;)V"
-            ),
-            remap = false)
+            ))
     private void rtxremix$captureBlockDamageInPlace(
-            BlockRenderDispatcher dispatcher,
+            BlockRenderDispatcher blockRenderManager,
             BlockState state,
             BlockPos pos,
             BlockAndTintGetter world,
             PoseStack matrices,
-            VertexConsumer consumer,
+            VertexConsumer vertexConsumer,
             ModelData modelData,
             Operation<Void> original) {
         boolean captured = MinecraftRuntime.captureBlockDamageInPlace(
                 pos,
-                destructionProgress.get(pos.asLong()).last().getProgress(),
+                rtxremix$blockBreakingStage(pos),
                 (captureMatrices, captureConsumer) -> original.call(
-                        dispatcher,
-                        state,
-                        pos,
-                        world,
-                        captureMatrices,
-                        captureConsumer,
-                        modelData));
+                        blockRenderManager, state, pos, world, captureMatrices, captureConsumer, modelData));
         if (!captured) {
-            original.call(
-                    dispatcher, state, pos, world, matrices, consumer, modelData);
+            original.call(blockRenderManager, state, pos, world, matrices, vertexConsumer, modelData);
         }
     }
 
-    @Redirect(
-            method = "renderLevel",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V"
-            ),
-            remap = false)
-    private void rtxremix$skipVanillaParticleDraw(
-            ParticleEngine particles,
-            LightTexture lightTexture,
-            Camera camera,
-            float tickDelta,
-            Frustum frustum) {
-        if (MinecraftRuntime.shouldDrawVanillaParticles()) {
-            particles.render(lightTexture, camera, tickDelta, frustum);
-        }
+    /**
+     * The highest destroy stage among the actors breaking this block, read back from the
+     * progress map because the wrapped call receives only the consumer vanilla built for
+     * that stage. Vanilla reaches the wrapped call only after finding this position's set
+     * non-empty, on the same thread, so the entry is present here.
+     */
+    @Unique
+    private int rtxremix$blockBreakingStage(BlockPos pos) {
+        SortedSet<BlockDestructionProgress> progressions = destructionProgress.get(pos.asLong());
+        return progressions.last().getProgress();
     }
 }

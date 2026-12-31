@@ -8,9 +8,12 @@ import com.mojang.serialization.Codec;
 import com.nvidia.rtxremix.minecraft.UnfocusedFramerateLimit;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -78,13 +81,12 @@ final class RtxOptionFactory {
                 var callbacks =
                         sliderApplyPolicy(
                                 new OptionInstance.IntRange(
-                                        sliderMin, sliderMax, true).xmap(
+                                        sliderMin, sliderMax).xmap(
                                                 value -> intValueFromSlider(s, value),
-                                                value -> sliderValueFromInt(s, value),
-                                                // Not discrete: arrow keys nudge the slider by a
-                                                // pixel, as they did before 26.3 added stepping.
-                                                false),
-                                s.applySliderValueImmediately());
+                                                value -> sliderValueFromInt(s, value)),
+                                s.applySliderValueImmediately(),
+                                value -> Component.translatable(s.labelKey())
+                                        .append(": ").append(intValueText(s.id(), value)));
                 return new OptionInstance<>(
                         setting.labelKey(),
                         v -> tooltip(s, v),
@@ -105,7 +107,9 @@ final class RtxOptionFactory {
                                                 s.id(), progress, min, max),
                                         value -> sliderValueFromFloat(
                                                 s.id(), value, min, max)),
-                                s.applySliderValueImmediately());
+                                s.applySliderValueImmediately(),
+                                value -> Component.translatable(s.labelKey())
+                                        .append(": ").append(floatValueText(s.id(), value)));
                 return new OptionInstance<>(
                         setting.labelKey(),
                         v -> tooltip(s, v),
@@ -134,7 +138,8 @@ final class RtxOptionFactory {
     }
 
     static <T> OptionInstance.SliderableValueSet<T> sliderApplyPolicy(
-            OptionInstance.SliderableValueSet<T> callbacks, boolean applyImmediately) {
+            OptionInstance.SliderableValueSet<T> callbacks, boolean applyImmediately,
+            Function<T, Component> text) {
         if (applyImmediately) {
             return callbacks;
         }
@@ -160,8 +165,11 @@ final class RtxOptionFactory {
             }
 
             @Override
-            public boolean applyValueImmediately() {
-                return false;
+            public Function<OptionInstance<T>, AbstractWidget> createButton(
+                    OptionInstance.TooltipSupplier<T> tooltip, Options options,
+                    int x, int y, int width, Consumer<T> onApplied) {
+                return option -> new DeferredOptionSlider<>(
+                        options, x, y, width, option, this, tooltip, text, onApplied);
             }
         };
     }

@@ -5,11 +5,11 @@
 package com.nvidia.rtxremix.minecraft.block;
 
 import com.nvidia.rtxremix.minecraft.MinecraftMenus;
-import com.mojang.serialization.MapCodec;
 import com.nvidia.rtxremix.minecraft.light.LightEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +18,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
@@ -58,8 +57,6 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
     public static final LightEntry.ColorOverride BEAM_COLOR =
             LightEntry.ColorOverride.of(1.0f, 0.88f, 0.70f);
 
-    public static final MapCodec<CopperBeaconBlock> CODEC = simpleCodec(CopperBeaconBlock::new);
-
     public static final CopperBeaconBlock INSTANCE = new CopperBeaconBlock(beaconSettings());
 
     public CopperBeaconBlock(BlockBehaviour.Properties settings) {
@@ -68,11 +65,6 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
                 .setValue(MOUNT, Direction.UP)
                 .setValue(POWERED, false)
                 .setValue(WATERLOGGED, false));
-    }
-
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -102,12 +94,12 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return super.rotate(state, rotation).setValue(MOUNT, rotation.rotate(state.getValue(MOUNT)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return super.mirror(state, mirror).setValue(MOUNT, mirror.mirror(state.getValue(MOUNT)));
     }
 
@@ -118,11 +110,12 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
     }
 
     @Override
-    protected InteractionResult useWithoutItem(
+    public InteractionResult use(
             BlockState state,
             Level world,
             BlockPos pos,
             Player player,
+            InteractionHand hand,
             BlockHitResult hit) {
         if (world.isClientSide) {
             return InteractionResult.SUCCESS;
@@ -136,7 +129,7 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
     }
 
     @Override
-    protected void neighborChanged(
+    public void neighborChanged(
             BlockState state,
             Level world,
             BlockPos pos,
@@ -158,7 +151,7 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
     }
 
     @Override
-    protected void onRemove(
+    public void onRemove(
             BlockState state,
             Level world,
             BlockPos pos,
@@ -173,7 +166,7 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
     }
 
     @Override
-    protected BlockState updateShape(
+    public BlockState updateShape(
             BlockState state,
             Direction direction,
             BlockState neighborState,
@@ -187,17 +180,17 @@ public class CopperBeaconBlock extends SpotLightBlock implements EntityBlock, Si
     }
 
     @Override
-    protected FluidState getFluidState(BlockState state) {
+    public FluidState getFluidState(BlockState state) {
         return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(
+    public VoxelShape getShape(
             BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         return CopperBeaconShapes.forMount(state.getValue(MOUNT));
     }

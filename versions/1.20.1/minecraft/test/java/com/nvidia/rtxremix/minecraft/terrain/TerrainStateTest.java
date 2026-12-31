@@ -534,7 +534,7 @@ class TerrainStateTest {
 
     private static BlockLightKey lightKey(String path) {
         return new BlockLightKey(
-                BlockPos.ZERO.asLong(), ResourceLocation.fromNamespaceAndPath("test", path).toString(), 0);
+                BlockPos.ZERO.asLong(), new ResourceLocation("test", path).toString(), 0);
     }
 
     private static void addSection(TerrainState terrain, int cx, int sy, int cz,

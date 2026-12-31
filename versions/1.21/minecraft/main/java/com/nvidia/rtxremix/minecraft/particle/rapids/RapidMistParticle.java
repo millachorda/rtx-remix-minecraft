@@ -7,18 +7,16 @@ package com.nvidia.rtxremix.minecraft.particle.rapids;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.RandomSource;
-public class RapidMistParticle extends SingleQuadParticle {
+public class RapidMistParticle extends TextureSheetParticle {
     private RapidMistParticle(ClientLevel world, double x, double y, double z,
                               double velocityX, double velocityY, double velocityZ,
                               SpriteSet spriteProvider) {
-        // The base class needs a sprite up front; picking from this.random afterwards
-        // keeps the random sequence the former pickSprite call consumed.
-        super(world, x, y, z, spriteProvider.first());
-        this.setSprite(spriteProvider.get(this.random));
+        super(world, x, y, z);
+        this.pickSprite(spriteProvider);
         this.setSize(0.05f, 0.05f);
         this.quadSize *= this.random.nextFloat() * 0.42f + 0.32f;
         this.lifetime = 18 + this.random.nextInt(19);
@@ -33,8 +31,8 @@ public class RapidMistParticle extends SingleQuadParticle {
     }
 
     @Override
-    protected SingleQuadParticle.Layer getLayer() {
-        return SingleQuadParticle.Layer.TRANSLUCENT;
+    public ParticleRenderType getRenderType() {
+        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
     @Override
@@ -56,8 +54,7 @@ public class RapidMistParticle extends SingleQuadParticle {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel world,
                                        double x, double y, double z,
-                                       double velocityX, double velocityY, double velocityZ,
-                                       RandomSource random) {
+                                       double velocityX, double velocityY, double velocityZ) {
             return new RapidMistParticle(world, x, y, z, velocityX, velocityY, velocityZ, spriteProvider);
         }
     }

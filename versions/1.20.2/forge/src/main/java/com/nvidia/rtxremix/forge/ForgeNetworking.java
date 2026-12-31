@@ -23,7 +23,7 @@ public final class ForgeNetworking {
                     .or(Channel.VersionTest.ACCEPT_MISSING)
                     .or(Channel.VersionTest.ACCEPT_VANILLA);
     private static final SimpleChannel CHANNEL = ChannelBuilder.named(
-                    ResourceLocation.fromNamespaceAndPath(
+                    new ResourceLocation(
                             MinecraftPlatform.RESOURCE_NAMESPACE, "main"))
             .networkProtocolVersion(PROTOCOL)
             .clientAcceptedVersions(COMPATIBLE_REMOTE)
@@ -37,7 +37,8 @@ public final class ForgeNetworking {
         CHANNEL.messageBuilder(
                         CopperBeaconUpdatePayload.class,
                         NetworkDirection.PLAY_TO_SERVER)
-                .codec(CopperBeaconUpdatePayload.PACKET_CODEC)
+                .encoder(CopperBeaconUpdatePayload::write)
+                .decoder(CopperBeaconUpdatePayload::read)
                 .consumerMainThread((payload, context) ->
                         MinecraftNetworking.handleServerPayload(
                                 context.getSender(), payload))

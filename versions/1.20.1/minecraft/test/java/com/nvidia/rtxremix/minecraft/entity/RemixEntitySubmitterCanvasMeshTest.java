@@ -69,8 +69,8 @@ class RemixEntitySubmitterCanvasMeshTest {
             TextureAtlasSprite sprite = patternSprites[layer];
             for (ModelPart.Polygon quad : flag) {
                 for (ModelPart.Vertex vertex : quad.vertices) {
-                    assertEquals(sprite.getU(vertex.u), tu[i], EPSILON, "u of vertex " + i);
-                    assertEquals(sprite.getV(vertex.v), tv[i], EPSILON, "v of vertex " + i);
+                    assertEquals(sprite.getU(vertex.u * 16.0f), tu[i], EPSILON, "u of vertex " + i);
+                    assertEquals(sprite.getV(vertex.v * 16.0f), tv[i], EPSILON, "v of vertex " + i);
                     i++;
                 }
             }

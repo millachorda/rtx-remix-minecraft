@@ -5,7 +5,7 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
-import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
+import com.nvidia.rtxremix.minecraft.mixin.EntityRenderDispatcherAccessor;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.ClientViewDistance;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -22,17 +22,15 @@ import java.util.function.IntPredicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.UvMapping;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Registry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Captures entity geometry for Remix and hands it to the submission layer.
@@ -40,14 +38,13 @@ import org.jspecify.annotations.Nullable;
  * <p>Entities reach this class two ways. Those vanilla already draws are captured in place:
  * {@code WorldRendererMixin} routes each one to {@code RemixRenderer.renderEntityInPlace},
  * which calls {@link #captureAndSubmit}, so the model is evaluated once rather than once for
- * the raster frame and again here. A path tracer also needs entities the camera cannot see, for shadows
+ * OpenGL and again here. A path tracer also needs entities the camera cannot see, for shadows
  * and reflections, so {@link #finishFrame} then sweeps the world for entities vanilla skipped
  * and submits them closest-first under a {@code MAX_ENTITIES} budget.
  *
- * <p>Both paths extract the entity's render state and submit it through the vanilla
- * {@link EntityRenderDispatcher} to a {@link RemixSubmitNodeCollector}, which writes each
- * submission into a {@link RemixVertexConsumerProvider} at once, so Minecraft keeps
- * ownership of animation, feature renderers, multi-layer models and modded entities. Distant off-screen entities may replay a
+ * <p>Both paths render through the vanilla {@link EntityRenderDispatcher} with a
+ * {@link RemixVertexConsumerProvider}, so Minecraft keeps ownership of animation, feature
+ * renderers, multi-layer models and modded entities. Distant off-screen entities may replay a
  * cached pose instead of re-running the dispatcher; the world transform is still recomputed
  * every frame, so a reused pose lags an animation but never misplaces an entity.
  *
@@ -61,9 +58,8 @@ public class RemixEntityPass {
      * Maximum entity candidates considered per frame, to avoid stalling.
      *
      * <p>The bound is on candidates rather than successful captures because the
-     * cost being limited is the vanilla extract and submit through
-     * {@code EntityRenderDispatcher}, which a candidate incurs whether or not it emits
-     * any vertices.
+     * cost being limited is the vanilla {@code EntityRenderDispatcher.render()}
+     * call, which a candidate incurs whether or not it emits any vertices.
      * Bounding successes instead would let a crowd of geometry-less entities
      * drive an unbounded number of render calls per frame.
      *
@@ -89,7 +85,6 @@ public class RemixEntityPass {
     private static final int TYPE_LOG_INTERVAL = 300;
 
     private final RemixVertexConsumerProvider provider = new RemixVertexConsumerProvider();
-    private final RemixSubmitNodeCollector collector = new RemixSubmitNodeCollector(provider);
     /**
      * The per-type breakdown costs a HashMap probe per entity per frame and a
      * stream sort plus a dozen String.formats on the render thread every summary,
@@ -118,7 +113,7 @@ public class RemixEntityPass {
     /** One captured cuboid part, kept so a pose can be replayed without the model. */
     private static final class SnapshotPart {
         ModelPart.Polygon[] sides;
-        UvMapping sprite;
+        TextureAtlasSprite sprite;
         int tint;
         int bone;
     }
@@ -254,46 +249,31 @@ public class RemixEntityPass {
      */
     public boolean captureAndSubmit(Entity entity, EntityRenderDispatcher dispatcher,
                                     float tickDelta, RemixEntitySubmitter submitter) {
-        return captureAndSubmit(entity, null, dispatcher, tickDelta, submitter, false);
+        return captureAndSubmit(entity, dispatcher, tickDelta, submitter, false);
     }
 
-    /**
-     * {@link #captureAndSubmit(Entity, EntityRenderDispatcher, float, RemixEntitySubmitter)}
-     * for an entity whose render state vanilla has already extracted this frame, so the
-     * capture submits that state instead of extracting the entity a second time.
-     *
-     * @param extracted the state {@code EntityRenderDispatcher.extractEntity} returned
-     *                  for {@code entity} at {@code tickDelta}
-     */
-    public boolean captureAndSubmit(Entity entity, EntityRenderState extracted,
-                                    EntityRenderDispatcher dispatcher, float tickDelta,
-                                    RemixEntitySubmitter submitter) {
-        return captureAndSubmit(entity, extracted, dispatcher, tickDelta, submitter, false);
-    }
-
-    private boolean captureAndSubmit(Entity entity, @Nullable EntityRenderState extracted,
-                                     EntityRenderDispatcher dispatcher,
+    private boolean captureAndSubmit(Entity entity, EntityRenderDispatcher dispatcher,
                                      float tickDelta, RemixEntitySubmitter submitter,
                                      boolean snapshotPose) {
         if (!capturedIds.add(entity.getId())) {
             return false;
         }
-        // The far-terrain zone has no entities, except one whose light is
-        // already in the scene and must keep its housing.
-        if (FarTerrainZone.isBeyondFullDetail(entity.getX(), entity.getZ())
-                && !lightOwners.test(entity.getId())) {
-            return true;
-        }
         long captureStart = System.nanoTime();
-        // Remix traces shadows from the scene lights, so the collector writes no
-        // geometry for vanilla's blob shadow.
+        // Remix traces shadows from the scene lights, so vanilla's blob shadow
+        // quads have no consumer. Suppress them rather than capture and drop them.
+        boolean hadShadows =
+                ((EntityRenderDispatcherAccessor) dispatcher)
+                        .rtxremix$getRenderShadows();
+        dispatcher.setRenderShadow(false);
         EntityCaptureResult result;
         try {
-            result = renderOneEntity(entity, extracted, dispatcher, tickDelta,
+            result = renderOneEntity(entity, dispatcher, tickDelta,
                     isFirstPersonLocalPlayer(Minecraft.getInstance(), entity));
         } catch (Exception e) {
             LOGGER.error("Error capturing entity {}: {}", entity.getType(), e.getMessage());
             return true;
+        } finally {
+            dispatcher.setRenderShadow(hadShadows);
         }
         long captured = System.nanoTime();
         frameCaptureNanos += captured - captureStart;
@@ -577,7 +557,7 @@ public class RemixEntityPass {
                 capturedIds.remove(entity.getId());
             }
         }
-        return captureAndSubmit(entity, null, dispatcher, tickDelta, submitter, far);
+        return captureAndSubmit(entity, dispatcher, tickDelta, submitter, far);
     }
 
     /**
@@ -613,19 +593,11 @@ public class RemixEntityPass {
             snapshot = new PoseSnapshot();
             poseSnapshots.put(entity.getId(), snapshot);
         }
-        // A glint overlay appended for a surface layer is not recorded: replaying the
-        // surface layer appends it again.
-        int recordedLayers = 0;
-        for (int i = 0; i < layers.size(); i++) {
-            if (!layers.get(i).isAppendedGlintOverlay()) recordedLayers++;
-        }
-        snapshot.resizeLayers(recordedLayers);
-        int recorded = 0;
+        snapshot.resizeLayers(layers.size());
         for (int i = 0; i < layers.size(); i++) {
             RemixVertexConsumerProvider.CapturedLayer layer = layers.get(i);
-            if (layer.isAppendedGlintOverlay()) continue;
             RemixCapturingConsumer consumer = layer.consumer();
-            SnapshotLayer snapLayer = snapshot.layers[recorded++];
+            SnapshotLayer snapLayer = snapshot.layers[i];
             snapLayer.renderLayer = layer.renderLayer();
             snapLayer.layerIndex = layer.layerIndex();
             int partCount = consumer.getPartCount();
@@ -719,34 +691,29 @@ public class RemixEntityPass {
     /**
      * Renders a single entity through vanilla's pipeline and captures the result.
      *
-     * <p>The entity is submitted at the origin so the captured rigid transforms
+     * <p>The entity is dispatched at the origin so the captured rigid transforms
      * carry only model and pivot rotations. The world position rides on the Remix
-     * instance transform instead, so it is applied exactly once. The light the
-     * extracted state carries is discarded by the capture.
+     * instance transform instead, so it is applied exactly once.
      */
     private EntityCaptureResult renderOneEntity(Entity entity,
-                                                 @Nullable EntityRenderState extracted,
                                                  EntityRenderDispatcher dispatcher,
                                                  float tickDelta,
                                                  boolean firstPersonLocalPlayer) {
         Vec3 entityPos = entity.getPosition(tickDelta);
         float yaw = Mth.lerp(tickDelta, entity.yRotO, entity.getYRot());
 
-        EntityRenderState state = extracted != null ? extracted : dispatcher.extractEntity(entity, tickDelta);
-        // Name tags face the camera; the frame's camera state is the one vanilla
-        // submits its own entities with.
-        CameraRenderState camera = Minecraft.getInstance().gameRenderer.gameRenderState()
-                .levelRenderState.cameraRenderState;
+        // Light is discarded by the capture; any value reaches the same result.
+        int light = LightTexture.FULL_BRIGHT;
 
         provider.beginEntity();
         EntityRenderContext ctx = EntityRenderContext.get();
 
         sharedMatrices.pushPose();
         try {
-            dispatcher.submit(state, camera, 0.0, 0.0, 0.0, sharedMatrices, collector);
+            dispatcher.render(entity, 0.0, 0.0, 0.0, yaw, tickDelta, sharedMatrices, provider, light);
         } finally {
             // Both reset even if a renderer threw mid-traversal, which skips the
-            // dispatcher's submit RETURN hook: the identity root pops every pushed
+            // dispatcher's RETURN hook: the identity root returns every pooled
             // entry, and a capture left open would make the next one look nested
             // and keep its bone numbering. The bone count stays readable for the
             // snapshot below.
@@ -767,7 +734,7 @@ public class RemixEntityPass {
         int boneCount = ctx.getBoneCount();
 
         String typeKey = entityTypeKeyCache.computeIfAbsent(entity.getType(),
-                t -> BuiltInRegistries.ENTITY_TYPE.getKey(t).toString());
+                t -> Registry.ENTITY_TYPE.getKey(t).toString());
 
         return new EntityCaptureResult(
             entity,

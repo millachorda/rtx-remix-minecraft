@@ -4,10 +4,12 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
+import java.util.List;
+import java.util.ArrayList;
 import com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
@@ -30,20 +32,15 @@ import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 public final class ModelSampling implements BlockLightRuleManager.ModelSampler {
 
     /** Matches the emission loop, so a sampled variant is the drawn variant. */
-    private static final Direction[] DIRECTIONS = {
-        null, Direction.UP, Direction.DOWN, Direction.NORTH,
-        Direction.SOUTH, Direction.EAST, Direction.WEST
-    };
+    private static final Direction[] DIRECTIONS = Direction.values();
 
     /** Own random, so sampling cannot perturb the emitter's model randomisation. */
     private final SingleThreadedRandomSource random = new SingleThreadedRandomSource(0L);
+    private final List<BlockModelPart> parts = new ArrayList<>();
 
     private BlockRenderDispatcher blockRenderManager;
     private BlockState state;
     private long seed;
-
-    private BakedModel model;
-    private boolean modelResolved;
 
     private float[] vertices = new float[3 * 256];
     private int vertexCount;
@@ -57,8 +54,6 @@ public final class ModelSampling implements BlockLightRuleManager.ModelSampler {
         this.blockRenderManager = blockRenderManager;
         this.state = state;
         this.seed = seed;
-        this.model = null;
-        this.modelResolved = false;
         this.vertexCount = 0;
         this.verticesCollected = false;
         this.centroidComputed = false;
@@ -93,29 +88,36 @@ public final class ModelSampling implements BlockLightRuleManager.ModelSampler {
         if (verticesCollected) return;
         verticesCollected = true;
 
-        if (!modelResolved) {
-            modelResolved = true;
-            model = (blockRenderManager != null && state != null)
-                    ? blockRenderManager.getBlockModel(state)
-                    : null;
-        }
-        if (model == null) return;
+        if (blockRenderManager == null || state == null) return;
 
-        for (Direction dir : DIRECTIONS) {
-            // Re-seed per direction exactly as the emission loop does, so a
-            // multi-variant model resolves to the same variant here as on screen.
-            random.setSeed(seed);
-            for (BakedQuad quad : model.getQuads(state, dir, random)) {
-                int[] vd = quad.getVertices();
-                ensureCapacity(vertexCount + 4);
-                for (int v = 0; v < 4; v++) {
-                    int off = v * 8;
-                    int w = vertexCount * 3;
-                    vertices[w] = Float.intBitsToFloat(vd[off]);
-                    vertices[w + 1] = Float.intBitsToFloat(vd[off + 1]);
-                    vertices[w + 2] = Float.intBitsToFloat(vd[off + 2]);
-                    vertexCount++;
+        // Seed once and select parts exactly as the emission loop does, so a
+        // multi-variant model resolves to the same variant here as on screen.
+        random.setSeed(seed);
+        blockRenderManager.getBlockModel(state).collectParts(random, parts);
+        try {
+            for (int p = 0, n = parts.size(); p < n; p++) {
+                BlockModelPart part = parts.get(p);
+                for (Direction dir : DIRECTIONS) {
+                    addQuads(part.getQuads(dir));
                 }
+                addQuads(part.getQuads(null));
+            }
+        } finally {
+            parts.clear();
+        }
+    }
+
+    private void addQuads(List<BakedQuad> quads) {
+        for (int q = 0, n = quads.size(); q < n; q++) {
+            int[] vd = quads.get(q).vertices();
+            ensureCapacity(vertexCount + 4);
+            for (int v = 0; v < 4; v++) {
+                int off = v * 8;
+                int w = vertexCount * 3;
+                vertices[w] = Float.intBitsToFloat(vd[off]);
+                vertices[w + 1] = Float.intBitsToFloat(vd[off + 1]);
+                vertices[w + 2] = Float.intBitsToFloat(vd[off + 2]);
+                vertexCount++;
             }
         }
     }

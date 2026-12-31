@@ -16,18 +16,16 @@ public final class MinecraftEntitySubmissionAdapter implements EntitySubmissionA
 
     @Override
     public int beaconLensKind(Object owner, Object platformSprite) {
-        // A cuboid's sprite is any UV mapping it was painted through; the lens is an
-        // atlas sprite.
-        if (!(owner instanceof CopperBeaconBlockEntity)
-                || !(platformSprite instanceof TextureAtlasSprite sprite)) {
+        if (!(owner instanceof CopperBeaconBlockEntity) || platformSprite == null) {
             return BEACON_LENS_NONE;
         }
+        TextureAtlasSprite sprite = (TextureAtlasSprite) platformSprite;
         if (CopperBeaconBlockEntityRenderer.LENS_SPRITE_ID.equals(
-                sprite.contents().name())) {
+                sprite.getName())) {
             return BEACON_LENS_EMISSIVE;
         }
         return CopperBeaconBlockEntityRenderer.UNLIT_LENS_SPRITE_ID.equals(
-                sprite.contents().name())
+                sprite.getName())
                 ? BEACON_LENS_UNLIT
                 : BEACON_LENS_NONE;
     }

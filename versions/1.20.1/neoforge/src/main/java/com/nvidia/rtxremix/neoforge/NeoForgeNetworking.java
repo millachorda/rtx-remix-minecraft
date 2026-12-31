@@ -5,43 +5,45 @@
 package com.nvidia.rtxremix.neoforge;
 
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
+import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
-import net.minecraft.client.Minecraft;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.minecraft.network.Connection;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
 
 /** NeoForge transport for shared gameplay payloads. */
 public final class NeoForgeNetworking {
     private static final String PROTOCOL = "1";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "main"),
+            () -> PROTOCOL,
+            NetworkRegistry.acceptMissingOr(PROTOCOL),
+            NetworkRegistry.acceptMissingOr(PROTOCOL));
 
     private NeoForgeNetworking() {
     }
 
-    public static void register(IEventBus modBus) {
-        modBus.addListener(NeoForgeNetworking::onRegisterPayloadHandlers);
+    public static void register() {
+        CHANNEL.messageBuilder(
+                        CopperBeaconUpdatePayload.class,
+                        0,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CopperBeaconUpdatePayload::write)
+                .decoder(CopperBeaconUpdatePayload::read)
+                .consumerMainThread((payload, context) ->
+                        MinecraftNetworking.handleServerPayload(
+                                context.get().getSender(), payload))
+                .add();
     }
 
-    private static void onRegisterPayloadHandlers(
-            RegisterPayloadHandlersEvent event) {
-        event.registrar(PROTOCOL)
-                .optional()
-                .playToServer(
-                        CopperBeaconUpdatePayload.ID,
-                        CopperBeaconUpdatePayload.PACKET_CODEC,
-                        (payload, context) ->
-                                MinecraftNetworking.handleServerPayload(
-                                        (ServerPlayer) context.player(), payload));
-    }
-
-    public static void installClientSender() {
+    public static void installClientSender(
+            java.util.function.Supplier<Connection> connection) {
         MinecraftNetworking.installClientSender(payload -> {
-            var listener = Minecraft.getInstance().getConnection();
-            if (listener != null
-                    && NetworkRegistry.hasChannel(listener, payload.type().id())) {
-                PacketDistributor.sendToServer(payload);
+            Connection remote = connection.get();
+            if (remote != null && CHANNEL.isRemotePresent(remote)) {
+                CHANNEL.sendToServer(payload);
             }
         });
     }

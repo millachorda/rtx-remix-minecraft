@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ForgeLoaderResourcesTest {
     private static final Path PROJECT = Path.of("").toAbsolutePath().normalize();
-    private static final Path FORGE = PROJECT.resolve("versions/1.21.1/forge");
+    private static final Path FORGE = PROJECT.resolve("versions/1.20.1/forge");
     private static final Path RESOURCES = FORGE.resolve("src/main/resources");
 
     @Test
@@ -176,7 +176,7 @@ class ForgeLoaderResourcesTest {
     private static void assertStrictMixinDefaults(JsonObject config) {
         assertTrue(config.get("required").getAsBoolean());
         assertEquals("0.8", config.get("minVersion").getAsString());
-        assertEquals("JAVA_21", config.get("compatibilityLevel").getAsString());
+        assertEquals("JAVA_17", config.get("compatibilityLevel").getAsString());
         assertEquals(
                 "rtx-remix-renderer-refmap.json",
                 config.get("refmap").getAsString());

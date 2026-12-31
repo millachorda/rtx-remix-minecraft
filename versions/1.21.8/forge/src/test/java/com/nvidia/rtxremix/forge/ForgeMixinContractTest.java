@@ -18,7 +18,6 @@ class ForgeMixinContractTest {
                 getClass(),
                 "Forge",
                 "rtx-remix-renderer.mixins.json",
-                "rtx-remix-renderer.vanilla-section.mixins.json",
                 "rtx-remix-renderer.forge.mixins.json");
     }
 }

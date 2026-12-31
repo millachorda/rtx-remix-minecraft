@@ -74,7 +74,7 @@ public final class RtxSettingsScreen extends Screen {
                         Component.translatable("rtxremix.settings.openRemixMenu"),
                         // Queued so the click that pressed this button finishes
                         // dispatching before opening releases that same press.
-                        button -> this.minecraft.tell(() -> MinecraftRuntime.openRemixMenu(
+                        button -> this.minecraft.schedule(() -> MinecraftRuntime.openRemixMenu(
                                 RemixInputGate.Menu.GRAPHICS_SETTINGS)))
                 .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.openRemixMenu.tip")))
                 .width(204)

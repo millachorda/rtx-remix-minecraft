@@ -4,15 +4,15 @@
  */
 package com.nvidia.rtxremix.minecraft.gl;
 
+import net.minecraft.client.renderer.CoreShaders;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,6 +70,7 @@ public class TextureOverlay {
         }
 
         Matrix4f savedProjection = RenderSystem.getProjectionMatrix();
+        ProjectionType savedProjectionType = RenderSystem.getProjectionType();
 
         // No blending: the Remix image replaces vanilla's output rather than
         // mixing with it, and it neither tests nor writes depth.
@@ -80,15 +81,14 @@ public class TextureOverlay {
         Matrix4f projMatrix = new Matrix4f().setOrtho(
             0.0f, (float) width, (float) height, 0.0f, -1000.0f, 1000.0f
         );
-        RenderSystem.setProjectionMatrix(projMatrix, VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.setProjectionMatrix(projMatrix, ProjectionType.ORTHOGRAPHIC);
 
         RenderSystem.getModelViewStack().pushMatrix();
         RenderSystem.getModelViewStack().identity();
-        RenderSystem.applyModelViewMatrix();
 
         // position_tex discards texels whose alpha is zero, which is what
         // keeps a frame Remix has not written out of the composite.
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShader(CoreShaders.POSITION_TEX);
         RenderSystem.setShaderTexture(0, texId);
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
@@ -106,8 +106,7 @@ public class TextureOverlay {
         BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
 
         RenderSystem.getModelViewStack().popMatrix();
-        RenderSystem.applyModelViewMatrix();
-        RenderSystem.setProjectionMatrix(savedProjection, VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.setProjectionMatrix(savedProjection, savedProjectionType);
 
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();

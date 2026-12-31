@@ -5,7 +5,7 @@
 package com.nvidia.rtxremix.minecraft.terrain.visibility;
 
 import java.util.LinkedHashSet;
-import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
+import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;
 
 /**
  * A frustum index under construction while vanilla's full visibility walk runs off the render
@@ -17,14 +17,14 @@ import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
  */
 public final class BuiltChunkFrustumIndexBuild {
     private final long moveSequence;
-    private final HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk> culler;
+    private final HierarchicalFrustumCuller<RenderChunkInfo> culler;
     private LinkedHashSet<?> chunks;
 
     /**
      * @param recycled a culler taken back from a retired index, cleared here before reuse, or
      *                 null to start from an empty one
      */
-    public BuiltChunkFrustumIndexBuild(long moveSequence, HierarchicalFrustumCuller<ChunkRenderDispatcher.RenderChunk> recycled) {
+    public BuiltChunkFrustumIndexBuild(long moveSequence, HierarchicalFrustumCuller<RenderChunkInfo> recycled) {
         this.moveSequence = moveSequence;
         if (recycled != null) {
             recycled.clear();
@@ -40,13 +40,13 @@ public final class BuiltChunkFrustumIndexBuild {
      * @param chunks the reached-section set the walk is filling; one build serves one set
      * @throws IllegalStateException if the walk switches to another set mid-build
      */
-    public void add(LinkedHashSet<?> chunks, ChunkRenderDispatcher.RenderChunk chunk) {
+    public void add(LinkedHashSet<?> chunks, RenderChunkInfo info) {
         if (this.chunks == null) {
             this.chunks = chunks;
         } else if (this.chunks != chunks) {
             throw new IllegalStateException("Full visibility build changed storage");
         }
-        BuiltChunkFrustumIndex.add(culler, chunk);
+        BuiltChunkFrustumIndex.add(culler, info);
     }
 
     /**
@@ -60,5 +60,3 @@ public final class BuiltChunkFrustumIndexBuild {
         return new BuiltChunkFrustumIndex(state, chunks, culler, moveSequence);
     }
 }
-
-

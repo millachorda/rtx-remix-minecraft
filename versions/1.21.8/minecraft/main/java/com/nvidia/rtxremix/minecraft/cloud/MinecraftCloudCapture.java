@@ -11,6 +11,7 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,16 +40,18 @@ public final class MinecraftCloudCapture implements CloudRenderer.VanillaCloudMa
         }
 
         Minecraft client = Minecraft.getInstance();
-        Vec3 cloudColor = world.getCloudColor(tickDelta);
+        int cloudColor = world.getCloudColor(tickDelta);
+        // The dimension's height is the bottom of vanilla's cloud layer before its 0.33 offset.
+        float cloudHeight = world.dimensionType().cloudHeight().map(Integer::floatValue).orElse(Float.NaN);
         int cloudTicks =
                 ((WorldRendererCloudAccess) client.levelRenderer).rtxremix$getCloudTicks();
         renderer.render(
                 worldSession,
                 client.options.getCloudsType() != CloudStatus.OFF,
-                world.effects().getCloudHeight(),
-                cloudColor.x,
-                cloudColor.y,
-                cloudColor.z,
+                cloudHeight,
+                ARGB.redFloat(cloudColor),
+                ARGB.greenFloat(cloudColor),
+                ARGB.blueFloat(cloudColor),
                 cameraPos.x,
                 cameraPos.z,
                 world.getGameTime() + (double) tickDelta,
@@ -76,7 +79,7 @@ public final class MinecraftCloudCapture implements CloudRenderer.VanillaCloudMa
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
                     occupancy[y * width + x] =
-                            ((image.getPixelRGBA(x, y) >>> 24) & 0xff) >= 128;
+                            ((image.getPixel(x, y) >>> 24) & 0xff) >= 128;
                 }
             }
             return new CloudRenderer.VanillaCloudMask(width, height, occupancy);

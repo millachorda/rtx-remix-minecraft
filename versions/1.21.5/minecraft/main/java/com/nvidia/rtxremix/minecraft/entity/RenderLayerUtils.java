@@ -4,6 +4,10 @@
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
+import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import java.util.Collections;
 import java.util.Map;
@@ -67,31 +71,40 @@ final class RenderLayerUtils {
     }
 
     private static Optional<ResourceLocation> capturableTextureUncached(RenderType layer) {
-        if (layer instanceof RenderType.CompositeRenderType multiPhase
-                && multiPhase.state().depthTestState == RenderStateShard.NO_DEPTH_TEST) {
+        if (layer.getRenderPipeline().getDepthTestFunction() == DepthTestFunction.NO_DEPTH_TEST) {
             return Optional.empty();
         }
         return extractTexture(layer);
     }
 
     private static Optional<ResourceLocation> extractTexture(RenderType layer) {
-        if (layer instanceof RenderType.CompositeRenderType multiPhase) {
-            RenderType.CompositeState phases = multiPhase.state();
-            // The end portal and gateway programs combine two textures in screen space
-            // and their vertices carry position only; they draw with a baked texture.
-            if (phases.shaderState == RenderStateShard.RENDERTYPE_END_PORTAL_SHADER) {
-                return EndPortalSurface.PORTAL_TEXTURE;
-            }
-            if (phases.shaderState == RenderStateShard.RENDERTYPE_END_GATEWAY_SHADER) {
-                return EndPortalSurface.GATEWAY_TEXTURE;
-            }
-            RenderStateShard.EmptyTextureStateShard textureBase = phases.textureState;
-
-            if (textureBase instanceof RenderStateShard.TextureStateShard texture) {
-                return texture.cutoutTexture();
-            }
+        // The end portal and gateway programs combine two textures in screen space
+        // and their vertices carry position only; they draw with a baked texture.
+        RenderPipeline pipeline = layer.getRenderPipeline();
+        if (usesProgramOf(pipeline, RenderPipelines.END_PORTAL)) {
+            return EndPortalSurface.PORTAL_TEXTURE;
+        }
+        if (usesProgramOf(pipeline, RenderPipelines.END_GATEWAY)) {
+            return EndPortalSurface.GATEWAY_TEXTURE;
+        }
+        if (layer instanceof RenderType.CompositeRenderType multiPhase
+                && multiPhase.state.textureState instanceof RenderStateShard.TextureStateShard texture) {
+            return texture.cutoutTexture();
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether {@code pipeline} runs the same shader program as {@code reference}: the
+     * same shaders under the same defines. Vanilla derives several pipelines from one
+     * program that differ only in depth bias, blend or culling, the polygon-offset text
+     * beside the plain text for instance, and they shade alike.
+     */
+    private static boolean usesProgramOf(RenderPipeline pipeline, RenderPipeline reference) {
+        return pipeline == reference
+                || (pipeline.getVertexShader().equals(reference.getVertexShader())
+                        && pipeline.getFragmentShader().equals(reference.getFragmentShader())
+                        && pipeline.getShaderDefines().equals(reference.getShaderDefines()));
     }
 
     /**
@@ -142,8 +155,10 @@ final class RenderLayerUtils {
     }
 
     private static boolean isStreamedPerFrameUncached(RenderType layer) {
-        boolean beaconBeamProgram = layer instanceof RenderType.CompositeRenderType multiPhase
-                && multiPhase.state().shaderState == RenderStateShard.RENDERTYPE_BEACON_BEAM_SHADER;
+        RenderPipeline pipeline = layer.getRenderPipeline();
+        // The opaque and translucent beam pipelines run one program.
+        boolean beaconBeamProgram = usesProgramOf(pipeline, RenderPipelines.BEACON_BEAM_OPAQUE)
+                || usesProgramOf(pipeline, RenderPipelines.BEACON_BEAM_TRANSLUCENT);
         return classifyStreamedPerFrame(topology(layer).orElse(EntityTopology.QUADS), beaconBeamProgram);
     }
 
@@ -152,9 +167,10 @@ final class RenderLayerUtils {
     }
 
     /**
-     * Converts Minecraft's render-phase state into the material behavior that
-     * Remix needs. This deliberately inspects phases rather than render-layer
-     * names so mod-created layers using the standard phases behave correctly.
+     * Converts the layer's pipeline state into the material behavior that Remix
+     * needs. This deliberately inspects shader programs and blend state rather than
+     * render-layer names so mod-created layers built on the standard programs behave
+     * correctly.
      *
      * <p>The block-breaking crack multiplies the surface under it, a blend Remix
      * has no material for. Its texels are either fully opaque grey or fully
@@ -162,26 +178,23 @@ final class RenderLayerUtils {
      * behaviour and it is classified as translucent.
      */
     static EntitySurfaceMode surfaceMode(RenderType layer) {
-        if (!(layer instanceof RenderType.CompositeRenderType multiPhase)) {
-            return EntitySurfaceMode.CUTOUT;
-        }
-
-        RenderType.CompositeState phases = multiPhase.state();
+        RenderPipeline pipeline = layer.getRenderPipeline();
         // The baked end portal tile is opaque everywhere, so an alpha test would
         // only cost a texture read per hit.
-        if (phases.shaderState == RenderStateShard.RENDERTYPE_END_PORTAL_SHADER
-                || phases.shaderState == RenderStateShard.RENDERTYPE_END_GATEWAY_SHADER) {
+        if (usesProgramOf(pipeline, RenderPipelines.END_PORTAL)
+                || usesProgramOf(pipeline, RenderPipelines.END_GATEWAY)) {
             return EntitySurfaceMode.OPAQUE;
         }
+        Optional<BlendFunction> blend = pipeline.getBlendFunction();
         return classifySurfaceMode(
-                phases.shaderState == RenderStateShard.RENDERTYPE_EYES_SHADER
-                        || phases.shaderState == RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER,
-                phases.transparencyState == RenderStateShard.ADDITIVE_TRANSPARENCY,
-                phases.transparencyState == RenderStateShard.TRANSLUCENT_TRANSPARENCY
-                        || phases.transparencyState == RenderStateShard.CRUMBLING_TRANSPARENCY,
-                phases.shaderState == RenderStateShard.RENDERTYPE_ENTITY_SOLID_SHADER,
-                phases.shaderState == RenderStateShard.RENDERTYPE_TEXT_SHADER
-                        || phases.shaderState == RenderStateShard.RENDERTYPE_TEXT_INTENSITY_SHADER);
+                usesProgramOf(pipeline, RenderPipelines.EYES)
+                        || usesProgramOf(pipeline, RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE),
+                blend.filter(BlendFunction.ADDITIVE::equals).isPresent(),
+                blend.filter(BlendFunction.TRANSLUCENT::equals).isPresent()
+                        || (blend.isPresent() && blend.equals(RenderPipelines.CRUMBLING.getBlendFunction())),
+                usesProgramOf(pipeline, RenderPipelines.ENTITY_SOLID),
+                usesProgramOf(pipeline, RenderPipelines.TEXT)
+                        || usesProgramOf(pipeline, RenderPipelines.TEXT_INTENSITY));
     }
 
     /**

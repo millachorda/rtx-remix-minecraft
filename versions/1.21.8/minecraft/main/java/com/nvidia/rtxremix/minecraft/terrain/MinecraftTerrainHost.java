@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-/** Minecraft 1.21 access for the canonical terrain driver. */
+/** Minecraft 1.21.8 access for the canonical terrain driver. */
 public final class MinecraftTerrainHost implements ChunkManager.Host {
     private final RemixAPI remixApi;
     private final BlockTextureManager textures;
@@ -32,6 +32,21 @@ public final class MinecraftTerrainHost implements ChunkManager.Host {
         this.remixApi = Objects.requireNonNull(remixApi, "remixApi");
         this.textures = Objects.requireNonNull(textures, "textures");
         TerrainProfileAdapter.install();
+    }
+
+    private com.nvidia.rtxremix.minecraft.terrain.horizon.MinecraftHorizonSource horizonSource;
+
+    /** One horizon source per client level, so a world or dimension change opens a new cache. */
+    @Override
+    public com.nvidia.rtxremix.core.terrain.horizon.HorizonSource horizonSource() {
+        ClientLevel world = world();
+        if (world == null) {
+            horizonSource = null;
+        } else if (horizonSource == null || horizonSource.level() != world) {
+            horizonSource = com.nvidia.rtxremix.minecraft.terrain.horizon.MinecraftHorizonSource
+                    .create(world, textures);
+        }
+        return horizonSource;
     }
 
     @Override
@@ -84,19 +99,21 @@ public final class MinecraftTerrainHost implements ChunkManager.Host {
         }
         LevelChunk chunk =
                 world.getChunkSource().getChunk(chunkX, chunkZ, false);
-        return chunk != null && chunk.isSectionEmpty(sectionY);
+        return chunk != null
+                && chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY)).hasOnlyAir();
     }
 
     @Override
     public int bottomSectionCoord() {
         ClientLevel world = world();
-        return world == null ? 0 : world.getMinSection();
+        return world == null ? 0 : world.getMinSectionY();
     }
 
     @Override
     public int topSectionCoord() {
         ClientLevel world = world();
-        return world == null ? 0 : world.getMaxSection();
+        // Exclusive, as 1.21's getMaxSection() was; getMaxSectionY() is the top section itself.
+        return world == null ? 0 : world.getMaxSectionY() + 1;
     }
 
     @Override

@@ -8,7 +8,7 @@ import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
 import net.minecraft.network.Connection;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.NetworkDirection;
@@ -23,7 +23,7 @@ public final class ForgeNetworking {
                     .or(Channel.VersionTest.ACCEPT_MISSING)
                     .or(Channel.VersionTest.ACCEPT_VANILLA);
     private static final SimpleChannel CHANNEL = ChannelBuilder.named(
-                    ResourceLocation.fromNamespaceAndPath(
+                    Identifier.fromNamespaceAndPath(
                             MinecraftPlatform.RESOURCE_NAMESPACE, "main"))
             .networkProtocolVersion(PROTOCOL)
             .clientAcceptedVersions(COMPATIBLE_REMOTE)

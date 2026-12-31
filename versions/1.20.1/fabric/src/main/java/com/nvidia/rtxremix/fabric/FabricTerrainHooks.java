@@ -27,8 +27,7 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
 
     @Override
     public boolean isCustomBlockModel(BakedModel model) {
-        return model instanceof FabricBakedModel fabricModel
-                && !fabricModel.isVanillaAdapter();
+        return !((FabricBakedModel) model).isVanillaAdapter();
     }
 
     @Override
@@ -39,12 +38,9 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
             BlockPos pos,
             Supplier<RandomSource> random,
             Predicate<Direction> cullTest) {
-        if (!(model instanceof FabricBakedModel fabricModel)) {
-            return null;
-        }
         FabricRenderContext context = CONTEXT.get();
         context.prepare(world, state, pos, cullTest);
-        fabricModel.emitBlockQuads(world, state, pos, random, context);
+        ((FabricBakedModel) model).emitBlockQuads(world, state, pos, random, context);
         return context.harvest();
     }
 

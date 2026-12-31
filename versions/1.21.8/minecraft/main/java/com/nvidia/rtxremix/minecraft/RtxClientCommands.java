@@ -38,6 +38,7 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,80 +66,79 @@ public final class RtxClientCommands<S> {
         dispatcher.register(literal("rtx")
             .executes(context -> {
                 toggleRtx();
-                feedback(context.getSource(), Component.literal("RTX Rendering: " + (MinecraftRuntime.isRtxEnabled() ? "ON" : "OFF")));
+                feedback(context.getSource(), Component.translatable("rtxremix.command.rtx.toggle", onOff(MinecraftRuntime.isRtxEnabled())));
                 return 1;
             })
             .then(literal("on")
                 .executes(context -> {
                     MinecraftRuntime.setRtxEnabled(true);
-                    feedback(context.getSource(), Component.literal("RTX Rendering: ON"));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.rtx.toggle", onOff(true)));
                     return 1;
                 }))
             .then(literal("off")
                 .executes(context -> {
                     MinecraftRuntime.setRtxEnabled(false);
-                    feedback(context.getSource(), Component.literal("RTX Rendering: OFF"));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.rtx.toggle", onOff(false)));
                     return 1;
                 }))
             .then(literal("status")
                 .executes(context -> {
-                    feedback(context.getSource(), Component.literal("RTX Status:"));
-                    feedback(context.getSource(), Component.literal("  Enabled (master): " + MinecraftRuntime.isRtxEnabled()));
-                    feedback(context.getSource(), Component.literal(
-                            "  World: " + MinecraftRuntime.isWorldEnabled() + " (active " + isWorldActive() + ")"
-                            + ", Entities: " + MinecraftRuntime.isEntitiesEnabled() + " (active " + isEntitiesActive() + ")"
-                            + ", BlockEntities: " + MinecraftRuntime.isBlockEntitiesEnabled() + " (active " + isBlockEntitiesActive() + ")"
-                            + ", Particles: " + MinecraftRuntime.isParticlesEnabled() + " (active " + isParticlesActive() + ")"
-                            + ", Sky: " + MinecraftRuntime.isSkyEnabled() + " (active " + isSkyActive() + ")"));
-                    feedback(context.getSource(), Component.literal("  Sky Dome: " + SkyRenderer.isEnabled() + ", Sky Ambient Rect: " + SkyRenderer.isSkyAmbientRectEnabled()));
-                    feedback(context.getSource(), Component.literal(
-                            "  Held Lights: " + (HeldLightState.isLocalHeldLightsOff() ? "OFF" : "ON")
-                            + ", Held Flames Under Water: "
-                            + (HeldLightState.areFlamesAllowedUnderwater() ? "ALLOWED" : "EXTINGUISHED")));
-                    feedback(context.getSource(), Component.literal(
-                            "  Renderer Initialized: " + (renderer() != null && renderer().isInitialized())));
-                    feedback(context.getSource(), Component.literal("  SDK Available: " + runtime.isRemixAvailable()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.status.header"));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.status.enabled", MinecraftRuntime.isRtxEnabled()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.status.features",
+                            MinecraftRuntime.isWorldEnabled(), isWorldActive(),
+                            MinecraftRuntime.isEntitiesEnabled(), isEntitiesActive(),
+                            MinecraftRuntime.isBlockEntitiesEnabled(), isBlockEntitiesActive(),
+                            MinecraftRuntime.isParticlesEnabled(), isParticlesActive(),
+                            MinecraftRuntime.isSkyEnabled(), isSkyActive()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.status.sky", SkyRenderer.isEnabled(), SkyRenderer.isSkyAmbientRectEnabled()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.status.held_lights",
+                            onOff(!HeldLightState.isLocalHeldLightsOff()),
+                            flamesUnderwater(HeldLightState.areFlamesAllowedUnderwater())));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.status.renderer_initialized",
+                            renderer() != null && renderer().isInitialized()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.status.sdk_available", runtime.isRemixAvailable()));
                     if (renderer() != null && renderer().getChunkManager() != null) {
                         ChunkManager cm = renderer().getChunkManager();
-                        feedback(context.getSource(), Component.literal("  Loaded Chunks: " + cm.getLoadedChunkCount()));
-                        feedback(context.getSource(), Component.literal("  Retained Pages: " + cm.getTerrainDiagnostics().retainedPages()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.status.loaded_chunks", cm.getLoadedChunkCount()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.status.retained_pages", cm.getTerrainDiagnostics().retainedPages()));
                     }
                     if (renderer() != null && renderer().getEntityPass() != null) {
-                        feedback(context.getSource(), Component.literal("  Entity Cull Distance: "
-                                + renderer().getEntityPass().getEntityCullDistance() + " chunks"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.status.entity_cull_distance",
+                                renderer().getEntityPass().getEntityCullDistance()));
                     }
                     if (renderer() != null && renderer().getChunkManager() != null) {
-                        feedback(context.getSource(), Component.literal("  Light Cull Distance: "
-                                + renderer().getChunkManager().getLightCullDistance() + " chunks"
-                                + (renderer().getChunkManager().getLightCullDistance() == 0 ? " (view distance)" : "")));
-                        feedback(context.getSource(), Component.literal("  Light Reach: "
-                                + renderer().getChunkManager().getLightReach() + " blocks"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.status.light_cull_distance",
+                                renderer().getChunkManager().getLightCullDistance(),
+                                viewDistanceSuffix(renderer().getChunkManager().getLightCullDistance())));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.status.light_reach",
+                                renderer().getChunkManager().getLightReach()));
                     }
                     if (renderer() != null && renderer().getLightManager() != null) {
-                        feedback(context.getSource(), Component.literal("  Active Lights: " + renderer().getLightManager().getLightCount()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.status.active_lights", renderer().getLightManager().getLightCount()));
                     }
                     if (renderer() != null) {
-                        feedback(context.getSource(), Component.literal("  View Distance Fade: " + renderer().getViewDistanceFade().describe()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.status.view_distance_fade", renderer().getViewDistanceFade().describe()));
                     }
                     return 1;
                 }))
             .then(literal("entities")
                 .executes(context -> {
                     setEntitiesEnabled(!MinecraftRuntime.isEntitiesEnabled());
-                    feedback(context.getSource(), Component.literal("Entity Rendering: " + (MinecraftRuntime.isEntitiesEnabled() ? "ON" : "OFF")));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.entities.toggle", onOff(MinecraftRuntime.isEntitiesEnabled())));
                     return 1;
                 }))
             // /rtx blockentities - toggle block entity rendering (chests, furnaces, signs, etc.)
             .then(literal("blockentities")
                 .executes(context -> {
                     setBlockEntitiesEnabled(!MinecraftRuntime.isBlockEntitiesEnabled());
-                    feedback(context.getSource(), Component.literal("Block Entity Rendering: " + (MinecraftRuntime.isBlockEntitiesEnabled() ? "ON" : "OFF")));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.blockentities.toggle", onOff(MinecraftRuntime.isBlockEntitiesEnabled())));
                     return 1;
                 }))
             .then(literal("particles")
                 .executes(context -> {
                     setParticlesEnabled(!MinecraftRuntime.isParticlesEnabled());
-                    feedback(context.getSource(), Component.literal("Particle Rendering: " + (MinecraftRuntime.isParticlesEnabled() ? "ON" : "OFF")));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.particles.toggle", onOff(MinecraftRuntime.isParticlesEnabled())));
                     return 1;
                 }))
             // /rtx heldlights - put the local player's held lights out or relight
@@ -147,28 +147,28 @@ public final class RtxClientCommands<S> {
             .then(literal("heldlights")
                 .executes(context -> {
                     boolean off = HeldLightState.toggleLocalHeldLights();
-                    feedback(context.getSource(), Component.literal("Held lights: " + (off ? "OFF" : "ON")));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.heldlights.toggle", onOff(!off)));
                     return 1;
                 })
                 .then(literal("underwater")
                     .executes(context -> {
                         boolean allowed = !HeldLightState.areFlamesAllowedUnderwater();
                         HeldLightState.setFlamesAllowedUnderwater(allowed);
-                        feedback(context.getSource(), Component.literal(
-                                "Held flames under water: " + (allowed ? "ALLOWED" : "EXTINGUISHED")));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.heldlights.underwater",
+                                flamesUnderwater(allowed)));
                         return 1;
                     })))
             // /rtx world - toggle world rendering
             .then(literal("world")
                 .executes(context -> {
                     setWorldEnabled(!MinecraftRuntime.isWorldEnabled());
-                    feedback(context.getSource(), Component.literal("World Rendering: " + (MinecraftRuntime.isWorldEnabled() ? "ON" : "OFF")));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.world.toggle", onOff(MinecraftRuntime.isWorldEnabled())));
                     return 1;
                 }))
             .then(literal("skyDomeMult")
                 .executes(context -> {
-                    feedback(context.getSource(), Component.literal(
-                            "Sky dome multiplier: " + SkyRenderer.getSkyDomeMultiplier()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.sky.dome_multiplier",
+                            SkyRenderer.getSkyDomeMultiplier()));
                     return 1;
                 })
                 .then(argument("value",
@@ -176,25 +176,25 @@ public final class RtxClientCommands<S> {
                     .executes(context -> {
                         float v = FloatArgumentType.getFloat(context, "value");
                         SkyRenderer.setSkyDomeMultiplier(v);
-                        feedback(context.getSource(), Component.literal("Sky dome multiplier: " + v));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sky.dome_multiplier", v));
                         return 1;
                     })))
             .then(literal("sky")
                 .executes(context -> {
                     MinecraftRuntime.setSkyEnabled(!MinecraftRuntime.isSkyEnabled());
-                    feedback(context.getSource(), Component.literal("Sky Rendering: " + (MinecraftRuntime.isSkyEnabled() ? "ON" : "OFF")));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.sky.toggle", onOff(MinecraftRuntime.isSkyEnabled())));
                     return 1;
                 })
                 .then(literal("ambient")
                     .executes(context -> {
                         SkyRenderer.setSkyAmbientRectEnabled(!SkyRenderer.isSkyAmbientRectEnabled());
                         boolean on = SkyRenderer.isSkyAmbientRectEnabled();
-                        feedback(context.getSource(), Component.literal("Sky Ambient Rect: " + (on ? "ON" : "OFF")));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sky.ambient", onOff(on)));
                         return 1;
                     })
                     .then(literal("night")
                         .executes(context -> {
-                            feedback(context.getSource(), Component.literal("Night sky ambient boost: " + SkyRenderer.getNightAmbientBoost()));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.sky.night_boost", SkyRenderer.getNightAmbientBoost()));
                             return 1;
                         })
                         .then(argument("value",
@@ -204,12 +204,12 @@ public final class RtxClientCommands<S> {
                                 SkyRenderer.setNightAmbientBoost(v);
                                 if (renderer() != null && renderer().getSkyRenderer() != null)
                                     renderer().getSkyRenderer().forceRefresh();
-                                feedback(context.getSource(), Component.literal("Night sky ambient boost: " + v));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.sky.night_boost", v));
                                 return 1;
                             })))
                     .then(literal("day")
                         .executes(context -> {
-                            feedback(context.getSource(), Component.literal("Day sky ambient boost: " + SkyRenderer.getDayAmbientBoost()));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.sky.day_boost", SkyRenderer.getDayAmbientBoost()));
                             return 1;
                         })
                         .then(argument("value",
@@ -219,12 +219,12 @@ public final class RtxClientCommands<S> {
                                 SkyRenderer.setDayAmbientBoost(v);
                                 if (renderer() != null && renderer().getSkyRenderer() != null)
                                     renderer().getSkyRenderer().forceRefresh();
-                                feedback(context.getSource(), Component.literal("Day sky ambient boost: " + v));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.sky.day_boost", v));
                                 return 1;
                             }))))
                 .then(literal("minimumopacity")
                     .executes(context -> {
-                        feedback(context.getSource(), Component.literal("Minimum celestial weather visibility: " + SkyRenderer.getMinimumCelestialWeatherVisibility()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sky.minimum_opacity", SkyRenderer.getMinimumCelestialWeatherVisibility()));
                         return 1;
                     })
                     .then(argument("value",
@@ -236,12 +236,12 @@ public final class RtxClientCommands<S> {
                                 renderer().getSkyRenderer().forceRefresh();
                             runtime.saveSettings();
                             feedback(context.getSource(),
-                                    Component.literal("Minimum celestial weather visibility: " + v));
+                                    Component.translatable("rtxremix.command.sky.minimum_opacity", v));
                             return 1;
                         })))
                 .then(literal("sun")
                     .executes(context -> {
-                        feedback(context.getSource(), Component.literal("Sun intensity: " + SkyLightRenderer.getSunIntensity()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sky.sun", SkyLightRenderer.getSunIntensity()));
                         return 1;
                     })
                     .then(argument("value",
@@ -251,12 +251,12 @@ public final class RtxClientCommands<S> {
                             SkyLightRenderer.setSunIntensity(v);
                             if (renderer() != null && renderer().getSkyRenderer() != null)
                                 renderer().getSkyRenderer().forceRefresh();
-                            feedback(context.getSource(), Component.literal("Sun intensity: " + v));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.sky.sun", v));
                             return 1;
                         })))
                 .then(literal("moon")
                     .executes(context -> {
-                        feedback(context.getSource(), Component.literal("Moon intensity: " + SkyLightRenderer.getMoonIntensity()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sky.moon", SkyLightRenderer.getMoonIntensity()));
                         return 1;
                     })
                     .then(argument("value",
@@ -266,22 +266,22 @@ public final class RtxClientCommands<S> {
                             SkyLightRenderer.setMoonIntensity(v);
                             if (renderer() != null && renderer().getSkyRenderer() != null)
                                 renderer().getSkyRenderer().forceRefresh();
-                            feedback(context.getSource(), Component.literal("Moon intensity: " + v));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.sky.moon", v));
                             return 1;
                         }))))
             .then(literal("culldistance")
                 .executes(context -> {
                     if (renderer() != null && renderer().getChunkManager() != null) {
                         int light = renderer().getChunkManager().getLightCullDistance();
-                        feedback(context.getSource(), Component.literal("Light cull distance: " + light + " chunks" + (light == 0 ? " (view distance)" : "")));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.culldistance.light", light, viewDistanceSuffix(light)));
                         if (renderer().getEntityPass() != null) {
                             int entity = renderer().getEntityPass().getEntityCullDistance();
-                            feedback(context.getSource(), Component.literal("Entity cull distance: " + entity + " chunks" + (entity == 0 ? " (view distance)" : "")));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.culldistance.entity", entity, viewDistanceSuffix(entity)));
                         }
-                        feedback(context.getSource(), Component.literal("Light reach: "
-                                + renderer().getChunkManager().getLightReach() + " blocks (torch cutoff)"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.culldistance.reach",
+                                renderer().getChunkManager().getLightReach()));
                     } else {
-                        feedback(context.getSource(), Component.literal("Chunk manager not available"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.chunk_manager_unavailable"));
                     }
                     return 1;
                 })
@@ -292,9 +292,9 @@ public final class RtxClientCommands<S> {
                             int n = IntegerArgumentType.getInteger(context, "chunks");
                             if (renderer() != null && renderer().getChunkManager() != null) {
                                 renderer().getChunkManager().setLightCullDistance(n);
-                                feedback(context.getSource(), Component.literal("Light cull distance set to " + n + " chunks" + (n == 0 ? " (view distance)" : "")));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.culldistance.light_set", n, viewDistanceSuffix(n)));
                             } else {
-                                feedback(context.getSource(), Component.literal("Chunk manager not available"));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.chunk_manager_unavailable"));
                             }
                             return 1;
                         })))
@@ -305,9 +305,9 @@ public final class RtxClientCommands<S> {
                             int n = IntegerArgumentType.getInteger(context, "chunks");
                             if (renderer() != null && renderer().getEntityPass() != null) {
                                 renderer().getEntityPass().setEntityCullDistance(n);
-                                feedback(context.getSource(), Component.literal("Entity cull distance set to " + n + " chunks" + (n == 0 ? " (view distance)" : "")));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.culldistance.entity_set", n, viewDistanceSuffix(n)));
                             } else {
-                                feedback(context.getSource(), Component.literal("Entity renderer() not available"));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.culldistance.entity_unavailable"));
                             }
                             return 1;
                         })))
@@ -319,16 +319,16 @@ public final class RtxClientCommands<S> {
                             int n = IntegerArgumentType.getInteger(context, "blocks");
                             if (renderer() != null && renderer().getChunkManager() != null) {
                                 renderer().getChunkManager().setLightReach(n);
-                                feedback(context.getSource(), Component.literal("Light reach set to " + n + " blocks"));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.culldistance.reach_set", n));
                             } else {
-                                feedback(context.getSource(), Component.literal("Chunk manager not available"));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.chunk_manager_unavailable"));
                             }
                             return 1;
                         }))))
             .then(literal("lights")
                 .executes(context -> {
                     if (renderer() == null || renderer().getChunkManager() == null) {
-                        feedback(context.getSource(), Component.literal("Chunk manager not available"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.chunk_manager_unavailable"));
                         return 1;
                     }
                     List<ChunkManager.LightRuleStats> stats =
@@ -338,8 +338,7 @@ public final class RtxClientCommands<S> {
                         total += s.total();
                         drawn += s.drawn();
                     }
-                    feedback(context.getSource(), Component.literal(
-                            "Terrain lights: " + drawn + " drawn of " + total));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.lights.summary", drawn, total));
                     for (ChunkManager.LightRuleStats s : stats) {
                         String ruleId = s.ruleId();
                         int separator = ruleId.indexOf(':');
@@ -354,9 +353,8 @@ public final class RtxClientCommands<S> {
                 }))
             .then(literal("preset")
                 .executes(context -> {
-                    feedback(context.getSource(), Component.literal(
-                            "Presets: " + String.join(", ", QualityPreset.ids())
-                                    + ". A preset sets Remix's graphics tier for this session."));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.preset.list",
+                            String.join(", ", QualityPreset.ids())));
                     return 1;
                 })
                 .then(argument("name",
@@ -376,9 +374,9 @@ public final class RtxClientCommands<S> {
             .then(literal("viewdistance")
                 .executes(context -> {
                     if (renderer() != null) {
-                        feedback(context.getSource(), Component.literal("View distance fade: " + renderer().getViewDistanceFade().describe()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.viewdistance.fade", renderer().getViewDistanceFade().describe()));
                     } else {
-                        feedback(context.getSource(), Component.literal("Renderer not available"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.renderer_unavailable"));
                     }
                     return 1;
                 })
@@ -387,7 +385,7 @@ public final class RtxClientCommands<S> {
                         if (renderer() != null) {
                             boolean on = !renderer().getViewDistanceFade().isAuto();
                             renderer().setViewDistanceFadeAuto(on);
-                            feedback(context.getSource(), Component.literal("View distance fade: " + renderer().getViewDistanceFade().describe()));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.viewdistance.fade", renderer().getViewDistanceFade().describe()));
                         }
                         return 1;
                     })
@@ -395,7 +393,7 @@ public final class RtxClientCommands<S> {
                         .executes(context -> {
                             if (renderer() != null) {
                                 renderer().setViewDistanceFadeAuto(true);
-                                feedback(context.getSource(), Component.literal("View distance fade: " + renderer().getViewDistanceFade().describe()));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.viewdistance.fade", renderer().getViewDistanceFade().describe()));
                             }
                             return 1;
                         }))
@@ -403,16 +401,16 @@ public final class RtxClientCommands<S> {
                         .executes(context -> {
                             if (renderer() != null) {
                                 renderer().setViewDistanceFadeAuto(false);
-                                feedback(context.getSource(), Component.literal("View distance fade: " + renderer().getViewDistanceFade().describe()));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.viewdistance.fade", renderer().getViewDistanceFade().describe()));
                             }
                             return 1;
                         }))))
             .then(literal("reload")
                 .executes(context -> {
                     if (MinecraftRuntime.rebuildLoadedTerrain()) {
-                        feedback(context.getSource(), Component.literal("Terrain cleared - recapturing the sections that were built"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.reload.done"));
                     } else {
-                        feedback(context.getSource(), Component.literal("Remix world rendering inactive - nothing to reload"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.reload.inactive"));
                     }
                     return 1;
                 }))
@@ -427,23 +425,18 @@ public final class RtxClientCommands<S> {
                         // a no-restart iteration loop for conf authors.
                         ConfLayerDriver driver = renderer() != null ? renderer().getConfLayerDriver() : null;
                         if (driver == null) {
-                            feedback(context.getSource(), Component.literal(
-                                    "Conf layers unavailable: the Remix renderer() is not initialized"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.conf.unavailable"));
                             return 1;
                         }
                         if (driver.reload()) {
-                            feedback(context.getSource(), Component.literal(
-                                    "Conf layers re-acquired (zones rescanned) - edited conf values are live"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.conf.reloaded"));
                         } else if (driver.isActive()) {
                             // reload() also reports failure when only the
                             // selected quality preset could not be
                             // re-acquired; the catalog is driving.
-                            feedback(context.getSource(), Component.literal(
-                                    "Conf layers re-acquired, but the selected quality preset conf could not be "
-                                            + "re-acquired (see log)"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.conf.preset_reload_failed"));
                         } else {
-                            feedback(context.getSource(), Component.literal(
-                                    "Conf layer reload failed - conf-layer driving disabled (see log)"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.conf.reload_failed"));
                         }
                         return 1;
                     }))
@@ -457,7 +450,7 @@ public final class RtxClientCommands<S> {
                 .executes(context -> {
                     BlockTextureManager textureManager = getTextureManager();
                     if (textureManager == null) {
-                        feedback(context.getSource(), Component.literal("Water material not available"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.water.unavailable"));
                         return 0;
                     }
                     sendWaterStatus(context.getSource(), textureManager);
@@ -467,10 +460,10 @@ public final class RtxClientCommands<S> {
                     .executes(context -> {
                         BlockTextureManager textureManager = getTextureManager();
                         if (textureManager == null) {
-                            feedback(context.getSource(), Component.literal("Water material not available"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.water.unavailable"));
                             return 0;
                         }
-                        feedback(context.getSource(), Component.literal("Water IOR: " + textureManager.getWaterIor()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.water.ior", textureManager.getWaterIor()));
                         return 1;
                     })
                     .then(argument("value",
@@ -479,17 +472,17 @@ public final class RtxClientCommands<S> {
                             float value = FloatArgumentType.getFloat(context, "value");
                             return updateWaterSetting(context.getSource(),
                                     manager -> manager.updateWaterIor(value),
-                                    "Water IOR set to " + value);
+                                    Component.translatable("rtxremix.command.water.ior_set", value));
                         })))
                 .then(literal("distance")
                     .executes(context -> {
                         BlockTextureManager textureManager = getTextureManager();
                         if (textureManager == null) {
-                            feedback(context.getSource(), Component.literal("Water material not available"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.water.unavailable"));
                             return 0;
                         }
-                        feedback(context.getSource(), Component.literal(
-                            "Water transmittance distance: " + textureManager.getWaterTransmittanceDistance()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.water.distance",
+                            textureManager.getWaterTransmittanceDistance()));
                         return 1;
                     })
                     .then(argument("value",
@@ -498,19 +491,19 @@ public final class RtxClientCommands<S> {
                             float value = FloatArgumentType.getFloat(context, "value");
                             return updateWaterSetting(context.getSource(),
                                     manager -> manager.updateWaterTransmittanceDistance(value),
-                                    "Water transmittance distance set to " + value);
+                                    Component.translatable("rtxremix.command.water.distance_set", value));
                         })))
                 .then(literal("color")
                     .executes(context -> {
                         BlockTextureManager textureManager = getTextureManager();
                         if (textureManager == null) {
-                            feedback(context.getSource(), Component.literal("Water material not available"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.water.unavailable"));
                             return 0;
                         }
-                        feedback(context.getSource(), Component.literal("Water transmittance color: "
-                            + textureManager.getWaterTransmittanceR() + ", "
-                            + textureManager.getWaterTransmittanceG() + ", "
-                            + textureManager.getWaterTransmittanceB()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.water.color",
+                            textureManager.getWaterTransmittanceR(),
+                            textureManager.getWaterTransmittanceG(),
+                            textureManager.getWaterTransmittanceB()));
                         return 1;
                     })
                     .then(argument("r",
@@ -525,7 +518,7 @@ public final class RtxClientCommands<S> {
                                     float b = FloatArgumentType.getFloat(context, "b");
                                     return updateWaterSetting(context.getSource(),
                                             manager -> manager.updateWaterTransmittanceColor(r, g, b),
-                                            "Water transmittance color set to " + r + ", " + g + ", " + b);
+                                            Component.translatable("rtxremix.command.water.color_set", r, g, b));
                                 }))))))
         );
 
@@ -604,14 +597,14 @@ public final class RtxClientCommands<S> {
     private Component applyQualityPreset(String name) {
         Optional<QualityPreset> preset = QualityPreset.byId(name);
         if (preset.isEmpty()) {
-            return Component.literal("No preset '" + name + "'. Available: " + String.join(", ", QualityPreset.ids()));
+            return Component.translatable("rtxremix.command.preset.unknown", name, String.join(", ", QualityPreset.ids()));
         }
         RemixRenderer renderer = renderer();
         if (renderer == null || renderer.getRemixApi() == null) {
-            return Component.literal("Preset '" + name + "' did NOT apply: the Remix runtime is unavailable");
+            return Component.translatable("rtxremix.command.preset.unavailable", name);
         }
         preset.get().writeTo(renderer.getRemixApi()::setConfigVariable);
-        return Component.literal("Remix graphics preset '" + name + "' applied for this session");
+        return Component.translatable("rtxremix.command.preset.applied", name);
     }
 
     /**
@@ -623,13 +616,11 @@ public final class RtxClientCommands<S> {
                                boolean all) {
         ConfLayerDriver driver = renderer() != null ? renderer().getConfLayerDriver() : null;
         if (driver == null) {
-            feedback(source, Component.literal(
-                    "Conf layers unavailable: the Remix renderer() is not initialized"));
+            feedback(source, Component.translatable("rtxremix.command.conf.unavailable"));
             return 1;
         }
         if (!driver.isActive()) {
-            feedback(source, Component.literal(
-                    "Conf layers inactive (reload failed); run /rtx conf reload to retry"));
+            feedback(source, Component.translatable("rtxremix.command.conf.inactive"));
             return 1;
         }
         List<ConfLayerDriver.LayerStatus> layers = driver.snapshot();
@@ -645,11 +636,12 @@ public final class RtxClientCommands<S> {
                 } else {
                     idle++;
                 }
-                feedback(source, Component.literal("  " + layer.name() + " = "
-                        + (layer.acquired() ? String.valueOf(layer.strength()) : "unacquired (see log)")));
+                feedback(source, Component.translatable("rtxremix.command.conf.layer", layer.name(),
+                        layer.acquired() ? Component.literal(String.valueOf(layer.strength()))
+                                : Component.translatable("rtxremix.command.conf.layer_unacquired")));
             }
-            feedback(source, Component.literal(String.format("Conf layers: %d active, %d idle, %d unacquired",
-                    active, idle, unacquired)));
+            feedback(source, Component.translatable("rtxremix.command.conf.summary",
+                    active, idle, unacquired));
         } else {
             // Bounded default view (worst case 12 lines; healthy quiet = 1):
             // summary header, capped active rows, one line for unacquired.
@@ -741,19 +733,17 @@ public final class RtxClientCommands<S> {
                         StringArgumentType.greedyString())
                     .executes(context -> {
                         if (renderer() == null) {
-                            feedback(context.getSource(), Component.literal("Remix renderer() not available"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.remix_renderer_unavailable"));
                             return 1;
                         }
                         ConfLayerDriver defineDriver = renderer().getConfLayerDriver();
                         if (defineDriver == null || !defineDriver.isActive()) {
-                            feedback(context.getSource(), Component.literal(
-                                "Conf-layer blending is inactive (layer acquire failure); "
-                                + "check /rtx conf status and the log, or retry with /rtx conf reload"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.zone.blending_inactive"));
                             return 1;
                         }
                         LocalPlayer player = sourceAdapter.player(context.getSource());
                         if (player == null) {
-                            feedback(context.getSource(), Component.literal("Player not available"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.zone.player_unavailable"));
                             return 1;
                         }
                         String spec = "rtx zone define "
@@ -770,53 +760,43 @@ public final class RtxClientCommands<S> {
                                 if (renderer() != null && renderer().getZoneRegistry() == activeRegistry) {
                                     activeRegistry.put(zone);
                                 }
-                                feedback(context.getSource(), Component.literal(succeeded
-                                    ? "Saved zone '" + zone.name() + "' -> " + zone.channel()
-                                      + " to this single-player world"
-                                    : "Zone '" + zone.name() + "' is active, but could not be saved; see the log"));
+                                feedback(context.getSource(), (succeeded
+                                    ? Component.translatable("rtxremix.command.zone.saved", zone.name(), zone.channel())
+                                    : Component.translatable("rtxremix.command.zone.save_failed", zone.name())));
                             });
                             if (!savedToWorld) {
-                                feedback(context.getSource(), Component.literal(
-                                    "Zone '" + zone.name() + "' -> " + zone.channel()
-                                    + " is active locally for this multiplayer session only; "
-                                    + "it is not saved or synchronized"));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.zone.local_only", zone.name(), zone.channel()));
                             }
                             if (spec.contains("--center") || spec.contains("--box")) {
-                                feedback(context.getSource(), Component.literal(
-                                    "The same definition text also works as a command-block marker"));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.zone.marker_hint"));
                             } else {
-                                feedback(context.getSource(), Component.literal(String.format(
-                                    "Centered at your position (%.1f %.1f %.1f). "
-                                    + "Add --center to the text before pasting into a command block, "
-                                    + "or the block's position becomes the center.",
-                                    player.getX(), player.getY(), player.getZ())));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.zone.centered",
+                                    oneDecimal(player.getX()), oneDecimal(player.getY()), oneDecimal(player.getZ())));
                             }
                             if (zone.usedDefaultRadii()) {
-                                feedback(context.getSource(), Component.literal(String.format(
-                                    "Radii: inner %.1f, outer %.1f (defaults; pass --inner/--outer to override)",
-                                    zone.innerRadius(), zone.outerRadius())));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.zone.default_radii",
+                                    oneDecimal(zone.innerRadius()), oneDecimal(zone.outerRadius())));
                             } else if (zone.usedDefaultFade()) {
-                                feedback(context.getSource(), Component.literal(String.format(
-                                    "Fade: %.1f (default; pass --fade to override)", zone.fade())));
+                                feedback(context.getSource(), Component.translatable("rtxremix.command.zone.default_fade", oneDecimal(zone.fade())));
                             }
                             if (!defineDriver.hasAcquiredLayer(zone.channel())) {
-                                feedback(context.getSource(), Component.literal(noConfHint(zone.channel())));
+                                feedback(context.getSource(), noConfHint(zone.channel()));
                             }
                         } catch (IllegalArgumentException e) {
-                            feedback(context.getSource(), Component.literal("Invalid zone: " + e.getMessage()));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.zone.invalid", e.getMessage()));
                         }
                         return 1;
                     })))
             .then(literal("list")
                 .executes(context -> {
                     if (renderer() == null) {
-                        feedback(context.getSource(), Component.literal("Remix renderer() not available"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.remix_renderer_unavailable"));
                         return 1;
                     }
                     Collection<ZoneDefinition> zones = renderer().getZoneRegistry().zones();
-                    feedback(context.getSource(), Component.literal("Zones: " + zones.size()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.zone.count", zones.size()));
                     for (ZoneDefinition zone : zones) {
-                        feedback(context.getSource(), Component.literal("  " + zone.name() + " -> " + zone.channel()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.zone.entry", zone.name(), zone.channel()));
                     }
                     return 1;
                 }))
@@ -825,7 +805,7 @@ public final class RtxClientCommands<S> {
                         StringArgumentType.word())
                     .executes(context -> {
                         if (renderer() == null) {
-                            feedback(context.getSource(), Component.literal("Remix renderer() not available"));
+                            feedback(context.getSource(), Component.translatable("rtxremix.command.remix_renderer_unavailable"));
                             return 1;
                         }
                         String name = StringArgumentType.getString(context, "name");
@@ -837,55 +817,53 @@ public final class RtxClientCommands<S> {
                             if (renderer() != null && renderer().getZoneRegistry() == activeRegistry) {
                                 activeRegistry.remove(name);
                             }
-                            String message;
+                            Component message;
                             if (!succeeded) {
-                                message = "Zone '" + name
-                                        + "' was removed locally, but the world save could not be updated; see the log";
+                                message = Component.translatable("rtxremix.command.zone.remove_save_failed", name);
                             } else if (removed) {
-                                message = "Removed zone '" + name + "' from this single-player world";
+                                message = Component.translatable("rtxremix.command.zone.removed", name);
                             } else {
-                                message = "No active zone named '" + name
-                                        + "'; any saved definition has been removed";
+                                message = Component.translatable("rtxremix.command.zone.remove_missing", name);
                             }
-                            feedback(context.getSource(), Component.literal(message));
+                            feedback(context.getSource(), message);
                         });
                         if (!removedFromWorld) {
-                            feedback(context.getSource(), Component.literal(removed
-                                    ? "Removed local session zone '" + name + "'"
-                                    : "No local session zone named '" + name + "'"));
+                            feedback(context.getSource(), (removed
+                                    ? Component.translatable("rtxremix.command.zone.removed_local", name)
+                                    : Component.translatable("rtxremix.command.zone.remove_local_missing", name)));
                         }
                         return 1;
                     })))
             .then(literal("rescan")
                 .executes(context -> {
                     if (renderer() == null) {
-                        feedback(context.getSource(), Component.literal("Remix renderer() not available"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.remix_renderer_unavailable"));
                         return 1;
                     }
                     MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
                     if (server == null) {
-                        feedback(context.getSource(), Component.literal("Rescan needs the integrated server (single-player)"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.zone.rescan_needs_server"));
                         return 1;
                     }
-                    feedback(context.getSource(), Component.literal("Rescanning loaded chunks for zone command blocks... (results in log)"));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.zone.rescanning"));
                     MarkerBlockScanner.rescan(server, renderer().getZoneRegistry());
                     return 1;
                 }))
             .then(literal("status")
                 .executes(context -> {
                     if (renderer() == null) {
-                        feedback(context.getSource(), Component.literal("Remix renderer() not available"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.remix_renderer_unavailable"));
                         return 1;
                     }
                     Collection<ZoneDefinition> zones = renderer().getZoneRegistry().zones();
-                    feedback(context.getSource(), Component.literal("Zones: " + zones.size()));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.zone.count", zones.size()));
                     LocalPlayer player = sourceAdapter.player(context.getSource());
                     ConfLayerDriver statusDriver = renderer().getConfLayerDriver();
                     for (ZoneDefinition zone : zones) {
-                        List<String> notes = new ArrayList<>();
+                        List<Component> notes = new ArrayList<>();
                         if (player != null) {
-                            notes.add(String.format("weight %.3f here",
-                                zone.weight(player.getX(), player.getY(), player.getZ())));
+                            notes.add(Component.translatable("rtxremix.command.zone.weight_here", String.format("%.3f",
+                                zone.weight(player.getX(), player.getY(), player.getZ()))));
                         }
                         // Zone layers are discovered from conf file names; flag
                         // zones whose channel has no conf backing it yet.
@@ -893,24 +871,49 @@ public final class RtxClientCommands<S> {
                                 && !statusDriver.hasAcquiredLayer(zone.channel())) {
                             notes.add(noConfHint(zone.channel()));
                         }
-                        String line = "  " + zone.name() + " -> " + zone.channel()
-                            + (notes.isEmpty() ? "" : " (" + String.join("; ", notes) + ")");
-                        feedback(context.getSource(), Component.literal(line));
+                        Component line;
+                        if (notes.isEmpty()) {
+                            line = Component.translatable("rtxremix.command.zone.entry", zone.name(), zone.channel());
+                        } else {
+                            MutableComponent joined = Component.empty();
+                            for (int i = 0; i < notes.size(); i++) {
+                                if (i > 0) joined.append("; ");
+                                joined.append(notes.get(i));
+                            }
+                            line = Component.translatable("rtxremix.command.zone.entry_with_notes", zone.name(), zone.channel(), joined);
+                        }
+                        feedback(context.getSource(), line);
                     }
-                    feedback(context.getSource(), Component.literal("Conf layer strengths: /rtx conf status"));
+                    feedback(context.getSource(), Component.translatable("rtxremix.command.zone.conf_status_hint"));
                     return 1;
                 }));
     }
 
 
     /** One-line pointer from a zone channel with no acquired layer to the conf that would create it. */
-    private String noConfHint(String channel) {
+    private Component noConfHint(String channel) {
         if (channel.startsWith(LogicChannels.ZONE_PREFIX)) {
             String stem = channel.substring(LogicChannels.ZONE_PREFIX.length());
-            return "no conf - create zones/" + stem + ".conf under the mod's confs/ (shared archetype) "
-                    + "or <world>/rtx-remix/confs/ (ships with this map), then /rtx conf reload";
+            return Component.translatable("rtxremix.command.zone.no_conf", stem);
         }
-        return "no conf layer for channel " + channel;
+        return Component.translatable("rtxremix.command.zone.no_conf_layer", channel);
+    }
+
+    private static Component onOff(boolean on) {
+        return Component.translatable(on ? "rtxremix.command.on" : "rtxremix.command.off");
+    }
+
+    private static Component flamesUnderwater(boolean allowed) {
+        return Component.translatable(allowed ? "rtxremix.command.heldlights.allowed" : "rtxremix.command.heldlights.extinguished");
+    }
+
+    /** The " (view distance)" note for a cull distance of 0 (Auto), else nothing. */
+    private static Component viewDistanceSuffix(int chunks) {
+        return chunks == 0 ? Component.translatable("rtxremix.command.view_distance_suffix") : Component.empty();
+    }
+
+    private static String oneDecimal(double value) {
+        return String.format("%.1f", value);
     }
 
     private LiteralArgumentBuilder<
@@ -933,8 +936,8 @@ public final class RtxClientCommands<S> {
                     .executes(context -> {
                         BlockTextureManager textureManager = getTextureManager();
                         if (!isCutoutSssAvailable(context.getSource(), textureManager)) return 0;
-                        feedback(context.getSource(), Component.literal("Cutout SSS transmission distance: "
-                                + textureManager.getCutoutSssTransmissionDistance()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sss.transmission_distance",
+                                textureManager.getCutoutSssTransmissionDistance()));
                         return 1;
                     })
                     .then(argument("value",
@@ -943,14 +946,14 @@ public final class RtxClientCommands<S> {
                             float value = FloatArgumentType.getFloat(context, "value");
                             return updateCutoutSssSetting(context.getSource(),
                                     textureManager -> textureManager.updateCutoutSssTransmissionDistance(value),
-                                    "Cutout SSS transmission distance set to " + value);
+                                    Component.translatable("rtxremix.command.sss.transmission_distance_set", value));
                         })))
                 .then(literal("anisotropy")
                     .executes(context -> {
                         BlockTextureManager textureManager = getTextureManager();
                         if (!isCutoutSssAvailable(context.getSource(), textureManager)) return 0;
-                        feedback(context.getSource(), Component.literal("Cutout SSS anisotropy: "
-                                + textureManager.getCutoutSssAnisotropy()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sss.anisotropy",
+                                textureManager.getCutoutSssAnisotropy()));
                         return 1;
                     })
                     .then(argument("value",
@@ -959,16 +962,16 @@ public final class RtxClientCommands<S> {
                             float value = FloatArgumentType.getFloat(context, "value");
                             return updateCutoutSssSetting(context.getSource(),
                                     textureManager -> textureManager.updateCutoutSssAnisotropy(value),
-                                    "Cutout SSS anisotropy set to " + value);
+                                    Component.translatable("rtxremix.command.sss.anisotropy_set", value));
                         })))
                 .then(literal("albedo")
                     .executes(context -> {
                         BlockTextureManager textureManager = getTextureManager();
                         if (!isCutoutSssAvailable(context.getSource(), textureManager)) return 0;
-                        feedback(context.getSource(), Component.literal("Cutout SSS fallback albedo: "
-                                + textureManager.getCutoutSssAlbedoR() + ", "
-                                + textureManager.getCutoutSssAlbedoG() + ", "
-                                + textureManager.getCutoutSssAlbedoB()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sss.albedo",
+                                textureManager.getCutoutSssAlbedoR(),
+                                textureManager.getCutoutSssAlbedoG(),
+                                textureManager.getCutoutSssAlbedoB()));
                         return 1;
                     })
                     .then(argument("r",
@@ -983,24 +986,24 @@ public final class RtxClientCommands<S> {
                                     float b = FloatArgumentType.getFloat(context, "b");
                                     return updateCutoutSssSetting(context.getSource(),
                                             textureManager -> textureManager.updateCutoutSssAlbedo(r, g, b),
-                                            "Cutout SSS fallback albedo set to " + r + ", " + g + ", " + b);
+                                            Component.translatable("rtxremix.command.sss.albedo_set", r, g, b));
                                 })))))
                 .then(literal("albedoTexture")
                     .executes(context -> {
                         BlockTextureManager textureManager = getTextureManager();
                         if (!isCutoutSssAvailable(context.getSource(), textureManager)) return 0;
-                        feedback(context.getSource(), Component.literal("Cutout SSS albedo texture: "
-                                + textureManager.isCutoutSssAlbedoTextureEnabled()));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.sss.albedo_texture",
+                                textureManager.isCutoutSssAlbedoTextureEnabled()));
                         return 1;
                     })
                     .then(literal("on")
                         .executes(context -> updateCutoutSssSetting(context.getSource(),
                                 textureManager -> textureManager.updateCutoutSssAlbedoTextureEnabled(true),
-                                "Cutout SSS albedo texture enabled")))
+                                Component.translatable("rtxremix.command.sss.albedo_texture_enabled"))))
                     .then(literal("off")
                         .executes(context -> updateCutoutSssSetting(context.getSource(),
                                 textureManager -> textureManager.updateCutoutSssAlbedoTextureEnabled(false),
-                                "Cutout SSS albedo texture disabled")))
+                                Component.translatable("rtxremix.command.sss.albedo_texture_disabled"))))
                     .then(argument("enabled",
                             BoolArgumentType.bool())
                         .executes(context -> {
@@ -1008,19 +1011,19 @@ public final class RtxClientCommands<S> {
                                     context, "enabled");
                             return updateCutoutSssSetting(context.getSource(),
                                     textureManager -> textureManager.updateCutoutSssAlbedoTextureEnabled(enabled),
-                                    "Cutout SSS albedo texture " + (enabled ? "enabled" : "disabled"));
+                                    Component.translatable(enabled ? "rtxremix.command.sss.albedo_texture_enabled" : "rtxremix.command.sss.albedo_texture_disabled"));
                         })))
                 .then(literal("reset")
                     .executes(context -> updateCutoutSssSetting(context.getSource(),
                             BlockTextureManager::resetCutoutSss,
-                            "Cutout SSS settings reset"))));
+                            Component.translatable("rtxremix.command.sss.reset")))));
     }
 
     private boolean isCutoutSssAvailable(
             S source,
             BlockTextureManager textureManager) {
         if (textureManager == null || !textureManager.isInitialized()) {
-            feedback(source, Component.literal("Cutout SSS materials not available"));
+            feedback(source, Component.translatable("rtxremix.command.sss.unavailable"));
             return false;
         }
         return true;
@@ -1029,7 +1032,7 @@ public final class RtxClientCommands<S> {
     private int updateCutoutSssSetting(
             S source,
             Function<BlockTextureManager, Boolean> updater,
-            String successMessage) {
+            Component successMessage) {
         BlockTextureManager textureManager = getTextureManager();
         if (!isCutoutSssAvailable(source, textureManager)) return 0;
 
@@ -1040,26 +1043,26 @@ public final class RtxClientCommands<S> {
 
         boolean rebuilt = Boolean.TRUE.equals(updater.apply(textureManager));
         if (hadActiveAtlasMaterial && !rebuilt) {
-            feedback(source, Component.literal("Failed to rebuild active cutout SSS material"));
+            feedback(source, Component.translatable("rtxremix.command.sss.rebuild_failed"));
             return 0;
         }
         if (rebuilt) {
             requestTerrainRebuildForMaterialChange();
         }
 
-        feedback(source, Component.literal(successMessage + (rebuilt
-                ? " (terrain rebuild requested)"
-                : " (no active cutout SSS atlas material)")));
+        feedback(source, Component.empty().append(successMessage).append(Component.translatable(rebuilt
+                ? "rtxremix.command.terrain_rebuild_requested"
+                : "rtxremix.command.sss.no_atlas_material")));
         return 1;
     }
 
     private int updateWaterSetting(
             S source,
             Function<BlockTextureManager, Boolean> updater,
-            String successMessage) {
+            Component successMessage) {
         BlockTextureManager textureManager = getTextureManager();
         if (textureManager == null) {
-            feedback(source, Component.literal("Water material not available"));
+            feedback(source, Component.translatable("rtxremix.command.water.unavailable"));
             return 0;
         }
 
@@ -1067,12 +1070,12 @@ public final class RtxClientCommands<S> {
 
         boolean rebuilt = Boolean.TRUE.equals(updater.apply(textureManager));
         if (!rebuilt) {
-            feedback(source, Component.literal("Failed to rebuild water material"));
+            feedback(source, Component.translatable("rtxremix.command.water.rebuild_failed"));
             return 0;
         }
 
         requestTerrainRebuildForMaterialChange();
-        feedback(source, Component.literal(successMessage + " (terrain rebuild requested)"));
+        feedback(source, Component.empty().append(successMessage).append(Component.translatable("rtxremix.command.terrain_rebuild_requested")));
         return 1;
     }
 
@@ -1107,7 +1110,7 @@ public final class RtxClientCommands<S> {
                 .executes(context -> {
                     if (renderer() != null && renderer().getBenchmarkController() != null) {
                         renderer().getBenchmarkController().stop(renderer().getPerfTimer());
-                        feedback(context.getSource(), Component.literal("Benchmark stopped"));
+                        feedback(context.getSource(), Component.translatable("rtxremix.command.benchmark.stopped"));
                     }
                     return 1;
                 }))
@@ -1115,8 +1118,8 @@ public final class RtxClientCommands<S> {
                 .executes(context -> {
                     if (renderer() != null && renderer().getBenchmarkController() != null) {
                         feedback(context.getSource(),
-                            Component.literal("Benchmark: " + renderer().getBenchmarkController().getStatus()
-                                + " | target " + renderer().getBenchmarkController().getTargetStatus()));
+                            Component.translatable("rtxremix.command.benchmark.status", renderer().getBenchmarkController().getStatus(),
+                                renderer().getBenchmarkController().getTargetStatus()));
                     }
                     return 1;
                 }));
@@ -1259,7 +1262,7 @@ public final class RtxClientCommands<S> {
         if (controller == null) return 0;
         Minecraft client = Minecraft.getInstance();
         if (client.level == null) {
-            feedback(source, Component.literal("No world loaded."));
+            feedback(source, Component.translatable("rtxremix.command.shot.no_world"));
             return 0;
         }
         CameraController.StillShotScene scene = new CameraController.StillShotScene(
@@ -1309,11 +1312,11 @@ public final class RtxClientCommands<S> {
     private CameraController getCameraControllerForCommand(
             S source) {
         if (renderer() == null || !renderer().isInitialized() || renderer().getCameraController() == null) {
-            feedback(source, Component.literal("Camera controller not available: RTX Remix renderer() is not initialized."));
+            feedback(source, Component.translatable("rtxremix.command.camera.unavailable"));
             return null;
         }
         if (renderer().getBenchmarkController() != null && renderer().getBenchmarkController().isRunning()) {
-            feedback(source, Component.literal("Camera controls are unavailable while a benchmark is running."));
+            feedback(source, Component.translatable("rtxremix.command.camera.benchmark_running"));
             return null;
         }
         return renderer().getCameraController();
@@ -1328,30 +1331,30 @@ public final class RtxClientCommands<S> {
 
     private void sendWaterStatus(S source,
                                  BlockTextureManager textureManager) {
-        feedback(source, Component.literal("Water material:"));
-        feedback(source, Component.literal("  IOR: " + textureManager.getWaterIor()));
-        feedback(source, Component.literal("  Transmittance color: "
-                + textureManager.getWaterTransmittanceR() + ", "
-                + textureManager.getWaterTransmittanceG() + ", "
-                + textureManager.getWaterTransmittanceB()));
-        feedback(source, Component.literal(
-                "  Transmittance distance: " + textureManager.getWaterTransmittanceDistance()));
+        feedback(source, Component.translatable("rtxremix.command.water.status.header"));
+        feedback(source, Component.translatable("rtxremix.command.water.status.ior", textureManager.getWaterIor()));
+        feedback(source, Component.translatable("rtxremix.command.water.status.color",
+                textureManager.getWaterTransmittanceR(),
+                textureManager.getWaterTransmittanceG(),
+                textureManager.getWaterTransmittanceB()));
+        feedback(source, Component.translatable("rtxremix.command.water.status.distance",
+                textureManager.getWaterTransmittanceDistance()));
     }
 
     private void sendCutoutSssStatus(
             S source,
             BlockTextureManager textureManager) {
-        feedback(source, Component.literal("Cutout SSS material:"));
-        feedback(source, Component.literal(
-                "  Active atlas material: " + textureManager.hasCutoutSssAtlasMaterial()));
-        feedback(source, Component.literal(
-                "  Transmission distance: " + textureManager.getCutoutSssTransmissionDistance()));
-        feedback(source, Component.literal("  Anisotropy: " + textureManager.getCutoutSssAnisotropy()));
-        feedback(source, Component.literal("  Fallback albedo: "
-                + textureManager.getCutoutSssAlbedoR() + ", "
-                + textureManager.getCutoutSssAlbedoG() + ", "
-                + textureManager.getCutoutSssAlbedoB()));
-        feedback(source, Component.literal(
-                "  Albedo texture: " + textureManager.isCutoutSssAlbedoTextureEnabled()));
+        feedback(source, Component.translatable("rtxremix.command.sss.status.header"));
+        feedback(source, Component.translatable("rtxremix.command.sss.status.active_atlas_material",
+                textureManager.hasCutoutSssAtlasMaterial()));
+        feedback(source, Component.translatable("rtxremix.command.sss.status.transmission_distance",
+                textureManager.getCutoutSssTransmissionDistance()));
+        feedback(source, Component.translatable("rtxremix.command.sss.status.anisotropy", textureManager.getCutoutSssAnisotropy()));
+        feedback(source, Component.translatable("rtxremix.command.sss.status.albedo",
+                textureManager.getCutoutSssAlbedoR(),
+                textureManager.getCutoutSssAlbedoG(),
+                textureManager.getCutoutSssAlbedoB()));
+        feedback(source, Component.translatable("rtxremix.command.sss.status.albedo_texture",
+                textureManager.isCutoutSssAlbedoTextureEnabled()));
     }
 }

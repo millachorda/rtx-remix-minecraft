@@ -18,6 +18,7 @@ import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
 import com.nvidia.rtxremix.minecraft.camera.CameraController;
 import com.nvidia.rtxremix.minecraft.camera.StillShot;
+import com.nvidia.rtxremix.minecraft.logic.WorldTimeOfDay;
 import jdk.jfr.Event;
 import jdk.jfr.FlightRecorder;
 import jdk.jfr.Label;
@@ -149,6 +150,8 @@ public class BenchmarkController {
     private int stillShotColumns = -1;
     private boolean captureStillShotAtFrameEnd = false;
     private boolean hudHiddenBeforeStills = false;
+    private StillShot stillsReturnScene;
+    private long stillsReturnClock;
     private final AtomicInteger pendingStillShotWrites = new AtomicInteger();
     private final AtomicBoolean stillShotWriteFailed = new AtomicBoolean();
     private int screenshotFrameCount = 5;
@@ -235,9 +238,11 @@ public class BenchmarkController {
             return;
         }
 
-        // Verify the benchmark world exists
+        // A trigger naming the world already loaded runs there; otherwise the benchmark world must exist
         Path worldDir = client.gameDirectory.toPath().resolve("saves").resolve(BENCHMARK_WORLD_NAME);
-        if (!Files.isDirectory(worldDir)) {
+        boolean namesLoadedWorld = client.level != null
+                && triggerNamesLoadedWorld(benchmarkWorldName, CameraController.deriveWorldKey(client));
+        if (!namesLoadedWorld && !Files.isDirectory(worldDir)) {
             LOGGER.warn("Auto-benchmark trigger found but world '{}' does not exist at {}",
                     BENCHMARK_WORLD_NAME, worldDir);
             clearPendingAutoBenchmark();
@@ -256,6 +261,11 @@ public class BenchmarkController {
         }
 
         requestBenchmarkWorldLoad(client, "auto-trigger");
+    }
+
+    /** Whether the trigger's world is the loaded save folder; save folder names are case-insensitive on Windows. */
+    static boolean triggerNamesLoadedWorld(String benchmarkWorld, String loadedWorldKey) {
+        return !benchmarkWorld.isEmpty() && benchmarkWorld.equalsIgnoreCase(loadedWorldKey);
     }
 
     /**
@@ -596,7 +606,8 @@ public class BenchmarkController {
 
     private void notifyPlayer(Minecraft client, String message) {
         if (client.player != null) {
-            client.player.displayClientMessage(Component.literal("[Benchmark] " + message), false);
+            // A client-side chat line, as displayClientMessage(message, false) adds.
+            client.getChatListener().handleSystemMessage(Component.translatable("rtxremix.benchmark.chat", message), false);
         }
     }
 
@@ -658,9 +669,13 @@ public class BenchmarkController {
         pendingFrameTimeIndex = -1;
         finishAfterPendingFrameTime = false;
         perfTimer.setBenchmarkMode(false);
+        boolean stills = stillShots != null;
         endStillShots(Minecraft.getInstance());
         writeBenchmarkStatus("aborted", true);
         restoreWorldSavingAfterBenchmark();
+        if (stills) {
+            releaseStillShotPass(Minecraft.getInstance());
+        }
     }
 
     /**
@@ -1033,6 +1048,8 @@ public class BenchmarkController {
             shots.removeIf(shot -> !shotFilter.contains(shot.name()));
         }
         stillShots = new StillShotSession(shots, shotSettle);
+        stillsReturnScene = captureReturnScene(client);
+        stillsReturnClock = WorldTimeOfDay.get(client.level);
         pendingStillShotWrites.set(0);
         stillShotWriteFailed.set(false);
         disableWorldSavingForBenchmark(client);
@@ -1172,6 +1189,7 @@ public class BenchmarkController {
                 benchmarkDir.toFile(),
                 shot.name() + ".png",
                 client.getMainRenderTarget(),
+                1,
                 text -> {
                     // Runs on the IO worker after the encode; the file is the
                     // verdict, not the message text.
@@ -1194,7 +1212,40 @@ public class BenchmarkController {
         if (exitOnComplete) {
             exitProcess();
         }
+        releaseStillShotPass(client);
+    }
+
+    /**
+     * Gives the session back after a pass that does not exit: world saving,
+     * the pre-pass pose, time, weather, RTX and cloud state, the camera's
+     * storage target, and an idle controller that takes the next trigger.
+     */
+    void releaseStillShotPass(Minecraft client) {
         restoreWorldSavingAfterBenchmark();
+        StillShot scene = stillsReturnScene;
+        stillsReturnScene = null;
+        if (scene != null && client != null && client.player != null && client.level != null) {
+            // shortcut: weather comes back as the same state held for a day, not its old timers; read the level's weather timers if that matters.
+            applyStillShotScene(client, scene);
+            client.player.snapTo(scene.x(), scene.y(), scene.z(), scene.yaw(), scene.pitch());
+            client.player.setDeltaMovement(0.0, 0.0, 0.0);
+            WorldTimeOfDay.set(client, stillsReturnClock);
+        }
+        clearPendingAutoBenchmark();
+        state = State.IDLE;
+    }
+
+    /** The player's pose and the scene state a pass overrides, captured as a shot to apply afterwards. */
+    private static StillShot captureReturnScene(Minecraft client) {
+        LocalPlayer player = client.player;
+        RemixRenderer renderer = MinecraftRuntime.renderer();
+        return new StillShot("return", player.getX(), player.getY(), player.getZ(),
+                player.getYRot(), player.getXRot(),
+                Math.floorMod(WorldTimeOfDay.get(client.level), 24_000L),
+                StillShot.Weather.of(client.level.isRaining(), client.level.isThundering()),
+                MinecraftRuntime.isRtxEnabled(),
+                renderer != null && renderer.getCloudRenderer() != null
+                        && renderer.getCloudRenderer().isProceduralClouds());
     }
 
     /** Hands the HUD back and drops the session; shared by completion, abort, and disconnect. */
@@ -1202,7 +1253,7 @@ public class BenchmarkController {
         if (stillShots == null) {
             return;
         }
-        if (client != null && client.options != null) {
+        if (client != null && client.gui != null) {
             client.options.hideGui = hudHiddenBeforeStills;
         }
         stillShots = null;
@@ -1346,6 +1397,7 @@ public class BenchmarkController {
                 benchmarkDir.toFile(),
                 filename,
                 client.getMainRenderTarget(),
+                1,
                 text -> LOGGER.info("Screenshot: {}", text.getString())
         );
     }

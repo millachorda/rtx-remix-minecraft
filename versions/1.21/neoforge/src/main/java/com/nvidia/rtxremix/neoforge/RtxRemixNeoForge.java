@@ -1,8 +1,15 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.neoforge;
+
+import com.nvidia.rtxremix.minecraft.MinecraftMenus;
+import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /** NeoForge's loader entrypoint. Rendering behavior lives in shared code. */
 @Mod(RtxRemixNeoForge.MOD_ID)
@@ -15,7 +22,7 @@ public final class RtxRemixNeoForge {
                 beacon, buffer -> buffer.writeBlockPos(beacon.getBlockPos())));
         NeoForgeContent.register(modBus);
         NeoForgeNetworking.register(modBus);
-        if (net.neoforged.api.distmarker.Dist.CLIENT == net.neoforged.fml.loading.FMLEnvironment.getDist()) {
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             NeoForgeClientBootstrap.install(modBus);
         }
     }

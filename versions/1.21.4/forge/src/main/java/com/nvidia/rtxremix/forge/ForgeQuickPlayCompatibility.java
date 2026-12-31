@@ -14,11 +14,10 @@ import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
-import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraftforge.common.loot.LootModifierManager;
 
 /**
- * Repairs Forge 52's missing initial server reload on vanilla quick play.
+ * Repairs Forge's missing initial server reload on vanilla quick play.
  *
  * <p>When {@code --quickPlaySingleplayer} opens a world during client startup,
  * Forge can finish {@link MinecraftServer#initServer()} without ever creating
@@ -41,7 +40,7 @@ public final class ForgeQuickPlayCompatibility {
             MinecraftRuntime.LOGGER.warn(
                     "Forge Quick Play compatibility is unavailable because "
                             + "Forge's loot-modifier storage did not match the "
-                            + "supported Forge 52.x structure");
+                            + "supported Forge 54.x structure");
             return;
         }
         LootModifierManager existing = readManager(managerField);
@@ -71,8 +70,6 @@ public final class ForgeQuickPlayCompatibility {
         CompletableFuture<Void> reload = manager.reload(
                 barrier,
                 server.getResourceManager(),
-                InactiveProfiler.INSTANCE,
-                InactiveProfiler.INSTANCE,
                 Util.backgroundExecutor(),
                 server);
         server.managedBlock(reload::isDone);

@@ -41,9 +41,6 @@ public final class ZonePersistentState extends SavedData {
     private static final String SPHERE_SHAPE = "sphere";
     private static final String BOX_SHAPE = "box";
 
-    private static final java.util.function.Function<CompoundTag, ZonePersistentState> TYPE =
-            ZonePersistentState::fromNbt;
-
     private final Map<String, ZoneDefinition> zonesByName = new HashMap<>();
     private final boolean writable;
 
@@ -65,7 +62,8 @@ public final class ZonePersistentState extends SavedData {
      * object it does not need.</p>
      */
     public static ZonePersistentState getOrCreate(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE, DATA_ID);
+        return server.overworld().getDataStorage().computeIfAbsent(
+                ZonePersistentState::fromNbt, ZonePersistentState::new, DATA_ID);
     }
 
     /**
@@ -80,7 +78,7 @@ public final class ZonePersistentState extends SavedData {
      * depends on that behavior staying as it is.</p>
      */
     public static ZonePersistentState getIfPresent(MinecraftServer server) {
-        return server.overworld().getDataStorage().get(TYPE, DATA_ID);
+        return server.overworld().getDataStorage().get(ZonePersistentState::fromNbt, DATA_ID);
     }
 
     /** Immutable, name-sorted copy safe to publish to the client/render registry. */

@@ -129,6 +129,11 @@ public class TerrainState {
          * pass {@code null}; face masks still define inter-section openness.
          */
         public final long[] opacityBitmap;
+        /**
+         * Lazily computed {@link SectionFaceConnectivity} relation for the
+         * occlusion flood; -1 until first read. Render thread only.
+         */
+        long faceConnectivity = -1L;
         private final Map<BlockLightKey, TerrainLight> lights = new HashMap<>();
         private final List<TerrainLight> lightEntries = new ArrayList<>();
         /**

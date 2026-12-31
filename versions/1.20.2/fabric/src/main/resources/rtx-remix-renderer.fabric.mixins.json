@@ -2,21 +2,17 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.nvidia.rtxremix.fabric.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.nvidia.rtxremix.minecraft.RemixMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
   "refmap": "rtx-remix-renderer-refmap.json",
   "mixins": [
-    "CopperBeaconBlockEntityFabricMixin",
-    "WindowFabricMixin",
-    "IndigoMeshFabricMixin",
-    "MultipartBakedModelFabricMixin",
-    "WeightedBakedModelFabricMixin"
+    "CopperBeaconBlockEntityFabricMixin"
   ],
   "client": [
-    "CopperBeaconBlockEntityFabricMixin",
-    "WindowFabricMixin",
     "IndigoMeshFabricMixin",
     "MultipartBakedModelFabricMixin",
-    "WeightedBakedModelFabricMixin"
+    "WeightedBakedModelFabricMixin",
+    "WindowFabricMixin"
   ],
   "injectors": {
     "defaultRequire": 1

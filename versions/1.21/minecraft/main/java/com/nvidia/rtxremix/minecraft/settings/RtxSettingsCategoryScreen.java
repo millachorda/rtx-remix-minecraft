@@ -60,7 +60,7 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
                                 this.font),
                         Button.builder(
                                         Component.translatable("rtxremix.settings.configure"),
-                                        button -> this.minecraft.gui.setScreen(
+                                        button -> this.minecraft.setScreen(
                                                 new RtxBlockLightsScreen(
                                                         this, settings, saveSettings)))
                                 .width(150)
@@ -109,7 +109,7 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
                 .tooltip(profileTooltip(profiles))
                 .width(310)
                 .build();
-        this.list.addBig(profileButton);
+        this.list.addSmall(profileButton, null);
     }
 
     @SuppressWarnings("unchecked")
@@ -121,7 +121,7 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
         if (saveSettings != null) {
             saveSettings.run();
         }
-        this.minecraft.gui.setScreen(
+        this.minecraft.setScreen(
                 new RtxSettingsCategoryScreen(this.lastScreen, settings, saveSettings, category));
     }
 
@@ -183,7 +183,7 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
     }
 
     private void confirmReset() {
-        this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+        this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed) {
                 resetCurrentScreen();
                 if (saveSettings != null) {
@@ -192,11 +192,11 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
                 if (commitTerrainEmission()) {
                     MinecraftRuntime.rebuildTerrainForMaterialSettings();
                 }
-                this.minecraft.gui.setScreen(
+                this.minecraft.setScreen(
                         new RtxSettingsCategoryScreen(
                                 this.lastScreen, settings, saveSettings, category));
             } else {
-                this.minecraft.gui.setScreen(this);
+                this.minecraft.setScreen(this);
             }
         }, Component.translatable("rtxremix.settings.reset.confirm.title",
                         Component.translatable(category.labelKey())),
@@ -252,6 +252,6 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
         if (commitTerrainEmission()) {
             MinecraftRuntime.rebuildTerrainForMaterialSettings();
         }
-        this.minecraft.gui.setScreen(this.lastScreen);
+        this.minecraft.setScreen(this.lastScreen);
     }
 }

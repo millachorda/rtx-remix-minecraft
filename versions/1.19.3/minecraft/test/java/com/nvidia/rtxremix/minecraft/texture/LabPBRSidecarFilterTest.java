@@ -5,9 +5,8 @@
 package com.nvidia.rtxremix.minecraft.texture;
 
 import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.renderer.texture.atlas.SpriteResourceLoader;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -47,13 +46,13 @@ class LabPBRSidecarFilterTest {
     @Test
     void theBaseIsLookedUpInTheSidecarsOwnNamespace() {
         RecordingOutput atlas = new RecordingOutput();
-        atlas.add(Identifier.withDefaultNamespace("block/stone"));
-        atlas.add(Identifier.fromNamespaceAndPath("other", "block/stone_n"));
+        atlas.add(new ResourceLocation("block/stone"));
+        atlas.add(new ResourceLocation("other", "block/stone_n"));
 
         LabPBRSidecarFilter.INSTANCE.run(null, atlas);
 
-        assertEquals(Set.of(Identifier.withDefaultNamespace("block/stone"),
-                Identifier.fromNamespaceAndPath("other", "block/stone_n")), atlas.sprites());
+        assertEquals(Set.of(new ResourceLocation("block/stone"),
+                new ResourceLocation("other", "block/stone_n")), atlas.sprites());
     }
 
     @Test
@@ -80,28 +79,28 @@ class LabPBRSidecarFilterTest {
     private static RecordingOutput atlasOf(String... paths) {
         RecordingOutput output = new RecordingOutput();
         for (String path : paths) {
-            output.add(Identifier.withDefaultNamespace(path));
+            output.add(new ResourceLocation(path));
         }
         return output;
     }
 
-    private static Set<Identifier> ids(String... paths) {
-        Set<Identifier> ids = new HashSet<>();
+    private static Set<ResourceLocation> ids(String... paths) {
+        Set<ResourceLocation> ids = new HashSet<>();
         for (String path : paths) {
-            ids.add(Identifier.withDefaultNamespace(path));
+            ids.add(new ResourceLocation(path));
         }
         return ids;
     }
 
-    /** The sprite list an atlas hands its sources, recording which loaders a source discards. */
+    /** The sprite list an atlas hands its sources, recording which suppliers a source discards. */
     private static final class RecordingOutput implements SpriteSource.Output {
-        private final Map<Identifier, SpriteSource.DiscardableLoader> suppliers = new LinkedHashMap<>();
-        final Set<Identifier> discarded = new HashSet<>();
+        private final Map<ResourceLocation, SpriteSource.SpriteSupplier> suppliers = new LinkedHashMap<>();
+        final Set<ResourceLocation> discarded = new HashSet<>();
 
-        void add(Identifier id) {
-            add(id, new SpriteSource.DiscardableLoader() {
+        void add(ResourceLocation id) {
+            add(id, new SpriteSource.SpriteSupplier() {
                 @Override
-                public SpriteContents get(SpriteResourceLoader loader) {
+                public SpriteContents get() {
                     throw new AssertionError("the filter must not load a sprite");
                 }
 
@@ -112,20 +111,20 @@ class LabPBRSidecarFilterTest {
             });
         }
 
-        Set<Identifier> sprites() {
+        Set<ResourceLocation> sprites() {
             return suppliers.keySet();
         }
 
         @Override
-        public void add(Identifier id, SpriteSource.DiscardableLoader supplier) {
+        public void add(ResourceLocation id, SpriteSource.SpriteSupplier supplier) {
             suppliers.put(id, supplier);
         }
 
         @Override
-        public void removeAll(Predicate<Identifier> predicate) {
-            Iterator<Map.Entry<Identifier, SpriteSource.DiscardableLoader>> entries = suppliers.entrySet().iterator();
+        public void removeAll(Predicate<ResourceLocation> predicate) {
+            Iterator<Map.Entry<ResourceLocation, SpriteSource.SpriteSupplier>> entries = suppliers.entrySet().iterator();
             while (entries.hasNext()) {
-                Map.Entry<Identifier, SpriteSource.DiscardableLoader> entry = entries.next();
+                Map.Entry<ResourceLocation, SpriteSource.SpriteSupplier> entry = entries.next();
                 if (predicate.test(entry.getKey())) {
                     entry.getValue().discard();
                     entries.remove();

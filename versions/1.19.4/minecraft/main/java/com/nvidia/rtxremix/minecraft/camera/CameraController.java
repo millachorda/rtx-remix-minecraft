@@ -4,12 +4,12 @@
  */
 package com.nvidia.rtxremix.minecraft.camera;
 
-import com.nvidia.rtxremix.minecraft.logic.WorldTimeOfDay;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.storage.LevelResource;
@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 
@@ -111,7 +110,7 @@ public final class CameraController {
             } else {
                 advanceRecordingClock(now);
                 long elapsedMs = recordingElapsedMs();
-                CameraPath.Waypoint lastWaypoint = recordedWaypoints.getLast();
+                CameraPath.Waypoint lastWaypoint = recordedWaypoints.get(recordedWaypoints.size() - 1);
                 if (elapsedMs > lastWaypoint.timeMs()) {
                     storeRecordingWaypoint(
                             recordedWaypoints,
@@ -121,7 +120,7 @@ public final class CameraController {
             }
             recordingHudTicks++;
             if (client.player != null && recordingHudTicks % 20 == 0) {
-                client.player.sendOverlayMessage(Component.translatable("rtxremix.camera.overlay", status()));
+                client.player.displayClientMessage(Component.literal("[Camera] " + status()), true);
             }
         }
 
@@ -257,7 +256,7 @@ public final class CameraController {
 
         if (client.level != null) {
             return "world-" + safePathComponent(
-                    client.level.dimension().identifier().toString(),
+                    client.level.dimension().location().toString(),
                     "unknown-dimension"
             );
         }
@@ -343,7 +342,7 @@ public final class CameraController {
         captureExactFinalWaypoint(client);
 
         if (recordedWaypoints.size() < 2
-                || recordedWaypoints.getLast().timeMs() <= recordedWaypoints.getFirst().timeMs()) {
+                || recordedWaypoints.get(recordedWaypoints.size() - 1).timeMs() <= recordedWaypoints.get(0).timeMs()) {
             return fail("Camera recording is too short; record some movement before saving.");
         }
 
@@ -684,7 +683,7 @@ public final class CameraController {
             return null;
         }
 
-        long normalized = normalizeTimeOfDay(WorldTimeOfDay.get(client.level) + deltaTicks);
+        long normalized = normalizeTimeOfDay(client.level.getDayTime() + deltaTicks);
         applyTimeOfDay(client, normalized);
         clearError();
         return normalized;
@@ -722,7 +721,7 @@ public final class CameraController {
         StillShot shot = new StillShot(
                 name, player.getX(), player.getY(), player.getZ(),
                 Mth.wrapDegrees(player.getYRot()), player.getXRot(),
-                normalizeTimeOfDay(WorldTimeOfDay.get(client.level)),
+                normalizeTimeOfDay(client.level.getDayTime()),
                 scene.weather(), scene.rtxEnabled(), scene.proceduralClouds());
         boolean replaced = shots.removeIf(existing -> existing.name().equalsIgnoreCase(name));
         shots.add(shot);
@@ -823,7 +822,7 @@ public final class CameraController {
             return;
         }
         LocalPlayer player = client.player;
-        player.snapTo(shot.x(), shot.y(), shot.z(), shot.yaw(), shot.pitch());
+        player.moveTo(shot.x(), shot.y(), shot.z(), shot.yaw(), shot.pitch());
         player.setDeltaMovement(0.0, 0.0, 0.0);
         applyTimeOfDay(client, shot.timeOfDay());
     }
@@ -844,8 +843,8 @@ public final class CameraController {
             if (serverPlayer == null) {
                 return;
             }
-            serverPlayer.teleportTo(serverPlayer.level(),
-                    shot.x(), shot.y(), shot.z(), Set.of(), shot.yaw(), shot.pitch(), true);
+            serverPlayer.teleportTo(serverPlayer.getLevel(),
+                    shot.x(), shot.y(), shot.z(), shot.yaw(), shot.pitch());
             serverPlayer.setDeltaMovement(0.0, 0.0, 0.0);
         });
     }
@@ -1162,7 +1161,7 @@ public final class CameraController {
     ) {
         Long timeOfDay = client.level == null
                 ? null
-                : normalizeTimeOfDay(WorldTimeOfDay.get(client.level));
+                : normalizeTimeOfDay(client.level.getDayTime());
         return new CameraPath.Waypoint(
                 timeMs,
                 player.getX(),
@@ -1181,7 +1180,7 @@ public final class CameraController {
         // Keep Minecraft's previous/current entity transforms identical so
         // Camera.update() does not interpolate that pose a second time against
         // the 20 Hz client-tick history.
-        player.snapTo(
+        player.moveTo(
                 sample.x(),
                 sample.y(),
                 sample.z(),
@@ -1195,9 +1194,17 @@ public final class CameraController {
     }
 
     private static void applyTimeOfDay(Minecraft client, long timeOfDay) {
-        // The client copy and the integrated server's clock, as setDayTime did on the
-        // client level and every server level; see WorldTimeOfDay.
-        WorldTimeOfDay.set(client, normalizeTimeOfDay(timeOfDay));
+        long normalized = normalizeTimeOfDay(timeOfDay);
+        if (client.level != null) {
+            client.level.setDayTime(normalized);
+        }
+
+        MinecraftServer server = client.getSingleplayerServer();
+        if (server != null) {
+            for (ServerLevel world : server.getAllLevels()) {
+                world.setDayTime(normalized);
+            }
+        }
     }
 
     private static long normalizeTimeOfDay(long timeOfDay) {
@@ -1220,8 +1227,8 @@ public final class CameraController {
      */
     private static boolean isPausedOrWillPause(Minecraft client) {
         MinecraftServer server = client.getSingleplayerServer();
-        boolean screenPauses = client.gui.screen() != null && client.gui.screen().isPauseScreen();
-        boolean overlayPauses = client.gui.overlay() != null && client.gui.overlay().isPausing();
+        boolean screenPauses = client.screen != null && client.screen.isPauseScreen();
+        boolean overlayPauses = client.getOverlay() != null && client.getOverlay().isPauseScreen();
         return isPausedOrWillPause(
                 client.isPaused(),
                 client.hasSingleplayerServer(),

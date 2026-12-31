@@ -8,9 +8,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.entity.EntityRenderContext;
 import com.nvidia.rtxremix.minecraft.entity.RemixCapturingConsumer;
+import com.nvidia.rtxremix.minecraft.entity.UvMapping;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SpriteCoordinateExpander;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Intercepts {@code ModelPart.Cuboid.renderCuboid()} so a cuboid reaches the Remix
+ * Intercepts {@code ModelPart.Cube.compile()} so a cuboid reaches the Remix
  * capture as the immutable object it is rather than as expanded vertices.
  *
  * <p>When the active {@link VertexConsumer} is a {@link RemixCapturingConsumer}
@@ -33,7 +33,7 @@ public class CuboidMixin {
 
     @Shadow
     @Final
-    private ModelPart.Polygon[] polygons;
+    public ModelPart.Polygon[] polygons;
 
     @Inject(method = "compile", at = @At("HEAD"), cancellable = true)
     private void rtxremix$onRenderCuboid(PoseStack.Pose entry, VertexConsumer vertexConsumer,
@@ -44,12 +44,12 @@ public class CuboidMixin {
         // The capture reproduces that remap when it rebuilds the cuboid, so the
         // wrapper is looked through and the sprite travels with the part: one cuboid
         // is baked once and painted with many sprites, so the sprite is part of the
-        // part's identity. A wrapper around anything else, such as the glint union
-        // ItemRenderer builds, is left to vanilla.
+        // part's identity. A wrapper around anything else, such as the sheeted
+        // decal a crumbling overlay draws through, is left to vanilla.
         VertexConsumer target = vertexConsumer;
-        TextureAtlasSprite sprite = null;
+        UvMapping sprite = null;
         if (target instanceof SpriteCoordinateExpander wrapped) {
-            sprite = wrapped.sprite;
+            sprite = (UvMapping) wrapped.sprite;
             target = wrapped.delegate;
         }
         if (!(target instanceof RemixCapturingConsumer consumer)) {

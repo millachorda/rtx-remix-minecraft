@@ -26,6 +26,7 @@ import jdk.jfr.Recording;
 import jdk.jfr.RecordingState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -340,10 +341,15 @@ public class BenchmarkController {
 
         try {
             WorldOpenFlows loader = client.createWorldOpenFlows();
-            loader.openWorld(BENCHMARK_WORLD_NAME, () -> {
-                LOGGER.warn("World load was cancelled");
-                clearPendingAutoBenchmark();
-            });
+            // Vanilla shows the parent screen again only when the load is cancelled.
+            loader.loadLevel(new TitleScreen() {
+                @Override
+                public void added() {
+                    super.added();
+                    LOGGER.warn("World load was cancelled");
+                    clearPendingAutoBenchmark();
+                }
+            }, BENCHMARK_WORLD_NAME);
         } catch (Exception e) {
             LOGGER.error("Failed to auto-load benchmark world", e);
             clearPendingAutoBenchmark();

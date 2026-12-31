@@ -15,14 +15,20 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
 import net.minecraft.world.level.block.RedstoneWallTorchBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Built-in block light rules. Resource packs can override these by using the same rule path.
@@ -31,6 +37,20 @@ final class BlockLightDefaults {
     static final float DEFAULT_AUTHORED_INTENSITY_MULTIPLIER = 5.0f;
     static final float TORCH_AUTHORED_INTENSITY_MULTIPLIER = 7.5f;
     static final float CAMPFIRE_AUTHORED_INTENSITY_MULTIPLIER = 7.5f;
+    /**
+     * A lantern is level 15 against a torch's 14, and its flame sits inside a
+     * housing whose faces hide about half of the sphere, so it is authored a
+     * step above the torch.
+     */
+    static final float LANTERN_AUTHORED_INTENSITY_MULTIPLIER = 9.0f;
+    /**
+     * Wide enough to reach 1/16 past the lantern body's 3/16 half-width, so the
+     * cage faces never enclose the whole emitter.
+     */
+    static final float LANTERN_RADIUS = 0.25f;
+    /** Flame height: the middle of the body, which spans y 0..7 px standing and 1..8 px hanging. */
+    static final float LANTERN_STANDING_Y = 3.5f / 16.0f;
+    static final float LANTERN_HANGING_Y = 4.5f / 16.0f;
     static final float THIN_SPHERE_RADIUS_SCALE = 0.4f;
     static final float THIN_SPHERE_INTENSITY_SCALE = 3.0f;
     /** Pre-scale emitter radius of a torch's flame, shared with the light reach calibration. */
@@ -42,6 +62,7 @@ final class BlockLightDefaults {
     private static final LightEntry.ColorOverride REDSTONE_COLOR = LightEntry.ColorOverride.of(1.0f, 0.15f, 0.02f);
     private static final LightEntry.ColorOverride CONDUIT_COLOR = LightEntry.ColorOverride.of(0.45f, 0.9f, 1.0f);
     private static final LightEntry.ColorOverride AMETHYST_COLOR = LightEntry.ColorOverride.of(0.65f, 0.35f, 1.0f);
+    static final LightEntry.ColorOverride OTHER_LIGHT_COLOR = LightEntry.ColorOverride.of(1.0f, 0.85f, 0.65f);
 
     // Shared beacon geometry and path-specific radiance tuning live in
     // BeaconBeam; the block_display lighthouse remains independent.
@@ -56,6 +77,7 @@ final class BlockLightDefaults {
         // even for a caller that only wants a constant such as TORCH_COLOR.
         Set<Block> candles = candleBlocks();
         Set<Block> candleCakes = candleCakeBlocks();
+        Set<Block> withoutFallbackLight = blocksWithoutFallbackLight();
         add(rules, "torch", exact(Blocks.TORCH),
                 (id, state, pos, centroid) -> List.of(thinSphere(id, 0, state, pos, 0.5f, 0.7f, 0.5f, TORCH_RADIUS, TORCH_COLOR)),
                 TORCH_AUTHORED_INTENSITY_MULTIPLIER);
@@ -96,6 +118,20 @@ final class BlockLightDefaults {
                 BlockLightDefaults::candles);
         add(rules, "candle_cakes", state -> candleCakes.contains(state.getBlock()) && state.getValue(BlockStateProperties.LIT),
                 (id, state, pos, centroid) -> List.of(thinSphere(id, 0, state, pos, 0.5f, 1.0f, 0.5f, 0.08f, null)));
+        add(rules, "lantern", exact(Blocks.LANTERN),
+                (id, state, pos, centroid) -> List.of(lantern(id, state, pos, TORCH_COLOR)),
+                LANTERN_AUTHORED_INTENSITY_MULTIPLIER);
+        add(rules, "soul_lantern", exact(Blocks.SOUL_LANTERN),
+                (id, state, pos, centroid) -> List.of(lantern(id, state, pos, SOUL_COLOR)),
+                LANTERN_AUTHORED_INTENSITY_MULTIPLIER);
+        // Must stay the only fallback rule and be added last: it yields to every
+        // other rule, so the catalog decides per state whether it applies.
+        ResourceLocation otherId = BlockLightRuleIds.builtIn("other_light_blocks");
+        rules.put(otherId, BlockLightRuleManager.fallbackRule(
+                otherId,
+                state -> eligibleForFallbackLight(state, withoutFallbackLight),
+                withAuthoredMultiplier(BlockLightDefaults::otherLightBlock,
+                        DEFAULT_AUTHORED_INTENSITY_MULTIPLIER)));
         BlockLightIntensityControls.validateBuiltInRules(rules.keySet());
         return Collections.unmodifiableMap(new LinkedHashMap<>(rules));
     }
@@ -124,12 +160,17 @@ final class BlockLightDefaults {
         rules.put(id, BlockLightRuleManager.rule(
                 id,
                 matcher,
-                (ruleId, state, pos, sampler) -> resolver
-                        .resolve(ruleId, state, pos, sampler)
-                        .stream()
-                        .map(entry -> entry.withAuthoredIntensityMultiplier(
-                                authoredIntensityMultiplier))
-                        .toList()));
+                withAuthoredMultiplier(resolver, authoredIntensityMultiplier)));
+    }
+
+    private static BlockLightRuleManager.Resolver withAuthoredMultiplier(
+            BlockLightRuleManager.Resolver resolver, float authoredIntensityMultiplier) {
+        return (ruleId, state, pos, sampler) -> resolver
+                .resolve(ruleId, state, pos, sampler)
+                .stream()
+                .map(entry -> entry.withAuthoredIntensityMultiplier(
+                        authoredIntensityMultiplier))
+                .toList();
     }
 
     private static Predicate<BlockState> exact(Block block) {
@@ -159,6 +200,73 @@ final class BlockLightDefaults {
                 0.92f,
                 0.5f + 0.27f * facing.getStepZ(),
                 0.2f, color);
+    }
+
+    private static LightEntry lantern(ResourceLocation id, BlockState state, BlockPos pos,
+                                      LightEntry.ColorOverride color) {
+        float y = state.getValue(LanternBlock.HANGING) ? LANTERN_HANGING_Y : LANTERN_STANDING_Y;
+        return sphere(id, 0, state, pos, 0.5f, y, 0.5f, LANTERN_RADIUS, color, null);
+    }
+
+    /**
+     * Runs once per registered block state when the rule catalog is built,
+     * never during capture. The light level is checked first so the shape is
+     * only computed for the few states that emit.
+     */
+    private static boolean eligibleForFallbackLight(BlockState state, Set<Block> excluded) {
+        int emission = state.getLightEmission();
+        if (emission < FallbackBlockLightPolicy.MIN_LIGHT_LEVEL) {
+            return false;
+        }
+        Block block = state.getBlock();
+        return FallbackBlockLightPolicy.eligible(
+                emission,
+                block instanceof LiquidBlock,
+                block instanceof BaseFireBlock,
+                state.isSolidRender(),
+                excluded.contains(block)
+                        || block instanceof SpotLightBlock
+                        || block instanceof OverridesItemLight);
+    }
+
+    private static List<LightEntry> otherLightBlock(ResourceLocation id, BlockState state, BlockPos pos,
+                                                    BlockLightRuleManager.ModelSampler sampler) {
+        float[] s = fallbackSphere(state);
+        return List.of(sphere(id, 0, state, pos, s[0], s[1], s[2], s[3], OTHER_LIGHT_COLOR, null));
+    }
+
+    private static float[] fallbackSphere(BlockState state) {
+        try {
+            VoxelShape shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+            if (shape.isEmpty()) {
+                shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+            }
+            if (!shape.isEmpty()) {
+                AABB b = shape.bounds();
+                return FallbackBlockLightPolicy.sphere(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+            }
+        } catch (RuntimeException e) {
+            // A modded shape that needs a real level: light it from the block centre.
+        }
+        return FallbackBlockLightPolicy.sphere(0, 0, 0, 0, 0, 0);
+    }
+
+    /**
+     * Light emitters the fallback rule leaves alone: they cast no analytic
+     * light by design (many per area would dilute the sampler's candidate
+     * pool, see {@code BuiltinEmissionPolicy}), are portal surfaces, or would
+     * enclose the sphere in an opaque block-entity model.
+     */
+    private static Set<Block> blocksWithoutFallbackLight() {
+        return Set.of(
+                Blocks.SEA_PICKLE,
+                Blocks.GLOW_LICHEN,
+                Blocks.CAVE_VINES,
+                Blocks.CAVE_VINES_PLANT,
+                Blocks.NETHER_PORTAL,
+                Blocks.END_PORTAL,
+                Blocks.END_GATEWAY,
+                Blocks.ENDER_CHEST);
     }
 
     private static LightEntry endRod(ResourceLocation id, BlockState state, BlockPos pos) {
@@ -196,11 +304,12 @@ final class BlockLightDefaults {
 
     private static Set<Block> candleBlocks() {
         return Set.of(
-                Blocks.CANDLE, Blocks.WHITE_CANDLE, Blocks.ORANGE_CANDLE, Blocks.MAGENTA_CANDLE,
-                Blocks.LIGHT_BLUE_CANDLE, Blocks.YELLOW_CANDLE, Blocks.LIME_CANDLE, Blocks.PINK_CANDLE,
-                Blocks.GRAY_CANDLE, Blocks.LIGHT_GRAY_CANDLE, Blocks.CYAN_CANDLE, Blocks.PURPLE_CANDLE,
-                Blocks.BLUE_CANDLE, Blocks.BROWN_CANDLE, Blocks.GREEN_CANDLE, Blocks.RED_CANDLE,
-                Blocks.BLACK_CANDLE);
+                Blocks.CANDLE, Blocks.WHITE_CANDLE, Blocks.ORANGE_CANDLE,
+                Blocks.MAGENTA_CANDLE, Blocks.LIGHT_BLUE_CANDLE, Blocks.YELLOW_CANDLE,
+                Blocks.LIME_CANDLE, Blocks.PINK_CANDLE, Blocks.GRAY_CANDLE,
+                Blocks.LIGHT_GRAY_CANDLE, Blocks.CYAN_CANDLE, Blocks.PURPLE_CANDLE,
+                Blocks.BLUE_CANDLE, Blocks.BROWN_CANDLE, Blocks.GREEN_CANDLE,
+                Blocks.RED_CANDLE, Blocks.BLACK_CANDLE);
     }
 
     private static Set<Block> candleCakeBlocks() {

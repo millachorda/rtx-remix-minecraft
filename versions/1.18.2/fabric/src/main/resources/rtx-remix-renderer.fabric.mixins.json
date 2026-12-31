@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.nvidia.rtxremix.fabric.mixin",
+  "plugin": "com.nvidia.rtxremix.minecraft.RemixMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "rtx-remix-renderer-refmap.json",
   "mixins": [

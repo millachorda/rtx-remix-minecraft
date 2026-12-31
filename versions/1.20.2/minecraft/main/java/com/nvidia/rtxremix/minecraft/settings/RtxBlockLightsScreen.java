@@ -15,12 +15,11 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 /** Two-column editor for built-in block-light intensity multipliers. */
-final class RtxBlockLightsScreen extends OptionsSubScreen {
+final class RtxBlockLightsScreen extends RtxOptionsSubScreen {
 
     private final RtxSettings settings;
     private final Runnable saveSettings;
@@ -86,7 +85,7 @@ final class RtxBlockLightsScreen extends OptionsSubScreen {
 
     private void confirmReset() {
         boolean pendingChanged = commitPendingValues();
-        this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+        this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
             boolean rebuild = pendingChanged;
             if (confirmed) {
                 rebuild |= settings.hasOverrides(SettingGroup.BLOCK_LIGHTS);
@@ -98,7 +97,7 @@ final class RtxBlockLightsScreen extends OptionsSubScreen {
             if (rebuild) {
                 MinecraftRuntime.rebuildLoadedTerrain();
             }
-            this.minecraft.gui.setScreen(new RtxBlockLightsScreen(this.lastScreen, settings, saveSettings));
+            this.minecraft.setScreen(new RtxBlockLightsScreen(this.lastScreen, settings, saveSettings));
         }, Component.translatable(
                         "rtxremix.settings.reset.confirm.title",
                         Component.translatable("rtxremix.settings.blockLights.title")),
@@ -116,6 +115,6 @@ final class RtxBlockLightsScreen extends OptionsSubScreen {
         if (changed) {
             MinecraftRuntime.rebuildLoadedTerrain();
         }
-        this.minecraft.gui.setScreen(this.lastScreen);
+        this.minecraft.setScreen(this.lastScreen);
     }
 }

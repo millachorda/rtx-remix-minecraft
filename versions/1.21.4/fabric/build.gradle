@@ -39,7 +39,7 @@ loom {
     // Loom 1.15+ disabled the mixin annotation processor by default. We use
     // mixins extensively (see the selected Minecraft module's mixin config),
     // so explicitly opt back into the legacy AP via the `mixin` extension's
-    // useLegacyMixinAP flag. The previous defaultRefmapName setting is no
+    // useLegacyMixinAp flag. The previous defaultRefmapName setting is no
     // longer needed. Without it, Loom derives the refmap name from the
     // project; our mixins.json doesn't reference the refmap by literal name,
     // so the auto-derived name works fine.
@@ -58,8 +58,8 @@ loom {
                 // recording keeps its earliest frames.
                 def jfrRecording = "name=rtx-benchmark,settings=profile,disk=true,dumponexit=false,maxsize=0"
                 if (benchmarkJfrThrowables.get().toBoolean()) {
-                    jfrRecording += ",jdk.JavaExceptionThrow#enabled=true,jdk.JavaExceptionThrow#stackTrace=true",
-                            "jdk.JavaErrorThrow#enabled=true,jdk.JavaErrorThrow#stackTrace=true"
+                    jfrRecording += ",jdk.JavaExceptionThrow#enabled=true,jdk.JavaExceptionThrow#stackTrace=true"
+                    jfrRecording += ",jdk.JavaErrorThrow#enabled=true,jdk.JavaErrorThrow#stackTrace=true"
                 }
                 vmArgs "-Drtxremix.benchmark.jfrPath=${jfrPath}",
                        "-Drtxremix.profile.javaPhases=true",
@@ -112,7 +112,7 @@ dependencies {
     fabricTestRuntime "net.fabricmc:fabric-loader-junit:${fabricLoaderVersion}"
 }
 
-tasks.register('fabricTest', Test) {
+def fabricTest = tasks.register('fabricTest', Test) {
     group = 'verification'
     description = 'Runs renderer integration tests under Fabric Loader.'
     testClassesDirs = sourceSets.test.output.classesDirs

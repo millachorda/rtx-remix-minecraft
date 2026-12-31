@@ -5,12 +5,13 @@
 package com.nvidia.rtxremix.neoforge;
 
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
+import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** NeoForge transport for shared gameplay payloads. */
@@ -25,23 +26,26 @@ public final class NeoForgeNetworking {
     }
 
     private static void onRegisterPayloadHandlers(
-            RegisterPayloadHandlersEvent event) {
-        event.registrar(PROTOCOL)
+            RegisterPayloadHandlerEvent event) {
+        event.registrar(MinecraftPlatform.RESOURCE_NAMESPACE)
+                .versioned(PROTOCOL)
                 .optional()
-                .playToServer(
+                .play(
                         CopperBeaconUpdatePayload.ID,
-                        CopperBeaconUpdatePayload.PACKET_CODEC,
-                        (payload, context) ->
-                                MinecraftNetworking.handleServerPayload(
-                                        (ServerPlayer) context.player(), payload));
+                        CopperBeaconUpdatePayload::read,
+                        handler -> handler.server((payload, context) ->
+                                context.workHandler().execute(() ->
+                                        MinecraftNetworking.handleServerPayload(
+                                                (ServerPlayer) context.player().orElse(null),
+                                                payload))));
     }
 
     public static void installClientSender() {
         MinecraftNetworking.installClientSender(payload -> {
             var listener = Minecraft.getInstance().getConnection();
             if (listener != null
-                    && NetworkRegistry.hasChannel(listener, payload.type().id())) {
-                ClientPacketDistributor.sendToServer(payload);
+                    && NetworkRegistry.getInstance().isConnected(listener, payload.id())) {
+                PacketDistributor.SERVER.noArg().send(payload);
             }
         });
     }

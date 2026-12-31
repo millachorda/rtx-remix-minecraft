@@ -12,14 +12,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+import java.util.LinkedHashSet;
 import net.minecraft.client.renderer.SectionOcclusionGraph.GraphStorage;
+import net.minecraft.client.renderer.SectionOcclusionGraph.Node;
 import net.minecraft.client.renderer.SectionOcclusionGraph.SectionToNodeMap;
 
 /**
  * Builds vanilla's visibility state on the buffers {@link VisibilityGraphBuffers} keeps
- * across walks instead of a fresh node array sized to the whole storage and a fresh
- * waiting-for-chunk map. Vanilla's fields and readers are unchanged; they see a
- * {@code SectionToNodeMap} and a map, as before. The section octree stays vanilla's own.
+ * across walks instead of three fresh collections sized to the whole storage. Vanilla's
+ * fields and readers are unchanged; they see a {@code LinkedHashSet}, a {@code ChunkInfoList}
+ * and a map, as before.
  */
 @Mixin(GraphStorage.class)
 public abstract class RenderableChunksMixin implements RenderableChunksBuffers {
@@ -29,10 +31,17 @@ public abstract class RenderableChunksMixin implements RenderableChunksBuffers {
     @Redirect(
             method = "<init>",
             at = @At(value = "NEW", target = "(I)Lnet/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap;"))
-    private SectionToNodeMap rtxremix$reusedNodeMap(int sectionCount) {
+    private SectionToNodeMap rtxremix$reusedInfoList(int chunkCount) {
         VisibilityGraphBuffers.Buffers buffers = VisibilityGraphBuffers.current();
         rtxremix$infoPool = buffers.infoPool;
         return buffers.infos;
+    }
+
+    @Redirect(
+            method = "<init>",
+            at = @At(value = "NEW", target = "(I)Ljava/util/LinkedHashSet;"))
+    private LinkedHashSet<Node> rtxremix$reusedChunkSet(int chunkCount) {
+        return VisibilityGraphBuffers.current().chunks;
     }
 
     @Redirect(
@@ -41,8 +50,8 @@ public abstract class RenderableChunksMixin implements RenderableChunksBuffers {
                     value = "NEW",
                     target = "()Lit/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap;",
                     remap = false))
-    private Long2ObjectOpenHashMap<?> rtxremix$reusedWaitingForChunkLoads() {
-        return VisibilityGraphBuffers.current().waitingForChunkLoads;
+    private Long2ObjectOpenHashMap<?> rtxremix$reusedUnbuiltNeighbours() {
+        return VisibilityGraphBuffers.current().unbuiltNeighbours;
     }
 
     @Override

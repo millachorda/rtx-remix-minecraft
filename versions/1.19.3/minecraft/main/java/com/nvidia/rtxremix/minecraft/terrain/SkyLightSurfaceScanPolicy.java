@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>Kill switch: {@code -Drtxremix.light.vanillaSurfaceScan=true} restores the full walk.
  */
+// shortcut: this version has no surface scan to seed, so the count the renderer reads stays 0.
 public final class SkyLightSurfaceScanPolicy {
     public static final String PROPERTY = "rtxremix.light.vanillaSurfaceScan";
 

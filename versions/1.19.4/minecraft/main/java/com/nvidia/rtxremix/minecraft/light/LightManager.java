@@ -22,7 +22,6 @@ import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.sky.SkyLightRenderer;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
@@ -34,12 +33,12 @@ import java.util.Objects;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -52,7 +51,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -332,7 +330,7 @@ public class LightManager {
 
         firstPersonShadowModelOffset = shadowModelPlacement.resolve(
                 world, camera, player, constraints, frameDtSeconds);
-        Vec3 displacedHeadCenter = camera.position().add(firstPersonShadowModelOffset);
+        Vec3 displacedHeadCenter = camera.getPosition().add(firstPersonShadowModelOffset);
 
         // The rig lights surfaces but never the air. A first-person emitter is
         // locked to the camera, and the volumetric grid reuses the previous
@@ -517,25 +515,17 @@ public class LightManager {
      * correctly for one viewer and wrong for every other.
      */
     private void ensureDisplayBeaconLight(Display.BlockDisplay display, float tickDelta) {
-        Display.BlockDisplay.BlockRenderState data = display.blockRenderState();
-        if (data == null) return;
-
-        BlockState state = data.blockState();
+        BlockState state = display.getBlockState();
         if (!(state.getBlock() instanceof SpotLightBlock beacon)) return;
 
         int luminance = state.getLightEmission();
         if (luminance <= 0) return;
 
-        // Rendering data arrives a tick after the entity spawns; until then there
-        // is no transformation to read and the beam would be misplaced.
-        Display.RenderState renderState = display.renderState();
-        if (renderState == null) return;
-
         EntityLightKey key = EntityLightKey.blockDisplay(display.getId());
 
         Transformation transform =
-                renderState.transformation().get(display.calculateInterpolationProgress(tickDelta));
-        Matrix4fc matrix = transform.getMatrix();
+                display.transformation(display.calculateInterpolationProgress(tickDelta));
+        Matrix4f matrix = transform.getMatrix();
 
         // Matches DisplayEntityRenderer.getBillboardRotation for BillboardMode.FIXED.
         float yaw = Mth.rotLerp(tickDelta, display.yRotO, display.getYRot());
@@ -712,7 +702,7 @@ public class LightManager {
                 lensOffsetDirection.scale(BeaconBeam.HELD_LENS_OFFSET));
         float coneAngle = BeaconBeam.CONE_ANGLE_DEGREES;
         if (localFirstPerson && collisionWorld != null && collisionCamera != null) {
-            Vec3 collisionOrigin = collisionCamera.position();
+            Vec3 collisionOrigin = collisionCamera.getPosition();
             Vec3 preferredOffset = pos.subtract(collisionOrigin);
             double preferredDistance = preferredOffset.length();
             if (preferredDistance > 1.0e-6) {
@@ -856,11 +846,11 @@ public class LightManager {
                 : entry.lightLevel() * LightPowerPolicy.RADIANCE_PER_LIGHT_LEVEL;
         baseIntensity *= entry.authoredIntensityMultiplier();
         return BlockLightIntensityControls.apply(
-                Identifier.parse(entry.key().ruleId()), baseIntensity);
+                new ResourceLocation(entry.key().ruleId()), baseIntensity);
     }
 
     private float[] itemLightColor(Block block) {
-        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
         return textures.getLightColorForBlock(id.getNamespace(), id.getPath());
     }
 
@@ -948,16 +938,11 @@ public class LightManager {
     // ================================================================
 
     private void updateSkyLight(ClientLevel world) {
-        // Only an overworld skybox has a sun and a moon. The End and the Nether pin their
-        // time, so evaluating them would light a permanent noon or midnight that vanilla
-        // never draws. The sun angle is the dimension's timeline value in degrees, 0 at
-        // noon, which is the celestial angle times 360. It is a positional attribute,
-        // read at the camera as vanilla's sky does.
+        // Only a NORMAL sky has a sun and a moon. The End and the Nether pin their time, so
+        // evaluating them would light a permanent noon or midnight that vanilla never draws.
         skyLights.update(
-                world.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD,
-                world.environmentAttributes().getValue(
-                        EnvironmentAttributes.SUN_ANGLE,
-                        Minecraft.getInstance().gameRenderer.mainCamera().position()) / 360.0f,
+                world.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL,
+                world.getTimeOfDay(0f),
                 world.getRainLevel(0.0f),
                 world.getThunderLevel(0.0f));
     }

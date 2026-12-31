@@ -38,6 +38,7 @@
         "FoliageColorsMixin",
         "FrustumAccessor",
         "GameRendererMixin",
+        "GlContextCheckMixin",
         "GlStateManagerUploadMixin",
         "GlyphAtlasTextureMixin",
         "GrassColorsMixin",

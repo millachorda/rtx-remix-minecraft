@@ -93,7 +93,6 @@ loom {
 def fabricApiCoordinate =
         "${loaderState.api.coordinate}:${loaderState.api.version}"
 def fabricLoaderVersion = loaderState.loader.version
-// 1.20.1 pins: Fabric Loader 0.15.11, Fabric API 0.92.2+1.20.1
 
 configurations {
     fabricTestRuntime {
@@ -108,10 +107,6 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
 
     modImplementation fabricApiCoordinate
-
-    // MixinExtras for WrapOperation/WrapMethod
-    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
-    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
 
     // Testing
     fabricTestRuntime "net.fabricmc:fabric-loader-junit:${fabricLoaderVersion}"

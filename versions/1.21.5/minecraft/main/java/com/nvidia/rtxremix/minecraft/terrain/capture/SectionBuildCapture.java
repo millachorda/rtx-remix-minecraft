@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.chunk.RenderChunkRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -76,24 +75,21 @@ public final class SectionBuildCapture {
         return CAPTURE_FOR_BUILD.get();
     }
 
-    /** Captures one block while preserving vanilla's opacity result. */
-    public static boolean captureBlock(BlockState state, BlockGetter world, BlockPos pos) {
-        boolean opaque = state.isSolidRender(world, pos);
+    /**
+     * Reads one block of the section loop and captures it. Vanilla's loop reads every
+     * position, air included, exactly once through the region; the returned state is
+     * vanilla's, unchanged.
+     */
+    public static BlockState captureBlock(RenderChunkRegion region, BlockPos pos) {
+        BlockState state = region.getBlockState(pos);
         BlockQuadEmitter emitter = BlockQuadEmitter.current();
         if (emitter != null && emitter.isActive()) {
-            emitter.processBlock(state, world, pos, opaque);
+            emitter.processBlock(state, region, pos, state.isSolidRender());
             if (BlockQuadEmitter.getRenderTypeCached(state) == RenderShape.MODEL) {
-                emitter.emitBlock(state, pos, (BlockAndTintGetter) world);
+                emitter.emitBlock(state, pos, region);
             }
         }
-        return opaque;
-    }
-
-    /** Suppresses vanilla block geometry only for a Remix capture build. */
-    public static RenderShape renderShapeForVanilla(BlockState state) {
-        return isCapturing()
-                ? RenderShape.INVISIBLE
-                : BlockQuadEmitter.getRenderTypeCached(state);
+        return state;
     }
 
     /** Captures a fluid or delegates to vanilla when capture is disabled. */

@@ -78,7 +78,7 @@ public final class SectionBuildCapture {
 
     /** Captures one block while preserving vanilla's opacity result. */
     public static boolean captureBlock(BlockState state, BlockGetter world, BlockPos pos) {
-        boolean opaque = state.isSolidRender(world, pos);
+        boolean opaque = state.isSolidRender();
         BlockQuadEmitter emitter = BlockQuadEmitter.current();
         if (emitter != null && emitter.isActive()) {
             emitter.processBlock(state, world, pos, opaque);

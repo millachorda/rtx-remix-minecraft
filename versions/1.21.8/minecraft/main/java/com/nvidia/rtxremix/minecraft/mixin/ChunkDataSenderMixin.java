@@ -181,7 +181,7 @@ public abstract class ChunkDataSenderMixin {
             return;
         }
         ChunkPos centre = player.chunkPosition();
-        int ringRadius = LocalChunkBatchPacing.clientRingRadius(player.server.getPlayerList().getViewDistance());
+        int ringRadius = LocalChunkBatchPacing.clientRingRadius(player.level().getServer().getPlayerList().getViewDistance());
         int sent = rtxremix$unloads.drain(
                 LocalChunkBatchPacing.unloadBatchSize(rtxremix$unloads.size()),
                 key -> centre.getChessboardDistance(ChunkPos.getX(key), ChunkPos.getZ(key)) >= ringRadius,

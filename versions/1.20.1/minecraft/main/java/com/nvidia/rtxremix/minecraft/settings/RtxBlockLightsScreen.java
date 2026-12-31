@@ -12,15 +12,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 /** Two-column editor for built-in block-light intensity multipliers. */
-final class RtxBlockLightsScreen extends OptionsSubScreen {
+final class RtxBlockLightsScreen extends RtxOptionsSubScreen {
 
     private final RtxSettings settings;
     private final Runnable saveSettings;
@@ -66,14 +64,13 @@ final class RtxBlockLightsScreen extends OptionsSubScreen {
 
     @Override
     protected void addFooter() {
-        LinearLayout footer = LinearLayout.horizontal().spacing(8);
-        footer.addChild(Button.builder(
-                        Component.translatable("rtxremix.settings.reset"), button -> confirmReset())
-                .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.reset.tip")))
-                .width(98)
-                .build());
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
-        this.layout.addToFooter(footer);
+        this.addFooterButtons(
+                Button.builder(
+                                Component.translatable("rtxremix.settings.reset"), button -> confirmReset())
+                        .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.reset.tip")))
+                        .width(98)
+                        .build(),
+                Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
     }
 
     private boolean commitPendingValues() {

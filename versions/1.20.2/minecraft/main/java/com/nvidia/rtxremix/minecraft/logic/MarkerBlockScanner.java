@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,12 +63,12 @@ public final class MarkerBlockScanner {
                 HashSet<Long> visited = new HashSet<>();
                 for (var player : world.players()) {
                     ChunkPos center = player.chunkPosition();
-                    for (int cx = center.x() - viewDistance; cx <= center.x() + viewDistance; cx++) {
-                        for (int cz = center.z() - viewDistance; cz <= center.z() + viewDistance; cz++) {
+                    for (int cx = center.x - viewDistance; cx <= center.x + viewDistance; cx++) {
+                        for (int cz = center.z - viewDistance; cz <= center.z + viewDistance; cz++) {
                             if (!sessionIsCurrent.getAsBoolean()) {
                                 return;
                             }
-                            if (!visited.add(ChunkPos.pack(cx, cz))) {
+                            if (!visited.add(ChunkPos.asLong(cx, cz))) {
                                 continue;
                             }
                             ChunkAccess chunk = world.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false);

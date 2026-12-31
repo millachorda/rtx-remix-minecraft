@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DirectQuadWriterTest {
 
-    private static final ResourceLocation CUTOUT_SPRITE = ResourceLocation.withDefaultNamespace("test/cutout");
+    private static final ResourceLocation CUTOUT_SPRITE = new ResourceLocation("test/cutout");
     private static final float[] FRONT_POSITIONS = {
             0.0f, 0.0f, 0.0f,
             1.0f, 0.0f, 0.0f,
@@ -152,7 +152,7 @@ class DirectQuadWriterTest {
         stageCutoutQuad(writer, FRONT_POSITIONS, FRONT_UVS, 1.0f, CUTOUT_SPRITE, 0xFFFFFFFF);
         stageCutoutQuad(writer, BACK_POSITIONS, DISTINCT_BACK_UVS, 1.0f, CUTOUT_SPRITE, 0xFFFFFFFF);
         stageCutoutQuad(writer, BACK_POSITIONS, DISTINCT_BACK_UVS, -1.0f,
-                ResourceLocation.withDefaultNamespace("test/cutout_overlay"), 0xFFFFFFFF);
+                new ResourceLocation("test/cutout_overlay"), 0xFFFFFFFF);
         writer.flushBlock(null);
 
         assertEquals(12, totalVertices(writer.buildMeshData()));

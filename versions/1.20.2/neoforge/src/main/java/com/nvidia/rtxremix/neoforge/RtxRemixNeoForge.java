@@ -10,6 +10,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.network.NetworkHooks;
 
 /** NeoForge's loader entrypoint. Rendering behavior lives in shared code. */
 @Mod(RtxRemixNeoForge.MOD_ID)
@@ -18,11 +19,11 @@ public final class RtxRemixNeoForge {
 
     public RtxRemixNeoForge(IEventBus modBus) {
         MinecraftPlatform.install(new NeoForgePlatformServices());
-        MinecraftMenus.install((player, beacon) -> player.openMenu(
-                beacon, buffer -> buffer.writeBlockPos(beacon.getBlockPos())));
+        MinecraftMenus.install((player, beacon) -> NetworkHooks.openScreen(
+                player, beacon, buffer -> buffer.writeBlockPos(beacon.getBlockPos())));
         NeoForgeContent.register(modBus);
-        NeoForgeNetworking.register(modBus);
-        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+        NeoForgeNetworking.register();
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             NeoForgeClientBootstrap.install(modBus);
         }
     }

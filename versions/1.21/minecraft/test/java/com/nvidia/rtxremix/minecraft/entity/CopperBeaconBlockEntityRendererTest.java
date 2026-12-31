@@ -7,7 +7,6 @@ package com.nvidia.rtxremix.minecraft.entity;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Quadrant;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconPose;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -15,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.core.Direction;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -84,7 +84,7 @@ class CopperBeaconBlockEntityRendererTest {
                     continue;
                 }
                 matrices.pushPose();
-                matrices.rotate(
+                matrices.mulPose(
                         CopperBeaconBlockEntityRenderer.mountingRotation(mount, forward));
                 for (float yaw : angles) {
                     for (float pitch : angles) {
@@ -290,8 +290,8 @@ class CopperBeaconBlockEntityRendererTest {
                     readBaseModelDirection(variant.get("model").getAsString());
             directions.put(
                     mount,
-                    // The same orientation Variant hands BlockModelRotation for x/y angles.
-                    Quadrant.fromXYAngles(Quadrant.parseJson(x), Quadrant.parseJson(y))
+                    BlockModelRotation.by(x, y)
+                            .actualRotation()
                             .rotate(unrotatedDirection));
         }
         return directions;

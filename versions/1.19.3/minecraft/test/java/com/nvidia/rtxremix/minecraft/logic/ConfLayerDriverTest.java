@@ -5,6 +5,8 @@
 package com.nvidia.rtxremix.minecraft.logic;
 
 import com.nvidia.rtxremix.RemixException;
+import com.nvidia.rtxremix.minecraft.GameRegistries;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +34,11 @@ import static org.junit.jupiter.api.Assertions.fail;
  * runtime needed; the layer catalog itself is plain data.
  */
 class ConfLayerDriverTest {
+    @BeforeAll
+    static void allowRegistries() throws ReflectiveOperationException {
+        GameRegistries.allow();
+    }
+
 
     @Test
     void layerSpecsRetainRecordValueSemantics() {
@@ -331,8 +338,8 @@ class ConfLayerDriverTest {
         // 1 water + 1 view-distance controller + 1 volumetric settling
         // controller + 2 weather + 4 time profiles. Optional biome and zone
         // rows are discovered from disk.
-        assertEquals(67, MinecraftGameplayFrameContext.vanillaBiomeNames().size(),
-                "vanilla 26.3 biome count (Biomes)");
+        assertEquals(63, MinecraftGameplayFrameContext.vanillaBiomeNames().size(),
+                "vanilla 1.21.1 biome count (BiomeKeys)");
         assertEquals(9, ConfLayerDriver.STATIC_LAYER_TABLE.size());
         Set<String> names = new HashSet<>();
         Set<String> paths = new HashSet<>();

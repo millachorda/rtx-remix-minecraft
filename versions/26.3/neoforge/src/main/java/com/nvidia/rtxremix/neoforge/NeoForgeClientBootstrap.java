@@ -21,18 +21,18 @@ import com.nvidia.rtxremix.minecraft.settings.MinecraftSettingsButton;
 import java.util.ArrayList;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
@@ -41,8 +41,8 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 /** Client-only NeoForge adapter installation. */
 final class NeoForgeClientBootstrap {
     static final MinecraftClientRuntime RUNTIME = new MinecraftClientRuntime();
-    private static final ResourceLocation RELOAD_LISTENER_ID =
-            ResourceLocation.fromNamespaceAndPath(RtxRemixNeoForge.MOD_ID, "client_resources");
+    private static final Identifier RELOAD_LISTENER_ID =
+            Identifier.fromNamespaceAndPath(RtxRemixNeoForge.MOD_ID, "client_resources");
 
     private NeoForgeClientBootstrap() {
     }
@@ -117,9 +117,11 @@ final class NeoForgeClientBootstrap {
     }
 
     private static void onRegisterReloadListeners(
-            RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager ->
-                RUNTIME.onClientResourcesReload(manager));
+            AddClientReloadListenersEvent event) {
+        event.addListener(
+                RELOAD_LISTENER_ID,
+                (ResourceManagerReloadListener) manager ->
+                        RUNTIME.onClientResourcesReload(manager));
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
@@ -143,19 +145,19 @@ final class NeoForgeClientBootstrap {
      * only when the frame renders block outlines; the outline is captured on
      * exactly those frames, as the highlight render event used to report them.
      */
-    private static void onBlockOutlineExtract(RenderHighlightEvent.Block event) {
+    private static void onBlockOutlineExtract(ExtractBlockOutlineRenderStateEvent event) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (!client.gameRenderer.shouldRenderBlockOutline()) {
             return;
         }
-        var pos = event.getTarget().getBlockPos();
+        var camera = event.getCamera();
         RUNTIME.captureBlockOutline(
-                client.level,
-                pos,
-                client.level.getBlockState(pos),
-                event.getCamera().getEntity(),
-                event.getCamera(),
-                event.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                event.getLevel(),
+                event.getBlockPos(),
+                event.getBlockState(),
+                camera.entity(),
+                camera,
+                client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     private static void onScreenInit(ScreenEvent.Init.Post event) {
@@ -216,15 +218,13 @@ final class NeoForgeClientBootstrap {
             return;
         }
         var pos = event.getChunk().getPos();
-        RUNTIME.onClientChunkUnload(pos.x, pos.z);
+        RUNTIME.onClientChunkUnload(pos.x(), pos.z());
     }
 
     private static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel().isClientSide()
-                || !(event.getChunk()
-                        instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) {
+        if (event.getLevel().isClientSide()) {
             return;
         }
-        RUNTIME.onServerChunkLoad(event.getLevel().getServer(), chunk);
+        RUNTIME.onServerChunkLoad(event.getLevel().getServer(), event.getChunk());
     }
 }

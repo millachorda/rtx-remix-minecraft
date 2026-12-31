@@ -34,7 +34,7 @@ public final class FabricPlatformServices implements MinecraftPlatform.Services 
 
     @Override
     public Path modRoot() {
-        return container().getRootPaths().getFirst();
+        return container().getRootPaths().get(0);
     }
 
     @Override

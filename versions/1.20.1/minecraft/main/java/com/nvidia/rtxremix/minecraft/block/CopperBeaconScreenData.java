@@ -9,13 +9,11 @@ import net.minecraft.network.FriendlyByteBuf;
 
 /** Additional data needed to bind the client-side handler to its block entity. */
 public record CopperBeaconScreenData(BlockPos pos) {
-    public static void encode(FriendlyByteBuf buffer, CopperBeaconScreenData data) {
-        buffer.writeInt(data.pos.getX());
-        buffer.writeInt(data.pos.getY());
-        buffer.writeInt(data.pos.getZ());
+    public static CopperBeaconScreenData read(FriendlyByteBuf buffer) {
+        return new CopperBeaconScreenData(buffer.readBlockPos());
     }
 
-    public static CopperBeaconScreenData decode(FriendlyByteBuf buffer) {
-        return new CopperBeaconScreenData(new BlockPos(buffer.readInt(), buffer.readInt(), buffer.readInt()));
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeBlockPos(pos);
     }
 }

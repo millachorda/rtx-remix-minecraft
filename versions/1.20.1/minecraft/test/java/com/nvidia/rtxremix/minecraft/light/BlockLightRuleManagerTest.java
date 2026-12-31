@@ -6,6 +6,8 @@ package com.nvidia.rtxremix.minecraft.light;
 
 import com.google.gson.JsonParser;
 import com.nvidia.rtxremix.minecraft.light.IndexedRuleCatalog.CandidatePlan;
+import com.nvidia.rtxremix.minecraft.GameBootstrap;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -29,14 +31,10 @@ import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
-import net.minecraft.server.packs.repository.KnownPack;
-import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -49,10 +47,16 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BlockLightRuleManagerTest {
+    /** This version's registries refuse to load outside a bootstrapped game. */
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        GameBootstrap.run();
+    }
+
 
     @Test
     void parseJsonRulePreservesTheAuthoredRectSpec() throws Exception {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("custom", "rtx_remix/block_lights/daylight_panel.json");
+        ResourceLocation id = new ResourceLocation("custom", "rtx_remix/block_lights/daylight_panel.json");
         BlockLightRuleManager.Rule rule = BlockLightRuleManager.parseJsonRule(id, JsonParser.parseString("""
                 {
                   "blocks": ["minecraft:daylight_detector"],
@@ -107,7 +111,7 @@ class BlockLightRuleManagerTest {
 
     @Test
     void parseJsonRuleRejectsAnInvalidRadius() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("custom", "rtx_remix/block_lights/bad.json");
+        ResourceLocation id = new ResourceLocation("custom", "rtx_remix/block_lights/bad.json");
 
         assertThrows(RuntimeException.class, () -> BlockLightRuleManager.parseJsonRule(id, JsonParser.parseString("""
                 {
@@ -122,7 +126,7 @@ class BlockLightRuleManagerTest {
 
     @Test
     void loadRulesReplacesASamePathResourceInPackOrder() throws Exception {
-        ResourceLocation ruleId = ResourceLocation.fromNamespaceAndPath("custom", "rtx_remix/block_lights/replaced.json");
+        ResourceLocation ruleId = new ResourceLocation("custom", "rtx_remix/block_lights/replaced.json");
         Resource lowPriority = jsonResource("low", """
                 {
                   "blocks": ["minecraft:torch"],
@@ -139,7 +143,7 @@ class BlockLightRuleManagerTest {
 
         BlockLightRuleManager.Rule rule = BlockLightRuleManager.loadRules(manager, Map.of()).get(ruleId);
 
-        assertEquals(Set.of(ResourceLocation.fromNamespaceAndPath("minecraft", "lantern")), parsedBlockIds(rule));
+        assertEquals(Set.of(new ResourceLocation("minecraft", "lantern")), parsedBlockIds(rule));
     }
 
     @Test
@@ -219,7 +223,7 @@ class BlockLightRuleManagerTest {
         Future<?> reload = null;
         try {
             Object oldCatalog = activeCatalogField.get(null);
-            ResourceLocation newRuleId = ResourceLocation.fromNamespaceAndPath("test", "new-rule");
+            ResourceLocation newRuleId = new ResourceLocation("test", "new-rule");
             BlockLightRuleManager.Rule newRule = BlockLightRuleManager.rule(
                     newRuleId, state -> false, (id, state, pos, sampler) -> List.of());
 
@@ -401,8 +405,8 @@ class BlockLightRuleManagerTest {
         }
 
         @Override
-        public PackLocationInfo location() {
-            return new PackLocationInfo(id, Component.literal(id), PackSource.DEFAULT, Optional.<KnownPack>empty());
+        public String packId() {
+            return id;
         }
 
         @Override

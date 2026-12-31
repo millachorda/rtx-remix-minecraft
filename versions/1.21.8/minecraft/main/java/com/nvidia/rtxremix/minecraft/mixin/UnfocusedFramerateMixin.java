@@ -4,7 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.UnfocusedFramerateLimit;
@@ -18,7 +18,9 @@ import org.spongepowered.asm.mixin.injection.At;
  * Without an initialized Remix renderer the game draws through vanilla, so
  * the limit is left to vanilla too.
  *
- * <p>Minecraft's render loop waits for input only inside
+ * <p>The cap is applied where {@code Minecraft.runTick} reads the frame's limit from its
+ * {@code FramerateLimitTracker}; the tracker itself, which the debug screen also reads, is
+ * left alone. Minecraft's render loop waits for input only inside
  * {@code glfwWaitEventsTimeout}, which {@code RenderSystem.limitDisplayFPS}
  * reaches only when a frame finishes inside the cap's budget. At Unlimited, or
  * at any cap the frame rate does not reach, the loop never waits, and with the
@@ -29,7 +31,11 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(Minecraft.class)
 public abstract class UnfocusedFramerateMixin {
 
-    @ModifyReturnValue(method = "getFramerateLimit()I", at = @At("RETURN"))
+    @ModifyExpressionValue(
+            method = "runTick",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/mojang/blaze3d/platform/FramerateLimitTracker;getFramerateLimit()I"))
     private int rtxremix$capWhileUnfocused(int limit) {
         if (((Minecraft) (Object) this).isWindowActive()) {
             return limit;

@@ -38,7 +38,7 @@ import java.util.function.Predicate;
  * {@link SectionBlockData.BlockQuad} records with full sprite/layer context.
  *
  * <p>Thread-local: one instance is reused per worker thread (via ThreadLocal
- * in {@code BlockQuadEmitter}).
+ * in {@link BlockQuadEmitter}).
  */
 final class FabricRenderContext implements RenderContext {
 
@@ -102,6 +102,13 @@ final class FabricRenderContext implements RenderContext {
         return !transformStack.isEmpty();
     }
 
+    // BakedModelConsumer (and the bakedModelConsumer() method on RenderContext)
+    // are @Deprecated(forRemoval = true) in Fabric API. Java 9+ tracks
+    // forRemoval separately from regular deprecation, so we need both
+    // suppressions. RenderContext still declares this as an abstract method,
+    // so we have to implement it until Fabric removes it from the interface.
+    // Replacement per the Fabric javadoc is to call FabricBakedModel.emitBlockQuads
+    // directly, which is what BlockQuadEmitter.emitFrapiBlock already does.
     @SuppressWarnings({"deprecation", "removal"})
     @Override
     public BakedModelConsumer bakedModelConsumer() {
@@ -115,10 +122,17 @@ final class FabricRenderContext implements RenderContext {
             public void accept(BakedModel model, @Nullable BlockState state) {
                 if (state == null) state = FabricRenderContext.this.state;
 
+                // Vanilla's per-position model-randomisation seed, matching
+                // BlockQuadEmitter.emitBlock. A constant here would put every
+                // instance of a multi-variant block on the same variant, which
+                // is the bug the seed plumbing exists to fix; this path is
+                // deprecated but still reachable, so it has to agree.
                 long seed = state.getSeed(FabricRenderContext.this.pos);
                 RandomSource random = RandomSource.create(seed);
 
                 for (Direction dir : Direction.values()) {
+                    // Re-seeded per direction, as vanilla does and as the loops
+                    // in BlockQuadEmitter.emitVanillaBlock do.
                     random.setSeed(seed);
                     for (BakedQuad quad : model.getQuads(state, dir, random)) {
                         emitter.fromVanilla(quad, null, dir);
@@ -137,6 +151,8 @@ final class FabricRenderContext implements RenderContext {
     /**
      * Complete {@link QuadEmitter} that stores quad data in flat arrays
      * and captures on {@link #emit()}.
+     *
+     * <p>All setters return {@code QuadEmitter} (covariant with interface).
      */
     final class CapturingQuadEmitter implements QuadEmitter {
 
@@ -159,7 +175,7 @@ final class FabricRenderContext implements RenderContext {
 
         void clear() {
             for (int i = 0; i < 4; i++) {
-                colors[i] = -1;
+                colors[i] = -1; // 0xFFFFFFFF
                 lightmaps[i] = 0;
                 normSet[i] = false;
             }
@@ -199,6 +215,7 @@ final class FabricRenderContext implements RenderContext {
             float nx = fn.x(), ny = fn.y(), nz = fn.z();
 
             int capturedColor = colors[0];
+            // As Indigo decides: a material can opt its quads out of the block tint.
             int capturedColorIndex = materialVal != null && materialVal.disableColorIndex()
                     ? -1 : colorIndexVal;
 
@@ -271,6 +288,8 @@ final class FabricRenderContext implements RenderContext {
             }
             return this;
         }
+
+        // --- Setters (return QuadEmitter per interface contract) ---
 
         @Override
         public QuadEmitter pos(int vertexIndex, float x, float y, float z) {
@@ -474,6 +493,8 @@ final class FabricRenderContext implements RenderContext {
             return this;
         }
 
+        // --- QuadView getters ---
+
         @Override public float x(int vertexIndex) { return posData[vertexIndex * 3]; }
         @Override public float y(int vertexIndex) { return posData[vertexIndex * 3 + 1]; }
         @Override public float z(int vertexIndex) { return posData[vertexIndex * 3 + 2]; }
@@ -492,6 +513,7 @@ final class FabricRenderContext implements RenderContext {
         }
 
         @Override public int color(int vertexIndex) { return colors[vertexIndex]; }
+
         @Override public float u(int vertexIndex) { return uvData[vertexIndex * 2]; }
         @Override public float v(int vertexIndex) { return uvData[vertexIndex * 2 + 1]; }
 

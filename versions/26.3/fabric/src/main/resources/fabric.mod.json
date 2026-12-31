@@ -8,9 +8,9 @@
         "NVIDIA"
     ],
     "contact": {
-        "homepage": "https://github.com/rtx-remix-minecraft/rtx-remix-minecraft",
-        "sources": "https://github.com/rtx-remix-minecraft/rtx-remix-minecraft",
-        "issues": "https://github.com/rtx-remix-minecraft/rtx-remix-minecraft/issues"
+        "homepage": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft",
+        "sources": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft",
+        "issues": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues"
     },
     "license": "Apache-2.0",
     "environment": "*",
@@ -24,7 +24,6 @@
     },
     "mixins": [
         "rtx-remix-renderer.mixins.json",
-        "rtx-remix-renderer.vanilla-section.mixins.json",
         "rtx-remix-renderer.fabric.mixins.json"
     ],
     "accessWidener": "rtx-remix-renderer.accesswidener",
@@ -32,6 +31,6 @@
         "fabricloader": "${loaderVersionRange}",
         "fabric-api": "${apiVersionRange}",
         "minecraft": "${minecraftVersion}",
-        "java": ">=21"
+        "java": ">=25"
     }
 }

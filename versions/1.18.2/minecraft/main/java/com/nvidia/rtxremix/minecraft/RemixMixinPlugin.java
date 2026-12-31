@@ -15,18 +15,17 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  * can initialize the classes governed by that policy.
  *
  * <p>It also makes {@link RemixSupport}'s pre-launch decision. When that disables
- * RTX Remix, no mixin outside {@link #KEPT_WHEN_DISABLED} applies, so the game,
- * including its graphics backend choice, is vanilla's.
+ * RTX Remix, no mixin outside {@link #KEPT_WHEN_DISABLED} applies, so the game
+ * is vanilla's.
  */
 public final class RemixMixinPlugin implements IMixinConfigPlugin {
     /**
      * Mixins that stay when Remix is disabled: the copper beacon's wall placement
-     * is gameplay shared with servers, and the sidecar filter keeps the mod's
-     * built-in LabPBR sidecars out of vanilla's atlases.
+     * and Fabric menu opening are gameplay shared with servers.
      */
     static final Set<String> KEPT_WHEN_DISABLED = Set.of(
             "WallBlockMixin",
-            "SpriteSourceListMixin");
+            "CopperBeaconBlockEntityFabricMixin");
 
     private boolean remixDisabled;
 

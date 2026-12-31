@@ -334,10 +334,10 @@ public final class RemixFirstPersonPass implements AutoCloseable {
      * the end of the hand render. This adapter exposes the Remix capture
      * provider while making those raster flushes no-ops.
      */
-    private static final class CapturingImmediate extends MultiBufferSource.BufferSource
+    static final class CapturingImmediate extends MultiBufferSource.BufferSource
             implements AutoCloseable {
         private final ByteBufferBuilder ownedAllocator;
-        private final RemixVertexConsumerProvider captureProvider;
+        final RemixVertexConsumerProvider captureProvider;
 
         private CapturingImmediate(RemixVertexConsumerProvider captureProvider) {
             this(new ByteBufferBuilder(256), captureProvider);

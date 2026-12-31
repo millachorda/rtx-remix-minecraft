@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache;
 import com.nvidia.rtxremix.minecraft.texture.GlyphPageMirror;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -38,12 +39,15 @@ public class TextureManagerMixin {
 
     @Inject(method = "register(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/AbstractTexture;)V", at = @At("HEAD"))
     private void rtxremix$onRegisterTexture(ResourceLocation id, AbstractTexture texture, CallbackInfo ci) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         if (texture instanceof DynamicTexture nib) {
             DynamicTextureCache.onRegisterTexture(id, texture, nib.getPixels());
         } else if (texture instanceof HttpTexture) {
             DynamicTextureCache.onRegisterTexture(id, texture, null);
         } else if (texture instanceof GlyphPageMirror.Owner page) {
-            DynamicTextureCache.onRegisterGlyphPage(id, page.rtxremix$glyphPageMirror());
+            DynamicTextureCache.onRegisterGlyphPage(id, page);
         }
     }
 }

@@ -2,16 +2,10 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.nvidia.rtxremix.forge.mixin",
+  "plugin": "com.nvidia.rtxremix.minecraft.RemixMixinPlugin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": [
-    "CopperBeaconBlockEntityForgeMixin",
-    "MultipartBakedModelForgeMixin",
-    "WeightedBakedModelForgeMixin",
-    "WorldRendererForgeMixin"
-  ],
+  "refmap": "rtx-remix-renderer-refmap.json",
   "client": [
-    "CopperBeaconBlockEntityForgeMixin",
-    "IndigoMeshForgeMixin",
     "MultipartBakedModelForgeMixin",
     "WeightedBakedModelForgeMixin",
     "WorldRendererForgeMixin"

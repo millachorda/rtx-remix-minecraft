@@ -7,8 +7,8 @@
   "refmap": "rtx-remix-renderer-refmap.json",
   "client": [
     "ChunkRendererRegionNeoForgeMixin",
-    "LevelRendererNeoForgeMixin",
-    "SectionBuilderNeoForgeMixin"
+    "SectionBuilderNeoForgeMixin",
+    "WorldRendererNeoForgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

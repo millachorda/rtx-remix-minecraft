@@ -31,13 +31,13 @@ public final class MeshQuadOutput implements Consumer<QuadView> {
         try {
             mesh.forEach(output);
         } finally {
+            // A transform can output another mesh into a different context on this thread.
             output.emitter = previous;
         }
     }
 
     @Override
     public void accept(QuadView quad) {
-        emitter.copyFrom(quad);
-        emitter.emit();
+        emitter.copyFrom(quad).emit();
     }
 }

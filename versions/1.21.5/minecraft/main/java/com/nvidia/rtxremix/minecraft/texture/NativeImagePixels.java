@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.texture;
 
+import net.minecraft.util.ARGB;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nvidia.rtxremix.minecraft.entity.EntityTextureSource;
 
@@ -26,7 +27,7 @@ public record NativeImagePixels(NativeImage image)
 
     @Override
     public int color(int x, int y) {
-        return image.getPixelRGBA(x, y);
+        return ARGB.toABGR(image.getPixel(x, y));
     }
 
     @Override

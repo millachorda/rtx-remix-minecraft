@@ -175,7 +175,7 @@ class ZonePersistentStateTest {
         Path file = type.id().withSuffix(".dat").resolveAgainst(tempDir);
         assertEquals(tempDir.resolve("rtx_remix_renderer").resolve("zones.dat"), file);
 
-        Codec<ZonePersistentState> codec = type.codecFactory().create(null);
+        Codec<ZonePersistentState> codec = type.codec();
         CompoundTag written = new CompoundTag();
         written.put("data", codec.encodeStart(NbtOps.INSTANCE, state).getOrThrow());
         Files.createDirectories(file.getParent());
@@ -187,7 +187,7 @@ class ZonePersistentStateTest {
         assertEquals(List.of(zone), new ArrayList<>(loaded.snapshot()));
         ZonePersistentState decoded = codec.parse(NbtOps.INSTANCE, root.get("data")).getOrThrow();
         assertEquals(List.of(zone), new ArrayList<>(decoded.snapshot()));
-        assertTrue(type.factory().create(null).snapshot().isEmpty());
+        assertTrue(type.constructor().get().snapshot().isEmpty());
     }
 
     @SuppressWarnings("unchecked")

@@ -114,8 +114,8 @@ public final class MinecraftBlockAtlasSource implements BlockTextureManager.Atla
         int[] frameTimes = new int[frames.size()];
         for (int i = 0; i < frames.size(); i++) {
             SpriteContents.FrameInfo frame = frames.get(i);
-            frameIndices[i] = frame.index;
-            frameTimes[i] = frame.time;
+            frameIndices[i] = frame.index();
+            frameTimes[i] = frame.time();
         }
         return new BlockTextureManager.AnimationData(frameIndices, frameTimes);
     }
@@ -127,7 +127,7 @@ public final class MinecraftBlockAtlasSource implements BlockTextureManager.Atla
         BitSet transparent = null;
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                if (((image.getPixelRGBA(x, y) >>> 24) & 0xff) < 255) {
+                if (((image.getPixel(x, y) >>> 24) & 0xff) < 255) {
                     if (transparent == null) {
                         transparent = new BitSet(width * height);
                     }
@@ -154,12 +154,12 @@ public final class MinecraftBlockAtlasSource implements BlockTextureManager.Atla
             int spriteHeight = sprite.contents().height();
             for (int y = 0; y < spriteHeight; y++) {
                 for (int x = 0; x < spriteWidth; x++) {
-                    int abgr = image.getPixelRGBA(x, y);
+                    int argb = image.getPixel(x, y);
                     int index = ((spriteY + y) * width + spriteX + x) * 4;
-                    pixels[index] = (byte) (abgr & 0xff);
-                    pixels[index + 1] = (byte) ((abgr >>> 8) & 0xff);
-                    pixels[index + 2] = (byte) ((abgr >>> 16) & 0xff);
-                    pixels[index + 3] = (byte) ((abgr >>> 24) & 0xff);
+                    pixels[index] = (byte) ((argb >>> 16) & 0xff);
+                    pixels[index + 1] = (byte) ((argb >>> 8) & 0xff);
+                    pixels[index + 2] = (byte) (argb & 0xff);
+                    pixels[index + 3] = (byte) ((argb >>> 24) & 0xff);
                 }
             }
         }

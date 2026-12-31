@@ -8,10 +8,14 @@ import com.nvidia.rtxremix.minecraft.terrain.BuiltChunkNeighbourhoodAccess;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkBuilderBlockEntityAccess;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
 import com.nvidia.rtxremix.minecraft.terrain.SectionLeftRenderSetQueue;
-import com.nvidia.rtxremix.minecraft.terrain.visibility.ChunkSlotMoveLog;
-import net.minecraft.client.renderer.chunk.RenderRegionCache;
+import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,47 +25,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Hooks into vanilla's BuiltChunk lifecycle.
+ * Hooks into vanilla's render-section lifecycle.
  *
  * <ul>
- *   <li><b>setOrigin:</b> Resets per-slot block-entity and snapshot state when
- *       vanilla reuses a BuiltChunk for a new section, and logs the move so the
- *       frustum index can re-bucket exactly the slots that moved.
- *   <li><b>createRebuildTask:</b> Records which neighbour columns the region
+ *   <li><b>setSectionNode:</b> Resets per-slot block-entity and snapshot state when
+ *       vanilla's section storage reuses a slot for a new section.
+ *   <li><b>createCompileTask:</b> Records which neighbour columns the region
  *       snapshot contained, so a later chunk-load re-flag from a column the
  *       capture already read can be dropped.
- *   <li><b>method_60908:</b> Tracks whether the section contains block
- *       entities and flags empty render data as a removal candidate. The
- *       render thread validates the live world section before removing
- *       Remix terrain because vanilla can publish temporary empty data.
+ *   <li><b>setCompiled:</b> Tracks whether the section contains block
+ *       entities and flags a mesh without renderable layers as a removal
+ *       candidate. The render thread validates the live world section before
+ *       removing Remix terrain because vanilla can publish temporary empty data.
  * </ul>
  */
 @Mixin(SectionRenderDispatcher.RenderSection.class)
 public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, BuiltChunkNeighbourhoodAccess {
 
-    @Shadow
-    @Final
-    public int index;
 
     @Shadow
     @Final
-    BlockPos.MutableBlockPos origin;
+    public AtomicReference<SectionRenderDispatcher.CompiledSection> compiled;
 
     @Shadow
-    protected abstract double getDistToPlayerSqr();
+    public abstract long getSectionNode();
 
     @Shadow
-    protected abstract boolean doesChunkExistAt(BlockPos pos);
-
-    @Shadow
-    public abstract SectionRenderDispatcher.CompiledSection getCompiled();
-
-    /**
-     * Shared by every slot: createRebuildTask runs only on the render thread
-     * (updateChunks, ChunkBuilder.rebuild, the Remix recapture queue), so one
-     * scratch position serves all of them.
-     */
-    private static final BlockPos.MutableBlockPos rtxremix$neighbourProbe = new BlockPos.MutableBlockPos();
+    public abstract AABB getBoundingBox();
 
     private boolean rtxremix$hasBlockEntities;
 
@@ -83,61 +73,67 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
         rtxremix$snapshotMask &= ~bit;
     }
 
-    @Inject(method = "setOrigin(III)V", at = @At("HEAD"))
-    private void rtxremix$onSetOrigin(int x, int y, int z, CallbackInfo ci) {
+    @Inject(method = "setSectionNode(J)V", at = @At("HEAD"))
+    private void rtxremix$onSetSectionNode(long sectionNode, CallbackInfo ci) {
         rtxremix$hasBlockEntities = false;
         rtxremix$snapshotMask = 0;
     }
 
-    @Inject(method = "setOrigin(III)V", at = @At("RETURN"))
-    private void rtxremix$afterSetOrigin(int x, int y, int z, CallbackInfo ci) {
-        ChunkSlotMoveLog.RENDER_THREAD.record(index);
-    }
-
     /**
-     * The probe sees exactly the columns the snapshot holds: ChunkRendererRegionBuilder.build
-     * reads ClientChunkManager.getChunk(x, z, FULL, true), which returns the shared EmptyChunk
-     * precisely when this create=false probe returns null, and nothing interleaves on the
-     * render thread between the two. A null region (empty own section) is recorded too: it
-     * has no geometry that a neighbour could make wrong.
+     * The probe sees exactly the columns the snapshot holds: {@code RenderRegionCache} copies
+     * each section from {@code ClientLevel.getChunk(x, z)}, which returns the shared empty chunk
+     * precisely when this create=false probe returns null. Vanilla builds the region inside
+     * this call, on the render thread, with no chunk packet applied in between.
      */
     @Inject(
-            method = "createCompileTask(Lnet/minecraft/client/renderer/chunk/RenderRegionCache;)Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$CompileTask;",
+            method = "createCompileTask(Lnet/minecraft/client/renderer/chunk/RenderRegionCache;)"
+                    + "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$CompileTask;",
             at = @At("RETURN"))
-    private void rtxremix$recordSnapshotNeighbourhood(
-            RenderRegionCache regionBuilder, CallbackInfoReturnable<?> cir) {
-        // RETURN precedes the synchronous task.run in BuiltChunk.rebuild, so a first build still reads EMPTY here.
-        boolean firstBuild = getCompiled() == SectionRenderDispatcher.CompiledSection.UNCOMPILED;
+    private void rtxremix$recordSnapshotNeighbourhood(CallbackInfoReturnable<?> cir) {
+        // RETURN precedes the task's doTask, so a first build still reads UNCOMPILED here.
+        boolean firstBuild = compiled.get() == SectionRenderDispatcher.CompiledSection.UNCOMPILED;
+        Minecraft client = Minecraft.getInstance();
+        ClientLevel level = client.level;
+        long node = getSectionNode();
+        int cx = SectionPos.x(node);
+        int cz = SectionPos.z(node);
         int mask = 0;
-        for (int k = 0; k < NeighbourReflagFilter.NEIGHBOUR_COUNT; k++) {
-            rtxremix$neighbourProbe.set(
-                    origin.getX() + NeighbourReflagFilter.DX[k] * 16,
-                    origin.getY(),
-                    origin.getZ() + NeighbourReflagFilter.DZ[k] * 16);
-            if (doesChunkExistAt(rtxremix$neighbourProbe)) {
-                mask |= NeighbourReflagFilter.bit(k);
+        if (level != null) {
+            for (int k = 0; k < NeighbourReflagFilter.NEIGHBOUR_COUNT; k++) {
+                if (level.getChunk(cx + NeighbourReflagFilter.DX[k], cz + NeighbourReflagFilter.DZ[k],
+                        ChunkStatus.FULL, false) != null) {
+                    mask |= NeighbourReflagFilter.bit(k);
+                }
             }
         }
         rtxremix$snapshotMask = mask;
-        if (NeighbourReflagFilter.isIncompleteFirstBuild(firstBuild, getDistToPlayerSqr(), mask)) {
+        if (NeighbourReflagFilter.isIncompleteFirstBuild(firstBuild, rtxremix$distToCameraSqr(client), mask)) {
             NeighbourReflagFilter.recordIncompleteFirstBuild();
         }
     }
 
-    @Inject(method = "setCompiled(Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection;)V", at = @At("HEAD"))
-    private void rtxremix$onChunkDataSet(SectionRenderDispatcher.CompiledSection chunkData, CallbackInfo ci) {
-        rtxremix$hasBlockEntities = !chunkData.getRenderableBlockEntities().isEmpty();
+    /** Squared distance from the camera to the section centre, as 1.21's {@code getDistToPlayerSqr}. */
+    private double rtxremix$distToCameraSqr(Minecraft client) {
+        Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
+        AABB bb = getBoundingBox();
+        double dx = bb.minX + 8.0 - camera.x;
+        double dy = bb.minY + 8.0 - camera.y;
+        double dz = bb.minZ + 8.0 - camera.z;
+        return dx * dx + dy * dy + dz * dz;
+    }
 
-        if (!chunkData.hasNoRenderableLayers()) {
+    @Inject(
+            method = "setCompiled(Lnet/minecraft/client/renderer/chunk/"
+                    + "SectionRenderDispatcher$CompiledSection;)V",
+            at = @At("HEAD"))
+    private void rtxremix$onCompiledSectionSet(SectionRenderDispatcher.CompiledSection mesh, CallbackInfo ci) {
+        rtxremix$hasBlockEntities = !mesh.getRenderableBlockEntities().isEmpty();
+
+        if (mesh.hasRenderableLayers()) {
             return;
         }
-        int x = origin.getX();
-        int y = origin.getY();
-        int z = origin.getZ();
-        if (x == -1 && y == -1 && z == -1) {
-            return;
-        }
-        SectionLeftRenderSetQueue.enqueueEmptyCandidate(x >> 4, y >> 4, z >> 4);
+        long node = getSectionNode();
+        SectionLeftRenderSetQueue.enqueueEmptyCandidate(SectionPos.x(node), SectionPos.y(node), SectionPos.z(node));
     }
 
     @Inject(method = "reset()V", at = @At("HEAD"))

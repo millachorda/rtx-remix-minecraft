@@ -5,39 +5,33 @@
 package com.nvidia.rtxremix.minecraft.block;
 
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /** One validated control edit from an open Copper Beacon screen. */
 public record CopperBeaconUpdatePayload(int syncId, Field field, float value)
         implements CustomPacketPayload {
 
-    public static final Type<CopperBeaconUpdatePayload> ID = new Type<>(
-            Identifier.fromNamespaceAndPath(
-                    MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon_update"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, CopperBeaconUpdatePayload> PACKET_CODEC =
-            new StreamCodec<>() {
-                @Override
-                public CopperBeaconUpdatePayload decode(RegistryFriendlyByteBuf buffer) {
-                    return new CopperBeaconUpdatePayload(
-                            buffer.readVarInt(),
-                            Field.byId(buffer.readVarInt()),
-                            buffer.readFloat());
-                }
+    public static final ResourceLocation ID = new ResourceLocation(
+            MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon_update");
 
-                @Override
-                public void encode(
-                        RegistryFriendlyByteBuf buffer, CopperBeaconUpdatePayload payload) {
-                    buffer.writeVarInt(payload.syncId);
-                    buffer.writeVarInt(payload.field.ordinal());
-                    buffer.writeFloat(payload.value);
-                }
-            };
+    public static CopperBeaconUpdatePayload read(FriendlyByteBuf buffer) {
+        return new CopperBeaconUpdatePayload(
+                buffer.readVarInt(),
+                Field.byId(buffer.readVarInt()),
+                buffer.readFloat());
+    }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeVarInt(syncId);
+        buffer.writeVarInt(field.ordinal());
+        buffer.writeFloat(value);
+    }
+
+    @Override
+    public ResourceLocation id() {
         return ID;
     }
 

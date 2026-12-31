@@ -8,6 +8,9 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,6 +22,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import net.minecraft.world.item.ItemDisplayContext;
 
 class HeldItemFlameTest {
+    /** This version's registries refuse to load outside a bootstrapped game. */
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
 
     private static final float EPSILON = 1.0e-5f;
 

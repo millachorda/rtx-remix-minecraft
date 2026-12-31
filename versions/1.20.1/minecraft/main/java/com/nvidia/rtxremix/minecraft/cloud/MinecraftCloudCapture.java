@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class MinecraftCloudCapture implements CloudRenderer.VanillaCloudMaskSource {
     private static final ResourceLocation VANILLA_CLOUD_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
+            new ResourceLocation("textures/environment/clouds.png");
 
     private final CloudRenderer renderer;
     private ClientLevel currentWorld;

@@ -50,14 +50,14 @@ class BuiltinEmissionTest {
 
     @Test
     void onlyListedSpritesGetAMask() {
-        assertSame(BuiltinEmission.SEA_PICKLE, BuiltinEmission.mask(ResourceLocation.withDefaultNamespace("block/sea_pickle")));
-        assertNull(BuiltinEmission.mask(ResourceLocation.withDefaultNamespace("block/lantern")));
+        assertSame(BuiltinEmission.SEA_PICKLE, BuiltinEmission.mask(new ResourceLocation("block/sea_pickle")));
+        assertNull(BuiltinEmission.mask(new ResourceLocation("block/lantern")));
     }
 
     @Test
     void gainAppliesToLanternsOnly() {
-        assertEquals(2.5f, BuiltinEmission.gain(ResourceLocation.withDefaultNamespace("block/lantern")));
-        assertEquals(2.5f, BuiltinEmission.gain(ResourceLocation.withDefaultNamespace("block/soul_lantern")));
-        assertEquals(1.0f, BuiltinEmission.gain(ResourceLocation.withDefaultNamespace("block/torch")));
+        assertEquals(2.5f, BuiltinEmission.gain(new ResourceLocation("block/lantern")));
+        assertEquals(2.5f, BuiltinEmission.gain(new ResourceLocation("block/soul_lantern")));
+        assertEquals(1.0f, BuiltinEmission.gain(new ResourceLocation("block/torch")));
     }
 }

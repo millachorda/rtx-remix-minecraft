@@ -47,7 +47,7 @@ public final class MinecraftRuntime {
     private static volatile boolean blockEntitiesEnabled = true;
     private static volatile boolean particlesEnabled = true;
     private static volatile boolean firstPersonSmokeEnabled = true;
-    private static volatile boolean hostSurfaceAcquired = true;
+    private static float frameTickDelta;
     private static LongSet pendingRecapture = LongSets.emptySet();
     private static Object pendingRecaptureWorld;
 
@@ -73,13 +73,6 @@ public final class MinecraftRuntime {
     }
 
     public static RemixRenderer renderer() { return renderer; }
-    /**
-     * Whether this frame's window surface was acquired. Minecraft presents only an
-     * acquired surface (not while minimized) but still renders the world, so a Remix
-     * frame submitted without one would never be presented.
-     */
-    public static boolean isHostSurfaceAcquired() { return hostSurfaceAcquired; }
-    public static void setHostSurfaceAcquired(boolean acquired) { hostSurfaceAcquired = acquired; }
     public static void publishRenderer(RemixRenderer value) { renderer = value; }
     public static void onClientStarted(Minecraft client) { host().onClientStarted(client); }
     public static RemixInputGate inputGate() { return INPUT_GATE; }
@@ -89,6 +82,9 @@ public final class MinecraftRuntime {
      * Remix for the session, which is the gate every capture hook latches on.
      */
     public static boolean isRtxEnabled() { return rtxEnabled && !RemixSupport.isDisabled(); }
+    /** The partial tick vanilla renders this frame at; it stops with the game while paused. */
+    public static float frameTickDelta() { return frameTickDelta; }
+    public static void setFrameTickDelta(float tickDelta) { frameTickDelta = tickDelta; }
     /** Whether RTX Remix was disabled for this session: unsupported GPU, kill switch, or runtime failure. */
     public static boolean isRemixDisabled() { return RemixSupport.isDisabled(); }
     public static boolean isEntitiesEnabled() { return entitiesEnabled; }
@@ -179,7 +175,7 @@ public final class MinecraftRuntime {
             value.getChunkManager().clear();
         }
         LongSet built = builtSections(client);
-        client.levelExtractor.allChanged();
+        client.levelRenderer.allChanged();
         recaptureTerrainForRemix(client, built);
         return true;
     }

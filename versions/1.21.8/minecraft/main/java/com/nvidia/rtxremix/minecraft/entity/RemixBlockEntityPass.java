@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.InstanceCategoryBit;
 import com.nvidia.rtxremix.minecraft.mixin.EntityRenderDispatcherAccessor;
+import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -97,6 +98,11 @@ public final class RemixBlockEntityPass {
      */
     public void capture(BlockEntity be, BlockEntityRenderCall call,
                         EntityRenderDispatcher dispatcher, RemixEntitySubmitter submitter) {
+        // The far-terrain zone has no block entities; leaving one out retires its parts.
+        if (FarTerrainZone.isBeyondFullDetail(be.getBlockPos().getX(), be.getBlockPos().getZ())) {
+            return;
+        }
+
         long captureStart = System.nanoTime();
         EntityRenderContext ctx = EntityRenderContext.get();
         boolean hadShadows = ((EntityRenderDispatcherAccessor) dispatcher).rtxremix$getRenderShadows();

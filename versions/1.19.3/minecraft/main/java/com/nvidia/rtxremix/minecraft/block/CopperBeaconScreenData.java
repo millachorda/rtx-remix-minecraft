@@ -5,21 +5,15 @@
 package com.nvidia.rtxremix.minecraft.block;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 
 /** Additional data needed to bind the client-side handler to its block entity. */
 public record CopperBeaconScreenData(BlockPos pos) {
-    public static final StreamCodec<RegistryFriendlyByteBuf, CopperBeaconScreenData> PACKET_CODEC =
-            new StreamCodec<>() {
-                @Override
-                public CopperBeaconScreenData decode(RegistryFriendlyByteBuf buffer) {
-                    return new CopperBeaconScreenData(buffer.readBlockPos());
-                }
+    public static CopperBeaconScreenData read(FriendlyByteBuf buffer) {
+        return new CopperBeaconScreenData(buffer.readBlockPos());
+    }
 
-                @Override
-                public void encode(RegistryFriendlyByteBuf buffer, CopperBeaconScreenData data) {
-                    buffer.writeBlockPos(data.pos);
-                }
-            };
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeBlockPos(pos);
+    }
 }

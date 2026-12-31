@@ -6,15 +6,14 @@ package com.nvidia.rtxremix.minecraft.particle.rapids;
 
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
+import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
@@ -55,7 +54,7 @@ public final class WaterRapidParticleSpawner {
             return;
         }
 
-        RandomSource random = world.getRandom();
+        Random random = world.random;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         SpawnBudget budget = currentTickBudget(world);
         if (!budget.hasRemaining()) {
@@ -71,7 +70,7 @@ public final class WaterRapidParticleSpawner {
 
     private static void sample(ClientLevel world, Minecraft client,
                                int centerX, int centerY, int centerZ, int radius,
-                               RandomSource random, BlockPos.MutableBlockPos pos, SpawnBudget budget) {
+                               Random random, BlockPos.MutableBlockPos pos, SpawnBudget budget) {
         pos.set(
                 centerX + random.nextInt(radius) - random.nextInt(radius),
                 centerY + random.nextInt(radius) - random.nextInt(radius),
@@ -128,7 +127,7 @@ public final class WaterRapidParticleSpawner {
 
     private static void emitParticle(ClientLevel world, Minecraft client, BlockPos pos, FluidState fluidState,
                                      Vec3 direction, boolean falling, boolean verticalColumn,
-                                     float[] color, RandomSource random, SpawnBudget budget) {
+                                     float[] color, Random random, SpawnBudget budget) {
         double radialX = 0.0;
         double radialZ = 0.0;
         double spawnX;
@@ -185,7 +184,7 @@ public final class WaterRapidParticleSpawner {
     }
 
     private static void emitVerticalColumnImpactMist(Minecraft client, ClientLevel world,
-                                                     BlockPos pos, RandomSource random, SpawnBudget budget) {
+                                                     BlockPos pos, Random random, SpawnBudget budget) {
         FluidState below = world.getFluidState(pos.below());
         if (!below.is(FluidTags.WATER) || isFallingWater(below)) {
             return;
@@ -216,13 +215,13 @@ public final class WaterRapidParticleSpawner {
     }
 
     private static void emitMist(Minecraft client, ClientLevel world, BlockPos pos, BlockPos impactPos,
-                                 Vec3 flow, RandomSource random, SpawnBudget budget) {
+                                 Vec3 flow, Random random, SpawnBudget budget) {
         double horizontalLength = Math.sqrt(flow.x * flow.x + flow.z * flow.z);
         emitMist(client, world, pos, impactPos, flow.x / horizontalLength, flow.z / horizontalLength, random, budget);
     }
 
     private static void emitMist(Minecraft client, ClientLevel world, BlockPos pos, BlockPos impactPos,
-                                 double dirX, double dirZ, RandomSource random, SpawnBudget budget) {
+                                 double dirX, double dirZ, Random random, SpawnBudget budget) {
         double sideX = -dirZ;
         double sideZ = dirX;
         double downstream = 0.62 + random.nextDouble() * 0.28;
@@ -238,12 +237,12 @@ public final class WaterRapidParticleSpawner {
         addParticle(client, budget, RapidFoamParticles.RAPID_MIST, x, y, z, vx, vy, vz);
     }
 
-    private static double spawnCoord(int blockCoord, double flowComponent, RandomSource random) {
+    private static double spawnCoord(int blockCoord, double flowComponent, Random random) {
         double center = 0.5 + flowComponent * 0.32 + (random.nextDouble() - 0.5) * 0.55;
         return blockCoord + Mth.clamp(center, 0.08, 0.92);
     }
 
-    private static double spawnY(ClientLevel world, BlockPos pos, FluidState fluidState, RandomSource random) {
+    private static double spawnY(ClientLevel world, BlockPos pos, FluidState fluidState, Random random) {
         BlockPos above = pos.above();
         if (!world.getFluidState(above).is(FluidTags.WATER)) {
             return pos.getY() + fluidState.getHeight(world, pos) + 0.025;
@@ -269,9 +268,8 @@ public final class WaterRapidParticleSpawner {
     }
 
     private static void tint(Particle particle, float[] color) {
-        // Colour lives on the quad particle; the rapid particles are all quads.
-        if (particle instanceof SingleQuadParticle quad) {
-            quad.setColor(color[0], color[1], color[2]);
+        if (particle != null) {
+            particle.setColor(color[0], color[1], color[2]);
         }
     }
 

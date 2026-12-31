@@ -4,13 +4,13 @@
  */
 package com.nvidia.rtxremix.forge;
 
-import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
-import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
+import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
+import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
+import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
 import com.nvidia.rtxremix.minecraft.entity.CopperBeaconBlockEntityRenderer;
-import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamDotParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticles;
@@ -18,41 +18,38 @@ import com.nvidia.rtxremix.minecraft.particle.rapids.RapidMistParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.WaterRapidParticleSpawner;
 import com.nvidia.rtxremix.minecraft.screen.CopperBeaconScreen;
 import com.nvidia.rtxremix.minecraft.settings.MinecraftSettingsButton;
-import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
-import java.io.IOException;
 import java.util.ArrayList;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.RenderHighlightEvent;
 import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.event.GameShuttingDownEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-/** Client-only Forge adapter installation. */
+/** Client-only NeoForge adapter installation. */
 final class ForgeClientBootstrap {
     static final MinecraftClientRuntime RUNTIME = new MinecraftClientRuntime();
-
     private ForgeClientBootstrap() {
     }
 
     private static KeyMapping toggleHeldLights;
     private static KeyMapping toggleRtx;
 
-    static void install(IEventBus modBus) {
+    static void install(BusGroup modBus) {
         MinecraftTerrainHooks.install(new ForgeTerrainHooks());
         MinecraftParticleHooks.install(
                 WaterRapidParticleSpawner::spawnRandomDisplayParticles);
@@ -61,23 +58,22 @@ final class ForgeClientBootstrap {
             return listener != null ? listener.getConnection() : null;
         });
         RUNTIME.bootstrap();
-        modBus.addListener(ForgeClientBootstrap::onClientSetup);
-        modBus.addListener(ForgeClientBootstrap::onRegisterLayers);
-        modBus.addListener(ForgeClientBootstrap::onRegisterRenderers);
-        modBus.addListener(ForgeClientBootstrap::onRegisterParticles);
-        modBus.addListener(ForgeClientBootstrap::onRegisterShaders);
-        modBus.addListener(ForgeClientBootstrap::onRegisterKeyMappings);
-        modBus.addListener(ForgeClientBootstrap::onRegisterReloadListeners);
-        IEventBus forgeBus = MinecraftForge.EVENT_BUS;
-        forgeBus.addListener(ForgeClientBootstrap::onClientTick);
-        forgeBus.addListener(ForgeClientBootstrap::onLogout);
-        forgeBus.addListener(ForgeClientBootstrap::onLogin);
-        forgeBus.addListener(ForgeClientBootstrap::onBlockHighlight);
-        forgeBus.addListener(ForgeClientBootstrap::onScreenInit);
-        forgeBus.addListener(ForgeClientBootstrap::onRegisterCommands);
-        forgeBus.addListener(ForgeClientBootstrap::onShutdown);
-        forgeBus.addListener(ForgeClientBootstrap::onChunkUnload);
-        forgeBus.addListener(ForgeClientBootstrap::onChunkLoad);
+        FMLClientSetupEvent.getBus(modBus).addListener(ForgeClientBootstrap::onClientSetup);
+        EntityRenderersEvent.RegisterLayerDefinitions.BUS.addListener(ForgeClientBootstrap::onRegisterLayers);
+        EntityRenderersEvent.RegisterRenderers.BUS.addListener(ForgeClientBootstrap::onRegisterRenderers);
+        RegisterParticleProvidersEvent.BUS.addListener(ForgeClientBootstrap::onRegisterParticles);
+        RegisterKeyMappingsEvent.BUS.addListener(ForgeClientBootstrap::onRegisterKeyMappings);
+        RegisterClientReloadListenersEvent.BUS.addListener(ForgeClientBootstrap::onRegisterReloadListeners);
+        AddPackFindersEvent.BUS.addListener(ForgeRemixTexturePack::onAddPackFinders);
+        TickEvent.ClientTickEvent.Post.BUS.addListener(ForgeClientBootstrap::onClientTick);
+        ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(ForgeClientBootstrap::onLogout);
+        ClientPlayerNetworkEvent.LoggingIn.BUS.addListener(ForgeClientBootstrap::onLogin);
+        RenderHighlightEvent.Block.BUS.addListener(ForgeClientBootstrap::onBlockHighlight);
+        ScreenEvent.Init.Post.BUS.addListener(ForgeClientBootstrap::onScreenInit);
+        RegisterClientCommandsEvent.BUS.addListener(ForgeClientBootstrap::onRegisterCommands);
+        GameShuttingDownEvent.BUS.addListener(ForgeClientBootstrap::onShutdown);
+        ChunkEvent.Unload.BUS.addListener(ForgeClientBootstrap::onChunkUnload);
+        ChunkEvent.Load.BUS.addListener(ForgeClientBootstrap::onChunkLoad);
         RUNTIME.finishSetup();
     }
 
@@ -103,7 +99,8 @@ final class ForgeClientBootstrap {
                 CopperBeaconBlockEntityRenderer::new);
     }
 
-    private static void onRegisterParticles(RegisterParticleProvidersEvent event) {
+    private static void onRegisterParticles(
+            RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(
                 RapidFoamParticles.RAPID_FOAM, RapidFoamParticle.Factory::new);
         event.registerSpriteSet(
@@ -113,20 +110,8 @@ final class ForgeClientBootstrap {
                 RapidFoamParticles.RAPID_MIST, RapidMistParticle.Factory::new);
     }
 
-    private static void onRegisterShaders(RegisterShadersEvent event) {
-        try {
-            event.registerShader(
-                    new ShaderInstance(
-                            event.getResourceProvider(),
-                            RemixWeatherRenderer.rainShaderId(),
-                            RemixWeatherRenderer.rainShaderFormat()),
-                    RemixWeatherRenderer::setRainShader);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to register Remix weather shader", e);
-        }
-    }
-
     private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
+        KeyMapping.Category.register(MinecraftClientRuntime.KEY_CATEGORY.id());
         toggleHeldLights = MinecraftClientRuntime.createToggleHeldLightsKey();
         toggleRtx = MinecraftClientRuntime.createToggleRtxKey();
         event.register(toggleHeldLights);
@@ -135,15 +120,16 @@ final class ForgeClientBootstrap {
 
     private static void onRegisterReloadListeners(
             RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
-            RUNTIME.onClientResourcesReload(manager);
-        });
+        event.registerReloadListener(
+                (ResourceManagerReloadListener) manager ->
+                        RUNTIME.onClientResourcesReload(manager));
     }
 
     private static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
         RUNTIME.handleKeyMappings(client, toggleHeldLights, toggleRtx);
         RUNTIME.onClientTick(client);
+        ForgeRemixTexturePack.dropIfRemixDisabled(client);
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -155,23 +141,34 @@ final class ForgeClientBootstrap {
         RUNTIME.onJoin(client);
     }
 
+    /**
+     * Vanilla extracts the targeted block's outline once per frame and draws it
+     * only when the frame renders block outlines; the outline is captured on
+     * exactly those frames.
+     */
     private static void onBlockHighlight(RenderHighlightEvent.Block event) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (client.level == null || !client.gameRenderer.shouldRenderBlockOutline()) {
             return;
         }
         var pos = event.getTarget().getBlockPos();
+        BlockState state = client.level.getBlockState(pos);
+        if (state.isAir()) {
+            return;
+        }
+        var camera = event.getCamera();
         RUNTIME.captureBlockOutline(
                 client.level,
                 pos,
-                client.level.getBlockState(pos),
-                event.getCamera().getEntity(),
-                event.getCamera(),
-                event.getPartialTick());
+                state,
+                camera.entity(),
+                camera,
+                client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     private static void onScreenInit(ScreenEvent.Init.Post event) {
-        var widgets = new ArrayList<net.minecraft.client.gui.components.AbstractWidget>();
+        var widgets =
+                new ArrayList<net.minecraft.client.gui.components.AbstractWidget>();
         for (var listener : event.getListenersList()) {
             if (listener
                     instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
@@ -195,6 +192,10 @@ final class ForgeClientBootstrap {
     }
 
     private static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        if (RUNTIME.isRemixDisabled()) {
+            // The /rtx commands drive a renderer this session does not have.
+            return;
+        }
         new RtxClientCommands<>(
                 RUNTIME,
                 new RtxClientCommands.SourceAdapter<
@@ -223,15 +224,15 @@ final class ForgeClientBootstrap {
             return;
         }
         var pos = event.getChunk().getPos();
-        RUNTIME.onClientChunkUnload(pos.x, pos.z);
+        RUNTIME.onClientChunkUnload(pos.x(), pos.z());
     }
 
     private static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel().isClientSide()
-                || !(event.getChunk()
-                        instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) {
+        if (event.getLevel().isClientSide()) {
             return;
         }
-        RUNTIME.onServerChunkLoad(event.getLevel().getServer(), chunk);
+        if (event.getChunk() instanceof LevelChunk chunk) {
+            RUNTIME.onServerChunkLoad(event.getLevel().getServer(), chunk);
+        }
     }
 }

@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.logic;
 
 import com.nvidia.rtxremix.RemixException;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.nvidia.rtxremix.minecraft.GameBootstrap;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +34,12 @@ import static org.junit.jupiter.api.Assertions.fail;
  * runtime needed; the layer catalog itself is plain data.
  */
 class ConfLayerDriverTest {
+    /** This version's registries refuse to load outside a bootstrapped game. */
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        GameBootstrap.run();
+    }
+
 
     @Test
     void layerSpecsRetainRecordValueSemantics() {

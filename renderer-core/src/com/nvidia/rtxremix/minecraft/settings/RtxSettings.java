@@ -19,6 +19,7 @@ public final class RtxSettings {
 
     private final List<RtxSetting<?>> all;
     private final Map<String, RtxSetting<?>> byId;
+    private PerformanceProfiles performanceProfiles;
 
     public RtxSettings(List<RtxSetting<?>> settings) {
         Map<String, RtxSetting<?>> map = new LinkedHashMap<>();
@@ -59,17 +60,43 @@ public final class RtxSettings {
         return byId.get(id);
     }
 
+    /** The performance profile controller bound to this registry, or null when there is none. */
+    public PerformanceProfiles performanceProfiles() {
+        return performanceProfiles;
+    }
+
+    /** Binds the profile controller whose setting is in this registry. */
+    public void attach(PerformanceProfiles profiles) {
+        this.performanceProfiles = profiles;
+        profiles.bind(this);
+    }
+
+    /**
+     * Resets every setting. The profile setting resets last, so the bundle of its default
+     * (Auto) is what the bundled settings end on rather than their individual defaults.
+     */
     public void resetAll() {
-        for (RtxSetting<?> s : all) {
-            s.reset();
-        }
+        resetWhere(null);
     }
 
     void resetGroup(SettingGroup group) {
+        resetWhere(group);
+    }
+
+    private void resetWhere(SettingGroup group) {
+        RtxSetting<?> profile = null;
         for (RtxSetting<?> setting : all) {
-            if (setting.group() == group) {
+            if (group != null && setting.group() != group) {
+                continue;
+            }
+            if (PerformanceProfile.SETTING_ID.equals(setting.id())) {
+                profile = setting;
+            } else {
                 setting.reset();
             }
+        }
+        if (profile != null) {
+            profile.reset();
         }
     }
 

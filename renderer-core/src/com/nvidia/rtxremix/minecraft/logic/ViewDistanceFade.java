@@ -6,14 +6,15 @@ package com.nvidia.rtxremix.minecraft.logic;
 
 /**
  * Maps Minecraft's render distance onto a conf-layer strength: the shipped
- * 2-chunk endpoint profile blends over the 32-chunk endpoints in
- * {@code rtx.conf}. Manual mode ({@code /rtx viewdistance auto off}) holds the
- * strength at zero, which leaves the 32-chunk baseline showing.
+ * 2-chunk endpoint profile blends over the 128-chunk endpoints in
+ * {@code rtx.conf}, so the fade can follow the extended horizon past
+ * Minecraft's 32-chunk render distance. Manual mode ({@code /rtx viewdistance
+ * auto off}) holds the strength at zero, which leaves the 128-chunk baseline showing.
  */
 public final class ViewDistanceFade {
 
     static final int MIN_RENDER_DISTANCE_CHUNKS = 2;
-    static final int MAX_RENDER_DISTANCE_CHUNKS = 32;
+    static final int MAX_RENDER_DISTANCE_CHUNKS = 128;
 
     // Preserve the original 70%-to-80% fade-band calibration at every
     // supported Minecraft render distance.
@@ -59,6 +60,11 @@ public final class ViewDistanceFade {
                 / (MAX_RENDER_DISTANCE_CHUNKS - MIN_RENDER_DISTANCE_CHUNKS);
     }
 
+    /** Where the fade starts, in blocks, as the last {@link #layerStrength} call set it. */
+    public float fadeMinBlocks() {
+        return displayedFadeMin;
+    }
+
     public boolean isAuto() {
         return auto;
     }
@@ -68,7 +74,7 @@ public final class ViewDistanceFade {
     }
 
     public String describe() {
-        return (auto ? "auto (from render distance)" : "manual (32-chunk defaults)")
+        return (auto ? "auto (from render distance)" : "manual (128-chunk defaults)")
             + ", fade " + Math.round(displayedFadeMin) + " to " + Math.round(displayedFadeMax) + " blocks";
     }
 }

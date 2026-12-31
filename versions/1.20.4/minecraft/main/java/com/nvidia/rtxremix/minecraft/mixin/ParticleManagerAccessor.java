@@ -4,28 +4,26 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.particle.ParticleGroup;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.particle.ParticleResources;
+import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.Map;
+import java.util.Queue;
 
 @Mixin(ParticleEngine.class)
 public interface ParticleManagerAccessor {
-    /**
-     * Live particles, one group per particle group type. Read each group's
-     * particles through {@link ParticleGroupAccessor}.
-     */
     @Accessor("particles")
-    Map<ParticleRenderType, ParticleGroup<?>> getParticles();
+    Map<ParticleRenderType, Queue<Particle>> getParticles();
 
     /**
-     * The particle resources own the providers and sprite sets; read the sprite
-     * sets through {@link ParticleResourcesAccessor}.
+     * Sprite providers keyed by particle type id. The value class is package
+     * private in vanilla, so callers read it through the public
+     * {@code SpriteProvider} interface it implements.
      */
-    @Accessor("resourceManager")
-    ParticleResources getParticleResources();
+    @Accessor("spriteSets")
+    Map<ResourceLocation, ?> getSpriteAwareFactories();
 }

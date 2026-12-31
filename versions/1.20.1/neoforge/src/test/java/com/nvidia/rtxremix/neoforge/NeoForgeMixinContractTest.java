@@ -13,11 +13,12 @@ import org.junit.jupiter.api.Test;
  */
 class NeoForgeMixinContractTest {
     @Test
-    void requiredSelectorsResolveAgainstNeoForgeProductionClasses() throws Exception {
+    void requiredSelectorsResolveAgainstForgeProductionClasses() throws Exception {
         MixinContractAssertions.assertRequiredSelectorsResolve(
                 getClass(),
                 "NeoForge",
                 "rtx-remix-renderer.mixins.json",
+                "rtx-remix-renderer.vanilla-section.mixins.json",
                 "rtx-remix-renderer.neoforge.mixins.json");
     }
 }

@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.OptionalInt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -104,6 +105,27 @@ public final class RtxSettingsStore {
                 continue;
             }
             applyEntry(setting, entry.getValue());
+        }
+    }
+
+    /**
+     * Reads one saved integer without a registry, for decisions made before the renderer
+     * exists. Empty when the file, the value, or a matching version is missing.
+     */
+    public static OptionalInt peekInt(Path file, String id) {
+        if (file == null || !Files.exists(file)) {
+            return OptionalInt.empty();
+        }
+        try (Reader r = new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8)) {
+            JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
+            if (!root.has("version") || root.get("version").getAsInt() != VERSION
+                    || !root.has("settings")) {
+                return OptionalInt.empty();
+            }
+            JsonElement value = root.getAsJsonObject("settings").get(id);
+            return value == null ? OptionalInt.empty() : OptionalInt.of(value.getAsInt());
+        } catch (Exception e) {
+            return OptionalInt.empty();
         }
     }
 

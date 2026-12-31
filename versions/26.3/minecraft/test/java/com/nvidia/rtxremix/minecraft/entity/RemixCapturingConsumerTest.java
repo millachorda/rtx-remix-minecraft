@@ -26,8 +26,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.quad.BakedColors;
-import net.neoforged.neoforge.client.model.quad.BakedNormals;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -278,13 +276,12 @@ class RemixCapturingConsumerTest {
                     sprite.getV0() + (sprite.getV1() - sprite.getV0()) * (1 - y));
         }
         return new BakedQuad(positions[0], positions[1], positions[2], positions[3],
-                uvs[0], uvs[1], uvs[2], uvs[3], face, materialInfo(sprite),
-                BakedNormals.of(face == Direction.NORTH ? 0x00810000 : 0x007F0000), BakedColors.DEFAULT);
+                uvs[0], uvs[1], uvs[2], uvs[3], face, materialInfo(sprite));
     }
 
     /** Untinted material info for {@code sprite}; the capture reads only the sprite. */
     private static BakedQuad.MaterialInfo materialInfo(TextureAtlasSprite sprite) {
-        return new BakedQuad.MaterialInfo(sprite, null, null, null, null, -1, null, 0, true);
+        return new BakedQuad.MaterialInfo(sprite, null, null, null, null, -1, null, 0);
     }
 
     /** The per-vertex tint vanilla hands {@code putBakedQuad}, in ARGB, without overlay. */
@@ -692,16 +689,11 @@ class RemixCapturingConsumerTest {
         assertEquals(packed.getColors()[0], channels.getColors()[0]);
     }
 
-    /**
-     * Builds one quad with the baked colour {@code bakedArgb}. NeoForge stores a baked
-     * colour as ARGB and converts it to the buffer's 0xAABBGGRR only when buffering.
-     */
-    private static BakedQuad bakedQuad(int bakedArgb) {
+    /** One quad without a baked colour or normal, as vanilla bakes it. */
+    private static BakedQuad bakedQuad() {
         Vector3f origin = new Vector3f();
         return new BakedQuad(origin, origin, origin, origin, 0L, 0L, 0L, 0L,
-                Direction.UP, materialInfo(null),
-                BakedNormals.of(0x007F0000), // +Z face normal
-                BakedColors.of(bakedArgb));
+                Direction.UP, materialInfo(null));
     }
 
     @Test
@@ -709,28 +701,17 @@ class RemixCapturingConsumerTest {
         EntityRenderContext.get().begin(true);
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.putBakedQuad(new PoseStack().last(), bakedQuad(0xFFFFFFFF), tint(0xFFFF0000));
+        consumer.putBakedQuad(new PoseStack().last(), bakedQuad(), tint(0xFFFF0000));
 
         // A pure-red tint must arrive as pure red, not pure blue.
         assertEquals(0xFFFF0000, consumer.getColors()[0]);
-    }
-
-    @Test
-    void bakedQuadColorizeMultipliesMatchingChannels() {
-        EntityRenderContext.get().begin(true);
-        RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
-
-        // Base vertex colour r=0x80 g=0x40 b=0x20, tinted with blue at half strength.
-        consumer.putBakedQuad(new PoseStack().last(), bakedQuad(0xFF804020), tint(0xFFFFFF80));
-
-        assertEquals(0xFF804010, consumer.getColors()[0]);
     }
 
     // ---- Block item layer ----
 
     /** Renders one baked quad under {@code pose}, as ItemRenderer does for an item model. */
     private static void itemQuad(RemixCapturingConsumer consumer, PoseStack.Pose pose) {
-        consumer.putBakedQuad(pose, bakedQuad(0xFFFFFFFF), tint(0xFFFFFFFF));
+        consumer.putBakedQuad(pose, bakedQuad(), tint(0xFFFFFFFF));
     }
 
     /** A distinct pose per item, as each item render pushes its own transform. */

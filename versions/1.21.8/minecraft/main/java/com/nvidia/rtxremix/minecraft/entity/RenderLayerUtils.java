@@ -5,25 +5,36 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * Reads the layer-level facts the capture path needs from a {@link RenderType}.
  *
- * <p>A renderer requests its {@code VertexConsumer} by layer,
- * {@code provider.getBuffer(RenderLayer.getEntityCutout(textureId))}, so the
- * layer is where geometry and material meet and the one place material
- * identity is read. Its {@link RenderStateShard} state, reached through the access
- * widener, gives the texture the layer is submitted under, if any, the
- * {@link EntitySurfaceMode} Remix shades with, and whether the geometry is streamed
- * afresh every frame; its draw mode gives the {@link EntityTopology} and whether an
- * untextured layer carries geometry worth submitting at all.
+ * <p>A renderer requests its {@code VertexConsumer} by layer, for example
+ * {@code buffers.getBuffer(RenderType.entityCutout(textureId))},
+ * so the layer is where geometry and material meet and the one place material
+ * identity is read. Its composite state, reached through the access
+ * transformer, gives the texture the layer is submitted under, if any. Its
+ * {@link RenderPipeline} gives the shader program, blend and depth state from which
+ * the {@link EntitySurfaceMode} Remix shades with and whether the geometry is
+ * streamed afresh every frame are read, and its primitive topology gives the
+ * {@link EntityTopology} and whether an untextured layer carries geometry worth
+ * submitting at all.
  */
 final class RenderLayerUtils {
 
@@ -34,6 +45,10 @@ final class RenderLayerUtils {
      */
     static final ResourceLocation UNTEXTURED_LAYER_ID =
             ResourceLocation.fromNamespaceAndPath("rtxremix", "untextured_entity_layer");
+
+
+    /** The colour blend of vanilla's crumbling pipeline, which multiplies the surface under it. */
+    private static final Optional<BlendFunction> CRUMBLING_BLEND = colorBlend(RenderPipelines.CRUMBLING);
 
     private RenderLayerUtils() {}
 
@@ -67,31 +82,61 @@ final class RenderLayerUtils {
     }
 
     private static Optional<ResourceLocation> capturableTextureUncached(RenderType layer) {
-        if (layer instanceof RenderType.CompositeRenderType multiPhase
-                && multiPhase.state().depthTestState == RenderStateShard.NO_DEPTH_TEST) {
+        RenderPipeline pipeline = pipeline(layer);
+        if (pipeline != null && ignoresDepth(pipeline)) {
             return Optional.empty();
         }
         return extractTexture(layer);
     }
 
-    private static Optional<ResourceLocation> extractTexture(RenderType layer) {
-        if (layer instanceof RenderType.CompositeRenderType multiPhase) {
-            RenderType.CompositeState phases = multiPhase.state();
-            // The end portal and gateway programs combine two textures in screen space
-            // and their vertices carry position only; they draw with a baked texture.
-            if (phases.shaderState == RenderStateShard.RENDERTYPE_END_PORTAL_SHADER) {
-                return EndPortalSurface.PORTAL_TEXTURE;
-            }
-            if (phases.shaderState == RenderStateShard.RENDERTYPE_END_GATEWAY_SHADER) {
-                return EndPortalSurface.GATEWAY_TEXTURE;
-            }
-            RenderStateShard.EmptyTextureStateShard textureBase = phases.textureState;
+    /** The layer's pipeline, or null for a mod's layer that draws without one. */
+    private static @Nullable RenderPipeline pipeline(RenderType layer) {
+        return layer instanceof RenderType.CompositeRenderType composite ? composite.renderPipeline : null;
+    }
 
-            if (textureBase instanceof RenderStateShard.TextureStateShard texture) {
-                return texture.cutoutTexture();
-            }
+    /**
+     * Whether a pipeline draws regardless of depth. Every world pipeline vanilla builds
+     * sets a depth state; the see-through text pipelines leave it out entirely.
+     */
+    private static boolean ignoresDepth(RenderPipeline pipeline) {
+        return pipeline.getDepthTestFunction() == DepthTestFunction.NO_DEPTH_TEST;
+    }
+
+    private static Optional<ResourceLocation> extractTexture(RenderType layer) {
+        if (!(layer instanceof RenderType.CompositeRenderType composite)) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        RenderPipeline pipeline = composite.renderPipeline;
+        // The end portal and gateway programs combine two textures in screen space
+        // and their vertices carry position only; they draw with a baked texture.
+        if (usesProgramOf(pipeline, RenderPipelines.END_PORTAL)) {
+            return EndPortalSurface.PORTAL_TEXTURE;
+        }
+        if (usesProgramOf(pipeline, RenderPipelines.END_GATEWAY)) {
+            return EndPortalSurface.GATEWAY_TEXTURE;
+        }
+        return composite.state.textureState instanceof RenderStateShard.TextureStateShard texture
+                ? texture.cutoutTexture()
+                : Optional.empty();
+    }
+
+    /**
+     * Whether {@code pipeline} runs the same shader program as {@code reference}: the
+     * same shaders under the same defines. Vanilla derives several pipelines from one
+     * program that differ only in depth bias, blend or culling, the polygon-offset text
+     * beside the plain text for instance, and they shade alike.
+     */
+    private static boolean usesProgramOf(@Nullable RenderPipeline pipeline, RenderPipeline reference) {
+        return pipeline == reference
+                || (pipeline != null
+                && pipeline.getVertexShader().equals(reference.getVertexShader())
+                        && pipeline.getFragmentShader().equals(reference.getFragmentShader())
+                        && pipeline.getShaderDefines().equals(reference.getShaderDefines()));
+    }
+
+    /** The blend function of a pipeline's first colour target, or empty when it does not blend. */
+    private static Optional<BlendFunction> colorBlend(@Nullable RenderPipeline pipeline) {
+        return pipeline == null ? Optional.empty() : pipeline.getBlendFunction();
     }
 
     /**
@@ -108,8 +153,8 @@ final class RenderLayerUtils {
 
     /**
      * Whether a layer that draws without a texture still carries geometry worth
-     * submitting to Remix. In 1.21.1 the lead between a mob and its holder is the
-     * only such layer.
+     * submitting to Remix. The lead between a mob and its holder is the only such
+     * layer vanilla draws.
      *
      * <p>Two conditions, both about what the layer can actually shade with.
      * Vertex colour is the only surface detail such a layer has, so a layer
@@ -122,16 +167,18 @@ final class RenderLayerUtils {
     static boolean isCapturableUntexturedLayer(RenderType layer) {
         // Only layers with no texture at all qualify: a textured layer that
         // capturableTexture declined must not re-enter capture through here.
+        VertexFormat format = layer.format();
         return extractTexture(layer).isEmpty()
                 && topology(layer).filter(t -> t == EntityTopology.TRIANGLE_STRIP).isPresent()
-                && layer.format().getElements().contains(VertexFormatElement.COLOR);
+                && format != null
+                && format.contains(VertexFormatElement.COLOR);
     }
 
     /**
      * Whether the layer's vertex content differs every frame, so no mesh built from
      * it can be shared across frames and none should be pooled.
      *
-     * <p>Vanilla streams two kinds of geometry through an entity provider whose
+     * <p>Vanilla streams two kinds of geometry through an entity capture whose
      * vertices never repeat: triangle strips, which it computes from live positions
      * (the lead between a mob and its holder), and the beacon beam, whose texture
      * coordinate scrolls with world time. Everything else it draws is rigid: a
@@ -142,8 +189,10 @@ final class RenderLayerUtils {
     }
 
     private static boolean isStreamedPerFrameUncached(RenderType layer) {
-        boolean beaconBeamProgram = layer instanceof RenderType.CompositeRenderType multiPhase
-                && multiPhase.state().shaderState == RenderStateShard.RENDERTYPE_BEACON_BEAM_SHADER;
+        RenderPipeline pipeline = pipeline(layer);
+        // The opaque and translucent beam pipelines run one program.
+        boolean beaconBeamProgram = usesProgramOf(pipeline, RenderPipelines.BEACON_BEAM_OPAQUE)
+                || usesProgramOf(pipeline, RenderPipelines.BEACON_BEAM_TRANSLUCENT);
         return classifyStreamedPerFrame(topology(layer).orElse(EntityTopology.QUADS), beaconBeamProgram);
     }
 
@@ -152,9 +201,10 @@ final class RenderLayerUtils {
     }
 
     /**
-     * Converts Minecraft's render-phase state into the material behavior that
-     * Remix needs. This deliberately inspects phases rather than render-layer
-     * names so mod-created layers using the standard phases behave correctly.
+     * Converts the layer's pipeline state into the material behavior that Remix
+     * needs. This deliberately inspects shader programs and blend state rather than
+     * render-layer names so mod-created layers built on the standard programs behave
+     * correctly.
      *
      * <p>The block-breaking crack multiplies the surface under it, a blend Remix
      * has no material for. Its texels are either fully opaque grey or fully
@@ -162,26 +212,23 @@ final class RenderLayerUtils {
      * behaviour and it is classified as translucent.
      */
     static EntitySurfaceMode surfaceMode(RenderType layer) {
-        if (!(layer instanceof RenderType.CompositeRenderType multiPhase)) {
-            return EntitySurfaceMode.CUTOUT;
-        }
-
-        RenderType.CompositeState phases = multiPhase.state();
+        RenderPipeline pipeline = pipeline(layer);
         // The baked end portal tile is opaque everywhere, so an alpha test would
         // only cost a texture read per hit.
-        if (phases.shaderState == RenderStateShard.RENDERTYPE_END_PORTAL_SHADER
-                || phases.shaderState == RenderStateShard.RENDERTYPE_END_GATEWAY_SHADER) {
+        if (usesProgramOf(pipeline, RenderPipelines.END_PORTAL)
+                || usesProgramOf(pipeline, RenderPipelines.END_GATEWAY)) {
             return EntitySurfaceMode.OPAQUE;
         }
+        Optional<BlendFunction> blend = colorBlend(pipeline);
         return classifySurfaceMode(
-                phases.shaderState == RenderStateShard.RENDERTYPE_EYES_SHADER
-                        || phases.shaderState == RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER,
-                phases.transparencyState == RenderStateShard.ADDITIVE_TRANSPARENCY,
-                phases.transparencyState == RenderStateShard.TRANSLUCENT_TRANSPARENCY
-                        || phases.transparencyState == RenderStateShard.CRUMBLING_TRANSPARENCY,
-                phases.shaderState == RenderStateShard.RENDERTYPE_ENTITY_SOLID_SHADER,
-                phases.shaderState == RenderStateShard.RENDERTYPE_TEXT_SHADER
-                        || phases.shaderState == RenderStateShard.RENDERTYPE_TEXT_INTENSITY_SHADER);
+                usesProgramOf(pipeline, RenderPipelines.EYES)
+                        || usesProgramOf(pipeline, RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE),
+                blend.filter(BlendFunction.ADDITIVE::equals).isPresent(),
+                blend.filter(BlendFunction.TRANSLUCENT::equals).isPresent()
+                        || (blend.isPresent() && blend.equals(CRUMBLING_BLEND)),
+                usesProgramOf(pipeline, RenderPipelines.ENTITY_SOLID),
+                usesProgramOf(pipeline, RenderPipelines.TEXT)
+                        || usesProgramOf(pipeline, RenderPipelines.TEXT_INTENSITY));
     }
 
     /**
@@ -206,5 +253,82 @@ final class RenderLayerUtils {
             return EntitySurfaceMode.OPAQUE;
         }
         return EntitySurfaceMode.CUTOUT;
+    }
+
+    // ---- Enchantment glint ----
+
+    /**
+     * How a layer draws the enchantment glint.
+     *
+     * @param glintTexture the glint texture the layer samples
+     * @param scale        the scale of the layer's glint texturing, see {@link GlintUv}
+     * @param overlayOnly  whether the layer is the glint alone, drawn over geometry
+     *                     another layer already drew ({@code RenderPipelines.GLINT}: armor,
+     *                     tridents, shields), rather than an item's surface that the
+     *                     collector captures together with the glint it owes
+     * @param projected    whether the glint coordinates are projected from position, as
+     *                     vanilla's special foil (compasses, clocks) projects them,
+     *                     rather than read from the layer's UVs
+     */
+    record GlintLayer(ResourceLocation glintTexture, float scale, boolean overlayOnly, boolean projected) {}
+
+    private static final GlintLayer ITEM_GLINT =
+            new GlintLayer(ItemRenderer.ENCHANTED_GLINT_ITEM, GlintUv.ITEM_SCALE, false, false);
+    private static final GlintLayer ITEM_SPECIAL_GLINT =
+            new GlintLayer(ItemRenderer.ENCHANTED_GLINT_ITEM, GlintUv.ITEM_SCALE, false, true);
+
+    /** The glint {@code ItemRenderer} draws over an item's quads, or null when it draws none. */
+    static @Nullable GlintLayer itemGlint(ItemStackRenderState.FoilType foilType) {
+        return switch (foilType) {
+            case NONE -> null;
+            case STANDARD -> ITEM_GLINT;
+            case SPECIAL -> ITEM_SPECIAL_GLINT;
+        };
+    }
+
+    private static final GlintLayer PART_GLINT =
+            new GlintLayer(ItemRenderer.ENCHANTED_GLINT_ITEM, GlintUv.ENTITY_SCALE, false, false);
+
+    /** The glint {@code ItemRenderer.getFoilBuffer} draws over a surface. */
+    static GlintLayer partGlint(boolean sheeted) {
+        return sheeted ? ITEM_GLINT : PART_GLINT;
+    }
+
+    /** The glint {@code ItemRenderer.getArmorFoilBuffer} draws over a piece of equipment. */
+    static final GlintLayer ARMOR_GLINT =
+            new GlintLayer(ItemRenderer.ENCHANTED_GLINT_ARMOR, GlintUv.ARMOR_SCALE, false, false);
+
+    private static final Map<RenderType, Optional<GlintLayer>> glintCache =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * The glint {@code layer} is a pass of, or null for any other layer. Cached by layer
+     * identity. Read from the render state rather than layer names, so a mod layer built
+     * on vanilla's glint pipeline is recognised too.
+     */
+    static @Nullable GlintLayer glint(RenderType layer) {
+        return glintCache.computeIfAbsent(layer, RenderLayerUtils::glintUncached).orElse(null);
+    }
+
+    private static Optional<GlintLayer> glintUncached(RenderType layer) {
+        if (layer instanceof RenderType.CompositeRenderType composite
+                && usesProgramOf(composite.renderPipeline, RenderPipelines.GLINT)) {
+            return extractTexture(layer).map(texture ->
+                    new GlintLayer(texture, glintScale(composite.state.states, texture), true, false));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The scale of vanilla's glint texturing. An unknown transform, from a mod, takes the
+     * scale vanilla pairs with the glint texture it samples.
+     */
+    static float glintScale(List<RenderStateShard> states, ResourceLocation glintTexture) {
+        if (states.contains(RenderStateShard.GLINT_TEXTURING)) return GlintUv.ITEM_SCALE;
+        if (states.contains(RenderStateShard.ENTITY_GLINT_TEXTURING)) return GlintUv.ENTITY_SCALE;
+        if (states.contains(RenderStateShard.ARMOR_ENTITY_GLINT_TEXTURING)) return GlintUv.ARMOR_SCALE;
+        return ItemRenderer.ENCHANTED_GLINT_ARMOR.equals(glintTexture)
+                ? GlintUv.ARMOR_SCALE
+                : GlintUv.ITEM_SCALE;
     }
 }

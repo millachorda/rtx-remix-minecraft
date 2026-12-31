@@ -9,8 +9,8 @@ import com.nvidia.rtxremix.minecraft.terrain.ChunkBuilderBlockEntityAccess;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
 import com.nvidia.rtxremix.minecraft.terrain.SectionLeftRenderSetQueue;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.ChunkSlotMoveLog;
-import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.client.renderer.chunk.RenderRegionCache;
+import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -54,7 +54,7 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
     protected abstract boolean doesChunkExistAt(BlockPos pos);
 
     @Shadow
-    public abstract ChunkRenderDispatcher.CompiledChunk getCompiled();
+    public abstract ChunkRenderDispatcher.CompiledChunk getCompiledChunk();
 
     /**
      * Shared by every slot: createRebuildTask runs only on the render thread
@@ -107,7 +107,7 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
     private void rtxremix$recordSnapshotNeighbourhood(
             RenderRegionCache regionBuilder, CallbackInfoReturnable<?> cir) {
         // RETURN precedes the synchronous task.run in BuiltChunk.rebuild, so a first build still reads EMPTY here.
-        boolean firstBuild = getCompiled() == ChunkRenderDispatcher.CompiledChunk.UNCOMPILED;
+        boolean firstBuild = getCompiledChunk() == ChunkRenderDispatcher.CompiledChunk.UNCOMPILED;
         int mask = 0;
         for (int k = 0; k < NeighbourReflagFilter.NEIGHBOUR_COUNT; k++) {
             rtxremix$neighbourProbe.set(
@@ -124,8 +124,9 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
         }
     }
 
-    @Inject(method = "setCompiled(Lnet/minecraft/client/renderer/chunk/ChunkRenderDispatcher$CompiledChunk;)V", at = @At("HEAD"))
-    private void rtxremix$onChunkDataSet(ChunkRenderDispatcher.CompiledChunk chunkData, CallbackInfo ci) {
+    @Override
+    public void rtxremix$onCompiled() {
+        ChunkRenderDispatcher.CompiledChunk chunkData = getCompiledChunk();
         rtxremix$hasBlockEntities = !chunkData.getRenderableBlockEntities().isEmpty();
 
         if (!chunkData.hasNoRenderableLayers()) {

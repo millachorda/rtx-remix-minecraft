@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.fabric;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlock;
@@ -37,7 +39,9 @@ public final class FabricContent {
         BlockItem beaconItem = Registry.register(
                 BuiltInRegistries.ITEM,
                 beaconId,
-                new BlockItem(CopperBeaconBlock.INSTANCE, new Item.Properties()));
+                new BlockItem(CopperBeaconBlock.INSTANCE, new Item.Properties()
+                        .setId(ResourceKey.create(Registries.ITEM, beaconId))
+                        .useBlockDescriptionPrefix()));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
                 .register(entries -> entries.accept(beaconItem));
         Registry.register(

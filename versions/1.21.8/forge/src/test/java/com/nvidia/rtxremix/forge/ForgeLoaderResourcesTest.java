@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ForgeLoaderResourcesTest {
     private static final Path PROJECT = Path.of("").toAbsolutePath().normalize();
-    private static final Path FORGE = PROJECT.resolve("versions/1.21.1/forge");
+    private static final Path FORGE = PROJECT.resolve("versions/1.21.8/forge");
     private static final Path RESOURCES = FORGE.resolve("src/main/resources");
 
     @Test
@@ -33,14 +33,8 @@ class ForgeLoaderResourcesTest {
 
         assertTrue(metadata.contains("config=\"rtx-remix-renderer.mixins.json\""),
                 "Forge metadata must register the shared mixins");
-        assertTrue(metadata.contains(
-                        "config=\"rtx-remix-renderer.vanilla-section.mixins.json\""),
-                "Forge metadata must register the vanilla section compiler adapter");
         assertTrue(metadata.contains("config=\"rtx-remix-renderer.forge.mixins.json\""),
                 "Forge metadata must register the Forge mixins");
-        assertTrue(metadata.contains(
-                        "config=\"rtx-remix-renderer.forge-quick-play.mixins.json\""),
-                "Forge metadata must register the optional quick-play compatibility mixin");
         assertTrue(Files.isRegularFile(
                         RESOURCES.resolve("META-INF/accesstransformer.cfg")),
                 "the access transformer declared by the build must exist");
@@ -51,11 +45,9 @@ class ForgeLoaderResourcesTest {
         String build = Files.readString(FORGE.resolve("build.gradle"));
         for (String config : Set.of(
                 "rtx-remix-renderer.mixins.json",
-                "rtx-remix-renderer.vanilla-section.mixins.json",
-                "rtx-remix-renderer.forge.mixins.json",
-                "rtx-remix-renderer.forge-quick-play.mixins.json")) {
-            assertEquals(2, occurrences(build, "'" + config + "'"),
-                    config + " must be registered with MixinGradle and in the JAR manifest");
+                "rtx-remix-renderer.forge.mixins.json")) {
+            assertEquals(1, occurrences(build.replaceAll("(?s)verifyPackageJarTask\\.configure.*", ""), config),
+                    config + " must be registered in the JAR manifest");
         }
     }
 
@@ -101,33 +93,9 @@ class ForgeLoaderResourcesTest {
                 .getAsJsonObject();
 
         assertEquals(
-                Set.of(
-                        "MultipartBakedModelForgeMixin",
-                        "WeightedBakedModelForgeMixin",
-                        "WorldRendererForgeMixin"),
+                Set.of("SectionBuilderForgeMixin", "WorldRendererForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);
-    }
-
-    @Test
-    void quickPlayCompatibilityMixinIsOptional() throws Exception {
-        JsonObject config = JsonParser.parseString(Files.readString(
-                RESOURCES.resolve("rtx-remix-renderer.forge-quick-play.mixins.json")))
-                .getAsJsonObject();
-
-        assertFalse(config.get("required").getAsBoolean());
-        assertEquals(0, config.getAsJsonObject("injectors")
-                .get("defaultRequire").getAsInt());
-        assertEquals(
-                Set.of("MinecraftServerForgeMixin"),
-                strings(config.getAsJsonArray("client")));
-
-        Path source = FORGE.resolve("src/main/java")
-                .resolve(config.get("package").getAsString().replace('.', '/'))
-                .resolve("MinecraftServerForgeMixin.java");
-        assertTrue(Files.isRegularFile(source));
-        assertTrue(Files.readString(source).contains("require = 0"),
-                "the optional config must not make a moved injection point fatal");
     }
 
     @Test

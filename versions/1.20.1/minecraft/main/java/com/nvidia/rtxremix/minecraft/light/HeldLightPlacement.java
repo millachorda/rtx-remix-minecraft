@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.light;
 import java.util.EnumMap;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.AABB;
@@ -111,7 +112,7 @@ final class HeldLightPlacement {
         if (target <= previous) {
             return target;
         }
-        float clampedDt = Math.clamp(dtSeconds, 0.0f, MAX_FRAME_DT_SECONDS);
+        float clampedDt = Mth.clamp(dtSeconds, 0.0f, MAX_FRAME_DT_SECONDS);
         return Math.min(target, previous + OUTWARD_SPEED * clampedDt);
     }
 

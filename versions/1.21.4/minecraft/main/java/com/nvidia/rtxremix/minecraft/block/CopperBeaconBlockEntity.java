@@ -55,8 +55,8 @@ public final class CopperBeaconBlockEntity extends BlockEntity
     private static final String DYE_KEY = "dye";
 
     public static final BlockEntityType<CopperBeaconBlockEntity> TYPE =
-            BlockEntityType.Builder.of(
-                    CopperBeaconBlockEntity::new, CopperBeaconBlock.INSTANCE).build(null);
+            new BlockEntityType<>(
+                    CopperBeaconBlockEntity::new, Set.of(CopperBeaconBlock.INSTANCE));
 
     private float intensityMultiplier = DEFAULT_INTENSITY_MULTIPLIER;
     private float coneAngle = DEFAULT_CONE_ANGLE;

@@ -6,7 +6,6 @@ package com.nvidia.rtxremix.minecraft.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nvidia.rtxremix.minecraft.entity.EntityTextureSource;
-import net.minecraft.util.ARGB;
 
 /** Exposes a Minecraft native image through the canonical packed-pixel contract. */
 public record NativeImagePixels(NativeImage image)
@@ -27,16 +26,7 @@ public record NativeImagePixels(NativeImage image)
 
     @Override
     public int color(int x, int y) {
-        return abgr(image, x, y);
-    }
-
-    /**
-     * The pixel as stored, R in the low byte: what {@code getPixelRGBA} returned before
-     * Minecraft 26.3 made the raw read private and {@code getPixel} return ARGB.
-     * {@code toABGR} swaps red and blue back, so the value is bit-exact.
-     */
-    public static int abgr(NativeImage image, int x, int y) {
-        return ARGB.toABGR(image.getPixel(x, y));
+        return image.getPixelRGBA(x, y);
     }
 
     @Override

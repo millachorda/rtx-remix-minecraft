@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.forge.mixin;
 
+import net.minecraft.util.random.SimpleWeightedRandomList;
+import com.nvidia.rtxremix.minecraft.mixin.WeightedRandomListAccessor;
 import com.nvidia.rtxremix.forge.ForgeModelComposition;
 import com.nvidia.rtxremix.forge.ForgeTerrainHooks;
 import com.nvidia.rtxremix.minecraft.terrain.capture.WeightedModelSelector;
@@ -28,12 +30,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Forge signature adapter for the canonical weighted-model selector. */
 @Mixin(WeightedBakedModel.class)
 abstract class WeightedBakedModelForgeMixin implements ForgeModelComposition {
-    @Shadow @Final private int totalWeight;
-    @Shadow @Final private List<WeightedEntry.Wrapper<BakedModel>> list;
+    @Shadow @Final private SimpleWeightedRandomList<BakedModel> list;
 
     @Override
     public boolean rtxremix$hasCustomChildren() {
-        for (WeightedEntry.Wrapper<BakedModel> entry : list) {
+        for (WeightedEntry.Wrapper<BakedModel> entry : list.unwrap()) {
             if (ForgeTerrainHooks.requiresExtendedModel(entry.data())) {
                 return true;
             }
@@ -41,7 +42,9 @@ abstract class WeightedBakedModelForgeMixin implements ForgeModelComposition {
         return false;
     }
 
-    @Inject(method = "getQuads", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "getQuads(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;"
+                    + "Lnet/minecraft/util/RandomSource;Lnet/minecraftforge/client/model/data/ModelData;"
+                    + "Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;", at = @At("HEAD"), cancellable = true, remap = false)
     private void rtxremix$getQuads(
             BlockState state,
             Direction face,
@@ -49,7 +52,8 @@ abstract class WeightedBakedModelForgeMixin implements ForgeModelComposition {
             ModelData modelData,
             RenderType renderType,
             CallbackInfoReturnable<List<BakedQuad>> cir) {
-        BakedModel selected = WeightedModelSelector.select(totalWeight, list, random);
+        BakedModel selected = WeightedModelSelector.select(
+                ((WeightedRandomListAccessor) list).rtxremix$getTotalWeight(), list.unwrap(), random);
         cir.setReturnValue(selected == null
                 ? Collections.emptyList()
                 : selected.getQuads(state, face, random, modelData, renderType));

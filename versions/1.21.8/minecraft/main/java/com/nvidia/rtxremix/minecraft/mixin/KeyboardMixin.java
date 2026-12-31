@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.input.RemixInputGate;
 import com.nvidia.rtxremix.minecraft.input.RemixKeyboardAccess;
 import net.minecraft.client.KeyboardHandler;
@@ -42,6 +43,9 @@ public class KeyboardMixin implements RemixKeyboardAccess {
 
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void rtxremix$onKey(long window, int key, int scancode, int action, int mods, CallbackInfo ci) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         Minecraft client = Minecraft.getInstance();
         boolean altDown = action == GLFW.GLFW_PRESS
                 && key == GLFW.GLFW_KEY_X

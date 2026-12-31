@@ -8,8 +8,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
-import net.minecraft.resources.Identifier;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -19,27 +19,29 @@ public final class LabPBRVariants {
     static final List<String> VARIANT_SUFFIXES = List.of("_n", "_s", "_sss");
     private static final String TEXTURE_EXTENSION = ".png";
 
-    private final Map<Identifier, Resource> resources;
+    private final ResourceManager resourceManager;
+    private final Set<ResourceLocation> resources;
 
-    private LabPBRVariants(Map<Identifier, Resource> resources) {
+    private LabPBRVariants(ResourceManager resourceManager, Set<ResourceLocation> resources) {
+        this.resourceManager = resourceManager;
         this.resources = resources;
     }
 
     public static LabPBRVariants scan(ResourceManager resourceManager) {
-        return new LabPBRVariants(
-                resourceManager.listResources("textures", LabPBRVariants::isVariantResource));
+        return new LabPBRVariants(resourceManager,
+                Set.copyOf(resourceManager.listResources(
+                        "textures", LabPBRVariants::isVariantResource)));
     }
 
-    public NativeImage loadVariant(Identifier spriteId, String suffix) {
-        return loadResource(resources.get(variantId(spriteId, suffix)));
+    public NativeImage loadVariant(ResourceLocation spriteId, String suffix) {
+        return loadResource(variantId(spriteId, suffix));
     }
 
     public int size() {
         return resources.size();
     }
 
-    private static boolean isVariantResource(Identifier id) {
-        String path = id.getPath();
+    private static boolean isVariantResource(String path) {
         if (!path.endsWith(TEXTURE_EXTENSION)) return false;
         int nameEnd = path.length() - TEXTURE_EXTENSION.length();
         for (String suffix : VARIANT_SUFFIXES) {
@@ -48,17 +50,18 @@ public final class LabPBRVariants {
         return false;
     }
 
-    private static NativeImage loadResource(Resource resource) {
-        if (resource == null) return null;
-        try (InputStream stream = resource.open()) {
+    private NativeImage loadResource(ResourceLocation id) {
+        if (!resources.contains(id)) return null;
+        try (Resource resource = resourceManager.getResource(id);
+                InputStream stream = resource.getInputStream()) {
             return NativeImage.read(stream);
         } catch (IOException | RuntimeException e) {
             return null;
         }
     }
 
-    private static Identifier variantId(Identifier spriteId, String suffix) {
-        return Identifier.fromNamespaceAndPath(
+    private static ResourceLocation variantId(ResourceLocation spriteId, String suffix) {
+        return new ResourceLocation(
                 spriteId.getNamespace(), "textures/" + spriteId.getPath() + suffix + TEXTURE_EXTENSION);
     }
 }

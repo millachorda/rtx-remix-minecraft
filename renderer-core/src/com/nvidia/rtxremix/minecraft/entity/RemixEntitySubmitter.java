@@ -2621,7 +2621,10 @@ public class RemixEntitySubmitter {
         try {
             pixelData.put(pixels).flip();
 
-            TexturePatch patch = new TexturePatch();
+            // One whole-texture patch, described by objects reused across calls: a
+            // texture refreshed every frame, such as the scrolling glint, would otherwise
+            // allocate them every frame. Render thread only.
+            TexturePatch patch = wholeTexturePatch;
             patch.dstX = 0;
             patch.dstY = 0;
             patch.width = width;
@@ -2629,17 +2632,28 @@ public class RemixEntitySubmitter {
             patch.pixelData = pixelData;
             patch.rowPitch = width * 4;
             patch.format = TextureFormat.RGBA8_UNORM;
-
-            TextureBatchEntry entry = new TextureBatchEntry();
-            entry.handle = texture.getHandle();
-            entry.patches = new TexturePatch[] { patch };
-
-            TexturePatchInfo info = new TexturePatchInfo();
-            info.entries = new TextureBatchEntry[] { entry };
-            api.updateTextureFromMemory(info);
+            wholeTextureEntry.handle = texture.getHandle();
+            api.updateTextureFromMemory(wholeTextureInfo);
         } finally {
+            wholeTexturePatch.pixelData = null;
             DirectBufferPool.release(pixelData);
         }
+    }
+
+    private final TexturePatch wholeTexturePatch = new TexturePatch();
+    private final TextureBatchEntry wholeTextureEntry = newBatchEntry(wholeTexturePatch);
+    private final TexturePatchInfo wholeTextureInfo = newPatchInfo(wholeTextureEntry);
+
+    private static TextureBatchEntry newBatchEntry(TexturePatch patch) {
+        TextureBatchEntry entry = new TextureBatchEntry();
+        entry.patches = new TexturePatch[] { patch };
+        return entry;
+    }
+
+    private static TexturePatchInfo newPatchInfo(TextureBatchEntry entry) {
+        TexturePatchInfo info = new TexturePatchInfo();
+        info.entries = new TextureBatchEntry[] { entry };
+        return info;
     }
 
     private void invalidateMaterialTexture(EntityTextureKey textureId) {

@@ -9,7 +9,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.HardcodedVertex;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3fc;
 
 import java.util.Arrays;
 import java.util.Iterator;
@@ -23,6 +26,7 @@ import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 
 /**
  * A {@link VertexConsumer} that captures vertex data for RTX Remix.
@@ -30,8 +34,8 @@ import net.minecraft.resources.ResourceLocation;
  * <p>Every consumer is fed inside a Remix capture pass, so the geometry it stores is
  * local to the pose that produced it and the pose itself is recorded as a bone
  * through {@link EntityRenderContext}. The matrix-aware paths
- * ({@code vertex(MatrixStack.Entry, ...)}, {@code vertex(Matrix4f, ...)} and
- * {@code quad(...)} for {@link BakedQuad} input) register the pose and keep the
+ * ({@code addVertex(PoseStack.Pose, ...)}, {@code addVertex(Matrix4f, ...)} and
+ * {@code putBulkData(...)} for {@link BakedQuad} input) register the pose and keep the
  * untransformed coordinates, and {@code CuboidMixin} hands over whole cuboids by
  * identity through {@link #acceptCuboid}. Rigid instancing needs exactly that: a
  * mesh that never changes and a transform that does.
@@ -66,6 +70,20 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     /** Vertical repeat period, in blocks, of projected coordinates on a vertical face. */
     private int projectedSideHeightBlocks;
     private int projectedOriginX, projectedOriginY, projectedOriginZ;
+    /**
+     * The glint this layer draws as an emissive overlay, or null for an ordinary layer;
+     * see {@link #writeGlintOverlay}.
+     */
+    private RenderLayerUtils.GlintLayer glintOverlay;
+    /**
+     * How much larger the special-foil decal projection reads positions than they are:
+     * the inverse of the factor {@code ItemRenderer.renderItem} scales
+     * the decal pose by (2 in a GUI, 4/3 in first person, 1 elsewhere).
+     */
+    private float glintDecalScale = 1.0f;
+    /** The decal pose of the special foil requested with this layer; see {@link #setGlintDecalPose}. */
+    private final Matrix4f glintDecalPose = new Matrix4f();
+    private boolean hasGlintDecalPose;
 
     // ---- Struct-of-arrays vertex storage (pre-allocated, zero GC) ----
     private int vertexCount = 0;
@@ -100,6 +118,8 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
 
     private final Matrix4f lastPose = new Matrix4f();
     private boolean lastPoseValid = false;
+    /** The pose of a vertex written already transformed: the capture's own root. Never mutated. */
+    private static final Matrix4f CAPTURE_ROOT = new Matrix4f();
 
     // ---- Rigid part records (recording consumers only) ----
     // A part is a run of consecutive vertices sharing one pivot: whole quads in a
@@ -164,12 +184,13 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     // parts that came from baked quads or direct matrix vertices.
     private final ModelPart.Polygon[][] partSides = new ModelPart.Polygon[MAX_PARTS][];
     /**
-     * The atlas sprite each cuboid part was painted with; null for a cuboid drawn
-     * without {@code SpriteTexturedVertexConsumer} and for every non-cuboid part.
-     * Keyed alongside {@code partSides}: one cuboid is baked once and painted with
-     * many sprites, and the rebuilt mesh bakes the sprite's UV rectangle.
+     * The UV mapping each cuboid part was painted with, an atlas sprite or a paletted
+     * texture slot; null for a cuboid drawn without {@code SpriteCoordinateExpander} and
+     * for every non-cuboid part. Keyed alongside {@code partSides}: one cuboid is baked
+     * once and painted with many sprites, and the rebuilt mesh bakes the mapping's UV
+     * rectangle.
      */
-    private final TextureAtlasSprite[] partSprite = new TextureAtlasSprite[MAX_PARTS];
+    private final UvMapping[] partSprite = new UvMapping[MAX_PARTS];
     private final int[] partTint = new int[MAX_PARTS];
     /**
      * The terrain layer of the block item each part came from, or
@@ -215,6 +236,9 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         this.topology = topology;
         this.transientGeometry = transientGeometry;
         this.projectedTileBlocks = 0;
+        this.glintOverlay = null;
+        this.glintDecalScale = 1.0f;
+        this.hasGlintDecalPose = false;
     }
 
     /**
@@ -297,9 +321,17 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         return this;
     }
 
+    /**
+     * Captures a vertex its writer already transformed, as 3D Skin Layers does for its
+     * voxel layers, under an identity bone. Its position is in the capture's root space,
+     * which is where an identity bone puts it; without a bone it would bypass the
+     * correction a capture applies to its bones, and the first-person pass's view
+     * correction (camera rotation, view-model scale) would leave the sleeve floating
+     * in the sky, unscaled and rotated twice.
+     */
     @Override
     public VertexConsumer addVertex(float x, float y, float z) {
-        beginVertex(-1);
+        beginVertex(EntityRenderContext.get().isRemixPass() ? detectBoneChange(CAPTURE_ROOT) : -1);
         vx = x; vy = y; vz = z;
         return this;
     }
@@ -698,7 +730,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         }
     }
 
-    // ---- BakedQuad interception (items, BakedModel entities) ----
+    // ---- BakedQuad interception (items, block models) ----
 
     // Scratch for the four-argument-per-vertex quad overload below. Safe to
     // pool: the ten-arg quad() consumes both arrays synchronously (this
@@ -735,7 +767,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * {@code vertex(float, float, float)}, bypassing bone detection. This override instead:
      * <ol>
      *   <li>Pushes the {@code MatrixStack.Entry} as a bone via {@link #detectBoneChange}</li>
-     *   <li>Reads LOCAL (model-space) positions directly from {@link BakedQuad#getVertices()}</li>
+     *   <li>Reads LOCAL (model-space) positions directly from {@link BakedQuad#vertices()}</li>
      *   <li>Emits via {@link #acceptModelSpaceVertex}</li>
      * </ol>
      *
@@ -763,13 +795,14 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         // The pose is fixed for the whole quad, so resolve the pivot once here
         // rather than per vertex below.
         int quadBoneIndex = detectBoneChange(matrixEntry.pose());
+        if (hasGlintDecalPose) glintDecalScale = decalScale(matrixEntry.pose(), glintDecalPose);
 
-        int[] vd = quad.getVertices();
+        int[] vd = quad.vertices();
         int boundsMin = 0;
         int boundsMax = 0;
-        if (quad.getSprite() != null) {
-            boundsMin = HardcodedVertex.packHalf2x16(quad.getSprite().getU0(), quad.getSprite().getV0());
-            boundsMax = HardcodedVertex.packHalf2x16(quad.getSprite().getU1(), quad.getSprite().getV1());
+        if (quad.sprite() != null) {
+            boundsMin = HardcodedVertex.packHalf2x16(quad.sprite().getU0(), quad.sprite().getV0());
+            boundsMax = HardcodedVertex.packHalf2x16(quad.sprite().getU1(), quad.sprite().getV1());
         }
 
         // Per-face normal: same for all 4 vertices on a BakedQuad (offset 7 of first vertex).
@@ -796,17 +829,17 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         for (int v = 0; v < 4; v++) {
             quadColors[v] = bakedQuadVertexColor(vd, v, brightnesses, red, green, blue, alpha, overlay, colorize);
         }
-        boolean cardFace = isFullCardFace(vd, quad.getDirection());
+        boolean cardFace = isFullCardFace(vd, quad.direction());
         int[] rects = cardFace
                 && EntityRenderContext.get().getBlockItemLayer() != BlockTextureManager.L_GLASS
-                ? cardFaceRects(quad.getSprite())
+                ? cardFaceRects(quad.sprite())
                 : null;
         if (rects != null) {
-            emitCardFaceRects(vd, rects, quad.getSprite().contents(), quadColors,
+            emitCardFaceRects(vd, rects, quad.sprite().contents(), quadColors,
                     fnx, fny, fnz, boundsMin, boundsMax, quadBoneIndex);
             return;
         }
-        if (quad instanceof BakedQuadStaticGeometryCache cache) {
+        if ((Object) quad instanceof BakedQuadStaticGeometryCache cache) {
             pendingBakedQuadStart = vertexCount;
             pendingBakedQuadCache = cache;
             pendingBakedQuadVertexData = vd;
@@ -1234,8 +1267,8 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     /** The cuboid this part came from, or null if it came from another source. */
     public ModelPart.Polygon[] getPartSides(int part) { return partSides[part]; }
 
-    /** The sprite a cuboid part was painted with, or null; see {@link #acceptCuboid}. */
-    public TextureAtlasSprite getPartSprite(int part) { return partSprite[part]; }
+    /** The UV mapping a cuboid part was painted with, or null; see {@link #acceptCuboid}. */
+    public UvMapping getPartSprite(int part) { return partSprite[part]; }
 
     public int getPartTint(int part) { return partTint[part]; }
 
@@ -1261,18 +1294,19 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * {@link #emitCuboidGeometry}, so a pooled cuboid costs no vertex work at capture.
      *
      * <p>{@code sides} is retained for its <em>identity</em>, not its contents.
-     * {@code ModelPart.Cuboid.sides}, {@code Quad.vertices}/{@code direction} and
-     * {@code Vertex.pos}/{@code u}/{@code v} are all final and written once at bake
+     * {@code ModelPart.Cube.polygons}, {@code Polygon.vertices}/{@code normal} and the
+     * {@code Vertex} record's position and UV are all final and written once at bake
      * time, so one array reference means one fixed set of positions, normals and
      * UVs for the life of the object. A resource reload bakes new objects, which
      * produce new keys rather than stale hits.
      *
-     * <p>{@code sprite} is the atlas sprite the cuboid was painted with, null when it
-     * was drawn without {@code SpriteTexturedVertexConsumer}. It is identity too: an
-     * atlas re-stitch creates new Sprite objects, and the wrapper's UV remap is
-     * reproduced by {@link #emitCuboidGeometry} when the cuboid is rebuilt.
+     * <p>{@code sprite} is the UV mapping the cuboid was painted with, an atlas sprite,
+     * null when it was drawn without
+     * {@code SpriteCoordinateExpander}. It is identity too: an atlas re-stitch creates
+     * new sprite objects, and the wrapper's UV remap is reproduced by
+     * {@link #emitCuboidGeometry} when the cuboid is rebuilt.
      */
-    public void acceptCuboid(ModelPart.Polygon[] sides, int color, Matrix4f pose, TextureAtlasSprite sprite) {
+    public void acceptCuboid(ModelPart.Polygon[] sides, int color, Matrix4f pose, UvMapping sprite) {
         int boneIndex = beginCuboid(pose);
         closeOpenPart();
         if (parts >= MAX_PARTS) return;
@@ -1300,7 +1334,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * pay a full model evaluation on every one. The bone index refers to the
      * caller's own snapshotted transforms, not to this consumer's bone tracking.
      */
-    public void replayCuboidPart(ModelPart.Polygon[] sides, int color, int boneIndex, TextureAtlasSprite sprite) {
+    public void replayCuboidPart(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
         closeOpenPart();
         if (parts >= MAX_PARTS) return;
         partStart[parts] = NO_VERTICES;
@@ -1324,32 +1358,44 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * quad patches that fix up normals and texcoord bounds apply to it as well.
      *
      * <p>With a sprite, each UV is mapped into the sprite's atlas rectangle exactly as
-     * {@code SpriteTexturedVertexConsumer} would have done had the cuboid not been
+     * {@code SpriteCoordinateExpander} would have done had the cuboid not been
      * intercepted, so the pooled mesh carries the atlas UVs and the texcoord bounds
      * derived from them describe the sprite, not the whole atlas.
      */
-    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, TextureAtlasSprite sprite) {
+    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite) {
         emitCuboidGeometry(sides, color, boneIndex, sprite, 0f);
     }
 
     /**
-     * {@link #emitCuboidGeometry(ModelPart.Polygon[], int, int, TextureAtlasSprite)} with every vertex
+     * {@link #emitCuboidGeometry(ModelPart.Polygon[], int, int, UvMapping)} with every vertex
      * moved {@code shellExpand} block units along its face normal, so several paintings
      * of one cuboid can be stacked into a single mesh at increasing depths.
      */
-    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, TextureAtlasSprite sprite,
+    public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, UvMapping sprite,
                                    float shellExpand) {
+        // A glint overlay's cuboid: its painted UVs, then the glint's rotation and scale.
+        float glintScale = 0f;
+        if (sprite instanceof GlintUvMapping glint) {
+            glintScale = glint.scale();
+            sprite = glint.base();
+        }
         for (ModelPart.Polygon quad : sides) {
-            float qnx = quad.normal.x();
-            float qny = quad.normal.y();
-            float qnz = quad.normal.z();
-            for (ModelPart.Vertex vertex : quad.vertices) {
-                float u = sprite == null ? vertex.u : sprite.getU(vertex.u);
-                float v = sprite == null ? vertex.v : sprite.getV(vertex.v);
+            Vector3fc normal = quad.normal();
+            float qnx = normal.x();
+            float qny = normal.y();
+            float qnz = normal.z();
+            for (ModelPart.Vertex vertex : quad.vertices()) {
+                float u = sprite == null ? vertex.u() : sprite.getU(vertex.u());
+                float v = sprite == null ? vertex.v() : sprite.getV(vertex.v());
+                if (glintScale != 0f) {
+                    float layerU = u;
+                    u = GlintUv.u(glintScale, layerU, v);
+                    v = GlintUv.v(glintScale, layerU, v);
+                }
                 acceptModelSpaceVertex(
-                        vertex.pos.x / 16f + qnx * shellExpand,
-                        vertex.pos.y / 16f + qny * shellExpand,
-                        vertex.pos.z / 16f + qnz * shellExpand,
+                        vertex.pos().x() / 16f + qnx * shellExpand,
+                        vertex.pos().y() / 16f + qny * shellExpand,
+                        vertex.pos().z() / 16f + qnz * shellExpand,
                         color,
                         u, v,
                         qnx, qny, qnz,
@@ -1361,7 +1407,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     @Override
     public void emitCuboid(Object sides, int color, int boneIndex, Object sprite) {
         emitCuboidGeometry(
-                (ModelPart.Polygon[]) sides, color, boneIndex, (TextureAtlasSprite) sprite);
+                (ModelPart.Polygon[]) sides, color, boneIndex, (UvMapping) sprite);
     }
 
     @Override
@@ -1375,7 +1421,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
                 (ModelPart.Polygon[]) sides,
                 color,
                 boneIndex,
-                (TextureAtlasSprite) sprite,
+                (UvMapping) sprite,
                 shellExpand);
     }
 
@@ -1418,6 +1464,195 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             cuboid = null;
             return next;
         }
+    }
+
+    // ---- Enchantment glint overlay ----
+
+    private static final long GLINT_PART_SCHEMA = 0x8c3f5a1e9b2d7c41L;
+    /** Rows 0 and 1 of the sheeted-decal rotation per {@link Direction} ordinal, x then y. */
+    private static final float[][] DECAL_ROWS = buildDecalRows();
+
+    /** The glint this layer draws as an overlay, or null; see {@link #writeGlintOverlay}. */
+    RenderLayerUtils.GlintLayer getGlintOverlay() { return glintOverlay; }
+
+    /**
+     * Records the pose vanilla projects a special-foil item's glint through. Vanilla draws
+     * that glint in a second pass whose coordinates it projects from position; the overlay
+     * reproduces the projection from the captured local positions instead
+     * ({@link #writeGlintOverlay}), for which only the decal pose's scale relative to the
+     * item pose is kept once the item's quads arrive.
+     */
+    void setGlintDecalPose(Matrix4f decalPose) {
+        glintDecalPose.set(decalPose);
+        hasGlintDecalPose = true;
+    }
+
+    /**
+     * Makes this layer the emissive glint overlay of {@code source}'s geometry, which may
+     * be this layer itself when it is a glint-only layer.
+     *
+     * <p>Every part keeps its geometry, pivot and identity, so the overlay pools exactly
+     * as the surface under it does. What changes is the texture coordinate, rewritten to
+     * the glint's rotated and scaled one ({@link GlintUv}); the colour, white, since
+     * vanilla adds the glint after tinting; and the part hash, mixed with the glint's
+     * parameters so overlay meshes never collide with surface meshes. A cuboid part's UVs
+     * are produced only when the submitter rebuilds it, so its mapping is wrapped in a
+     * {@link GlintUvMapping} that the rebuild applies. Special foil projects its glint
+     * coordinates from local position and face direction as vanilla's sheeted decal does.
+     */
+    void writeGlintOverlay(RemixCapturingConsumer source, RenderLayerUtils.GlintLayer glint) {
+        writeGlintOverlay(source, glint, false, false);
+    }
+
+    /**
+     * {@link #writeGlintOverlay(RemixCapturingConsumer, RenderLayerUtils.GlintLayer)},
+     * with two refinements for surfaces that have holes, where vanilla draws no glint.
+     *
+     * @param surfaceUvs     keep the surface's own texture coordinates and mappings: the
+     *                       overlay samples a texture that already holds the glint in the
+     *                       surface's coordinates, masked by its coverage
+     *                       ({@code ScrolledGlintTextures.maskedId})
+     * @param skipCardFaces  leave out parts that keep a whole item-card face, whose
+     *                       transparent texels the glint would otherwise cover; a rebuilt
+     *                       card covers only opaque texels and keeps its glint
+     */
+    void writeGlintOverlay(RemixCapturingConsumer source, RenderLayerUtils.GlintLayer glint,
+                           boolean surfaceUvs, boolean skipCardFaces) {
+        source.finishOpenVertex();
+        float scale = glint.scale();
+        boolean projected = glint.projected() && !surfaceUvs;
+        float decalScale = source.glintDecalScale * GlintUv.DECAL_TEXTURE_SCALE;
+        long glintKey = fold(fold(fold(fold(GLINT_PART_SCHEMA, Float.floatToIntBits(scale)),
+                projected ? Float.floatToIntBits(decalScale) : 0), glint.glintTexture().hashCode()),
+                surfaceUvs ? 1 : 0);
+
+        // Part by part, so a skipped part's vertices are left out and the rest close up;
+        // the submitter reads only parts. In place, writes never pass reads.
+        int written = 0;
+        int kept = 0;
+        int partCount = source.parts;
+        for (int p = 0; p < partCount; p++) {
+            int cardFace = source.partCardFace[p];
+            if (skipCardFaces && cardFace != NO_VERTICES) continue;
+            int start = source.partStart[p];
+            int count = source.partVertexCount[p];
+            int newStart = start == NO_VERTICES ? NO_VERTICES : written;
+            if (start != NO_VERTICES) {
+                for (int i = start, end = start + count; i < end; i++) {
+                    copyGlintVertex(source, i, written++, scale, projected, surfaceUvs, decalScale);
+                }
+            }
+            ModelPart.Polygon[] sides = source.partSides[p];
+            UvMapping sprite = source.partSprite[p];
+            partStart[kept] = newStart;
+            partVertexCount[kept] = count;
+            partBone[kept] = source.partBone[p];
+            long hash = source.partHash[p];
+            partHash[kept] = hash == 0L ? 0L : fold(hash, glintKey);
+            partSides[kept] = sides;
+            partSprite[kept] = sides == null || surfaceUvs ? sprite : GlintUvMapping.of(sprite, scale);
+            partTint[kept] = 0xFFFFFFFF;
+            partBlockItemLayer[kept] = source.partBlockItemLayer[p];
+            partCardFace[kept] = cardFace == NO_VERTICES ? NO_VERTICES : cardFace - start + newStart;
+            kept++;
+        }
+        for (int p = kept; p < partCount && this == source; p++) {
+            partSides[p] = null;
+            partSprite[p] = null;
+        }
+        vertexCount = written;
+        parts = kept;
+        partOpen = false;
+        glintOverlay = glint;
+    }
+
+    private void copyGlintVertex(RemixCapturingConsumer source, int from, int to, float scale,
+                                 boolean projected, boolean surfaceUvs, float decalScale) {
+        float x = source.px[from], y = source.py[from], z = source.pz[from];
+        float fnx = source.nx[from], fny = source.ny[from], fnz = source.nz[from];
+        float u = source.tu[from];
+        float v = source.tv[from];
+        if (projected) {
+            float[] rows = decalRows(fnx, fny, fnz);
+            u = decalU(rows, x, y, z, decalScale);
+            v = decalV(rows, x, y, z, decalScale);
+        }
+        px[to] = x; py[to] = y; pz[to] = z;
+        nx[to] = fnx; ny[to] = fny; nz[to] = fnz;
+        tu[to] = surfaceUvs ? u : GlintUv.u(scale, u, v);
+        tv[to] = surfaceUvs ? v : GlintUv.v(scale, u, v);
+        colors[to] = 0xFFFFFFFF;
+        boneIndices[to] = source.boneIndices[from];
+        texcoordBoundsMin[to] = surfaceUvs ? source.texcoordBoundsMin[from] : 0;
+        texcoordBoundsMax[to] = surfaceUvs ? source.texcoordBoundsMax[from] : 0;
+        generatedNormals[to] = source.generatedNormals[from];
+    }
+
+    /**
+     * Discards everything written after a capture had {@code vertexCount} vertices and
+     * {@code partCount} parts, including an open vertex: a renderer that failed partway
+     * must not leave half a model in the layer.
+     */
+    void truncate(int vertexCount, int partCount) {
+        resetOpenVertexState();
+        pendingBakedQuadStart = NO_VERTICES;
+        pendingBakedQuadCache = null;
+        pendingBakedQuadVertexData = null;
+        int end = Math.min(Math.max(parts, partCount) + 1, MAX_PARTS);
+        if (partCount < end) {
+            Arrays.fill(partSides, partCount, end, null);
+            Arrays.fill(partSprite, partCount, end, null);
+        }
+        this.parts = Math.min(parts, partCount);
+        this.vertexCount = Math.min(this.vertexCount, vertexCount);
+        partOpen = false;
+        lastPoseValid = false;
+    }
+
+    /** The sheeted-decal rotation rows for the face a normal points out of. */
+    static float[] decalRows(float normalX, float normalY, float normalZ) {
+        return DECAL_ROWS[Direction.getApproximateNearest(normalX, normalY, normalZ).ordinal()];
+    }
+
+    /**
+     * The special-foil glint U vanilla projects for a local position: {@code scale}
+     * folds the decal's position scale and texture scale together.
+     */
+    static float decalU(float[] rows, float x, float y, float z, float scale) {
+        return -(rows[0] * x + rows[1] * y + rows[2] * z) * scale;
+    }
+
+    /** The V companion of {@link #decalU}. */
+    static float decalV(float[] rows, float x, float y, float z, float scale) {
+        return -(rows[3] * x + rows[4] * y + rows[5] * z) * scale;
+    }
+
+    /**
+     * {@code ItemRenderer.renderItem} scales every component of the item pose, so the decal
+     * pose's homogeneous scale over the item pose's is that factor, and vanilla's
+     * projection reads local positions divided by it.
+     */
+    static float decalScale(Matrix4fc pose, Matrix4fc decalPose) {
+        float factor = decalPose.m33() / pose.m33();
+        return factor > 0f && Float.isFinite(factor) ? 1.0f / factor : 1.0f;
+    }
+
+    /**
+     * {@code SheetedDecalTextureGenerator.setSheetedDecalUv}'s rotation of a position,
+     * {@code direction.getRotation() * Rx(-90 deg) * Ry(180 deg)}, first two rows per
+     * direction.
+     */
+    private static float[][] buildDecalRows() {
+        Direction[] directions = Direction.values();
+        float[][] rows = new float[directions.length][];
+        Matrix3f m = new Matrix3f();
+        for (Direction direction : directions) {
+            m.rotation(direction.getRotation()).rotateX((float) (-Math.PI / 2)).rotateY((float) Math.PI);
+            rows[direction.ordinal()] = new float[] {
+                    m.m00(), m.m10(), m.m20(),
+                    m.m01(), m.m11(), m.m21()};
+        }
+        return rows;
     }
 
     /** Order in which the entity first requested this layer. Scales the shell offset. */

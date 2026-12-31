@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.terrain.capture;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager;
+import com.nvidia.rtxremix.minecraft.terrain.FarCanopyBlocks;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.light.LightEntry;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
@@ -359,6 +360,7 @@ public final class BlockQuadEmitter {
             lz += (float) modelOffset.z;
         }
 
+        writer.setBlockFlags(FarCanopyBlocks.blockFlags(state));
         BakedModel model = blockRenderManager.getBlockModel(state);
         String layerName = classifyBlockLayer(state);
 
@@ -504,8 +506,8 @@ public final class BlockQuadEmitter {
                 spriteId, su0, sv0, su1, sv1, layerName);
     }
 
-    private static final ResourceLocation WATER_STILL_SPRITE = ResourceLocation.withDefaultNamespace("block/water_still");
-    private static final ResourceLocation WATER_FLOW_SPRITE = ResourceLocation.withDefaultNamespace("block/water_flow");
+    private static final ResourceLocation WATER_STILL_SPRITE = new ResourceLocation("block/water_still");
+    private static final ResourceLocation WATER_FLOW_SPRITE = new ResourceLocation("block/water_flow");
 
     /** A block-model face painted with the water texture: the cauldron's water level is the vanilla case. */
     static boolean isWaterSprite(ResourceLocation spriteId) {
@@ -689,10 +691,10 @@ public final class BlockQuadEmitter {
                     float cos = Mth.cos(angle) * 0.25f;
                     // Vanilla's corners in its order (0,0) (0,1) (1,1) (1,0), reordered to
                     // this emitter's (0,0) (1,0) (1,1) (0,1).
-                    float c00u = flowSprite.getU(0.5f - cos - sin), c00v = flowSprite.getV(0.5f - cos + sin);
-                    float c01u = flowSprite.getU(0.5f - cos + sin), c01v = flowSprite.getV(0.5f + cos + sin);
-                    float c11u = flowSprite.getU(0.5f + cos + sin), c11v = flowSprite.getV(0.5f + cos - sin);
-                    float c10u = flowSprite.getU(0.5f + cos - sin), c10v = flowSprite.getV(0.5f - cos - sin);
+                    float c00u = flowSprite.getU(8.0f - 16.0f * cos - 16.0f * sin), c00v = flowSprite.getV(8.0f - 16.0f * cos + 16.0f * sin);
+                    float c01u = flowSprite.getU(8.0f - 16.0f * cos + 16.0f * sin), c01v = flowSprite.getV(8.0f + 16.0f * cos + 16.0f * sin);
+                    float c11u = flowSprite.getU(8.0f + 16.0f * cos + 16.0f * sin), c11v = flowSprite.getV(8.0f + 16.0f * cos - 16.0f * sin);
+                    float c10u = flowSprite.getU(8.0f + 16.0f * cos - 16.0f * sin), c10v = flowSprite.getV(8.0f - 16.0f * cos - 16.0f * sin);
                     setUv4(tempUvs, c00u, c00v, c10u, c10v, c11u, c11v, c01u, c01v);
                     writer.writeFluidQuad(tempPositions, tempUvs, 0, 1, 0, color,
                             flowId, fu0, fv0, fu1, fv1, layer, texManager);
@@ -785,10 +787,10 @@ public final class BlockQuadEmitter {
                 // ((1 - height) / 2) down to the half-way line. The full sprite over a
                 // one-block face showed the texture at twice the density.
                 float sideU0 = flowSprite.getU(0.0f);
-                float sideU1 = flowSprite.getU(0.5f);
-                float sideVBottom = flowSprite.getV(0.5f);
-                float sideVTop0 = flowSprite.getV((1.0f - sideH0) * 0.5f);
-                float sideVTop1 = flowSprite.getV((1.0f - sideH1) * 0.5f);
+                float sideU1 = flowSprite.getU(8.0f);
+                float sideVBottom = flowSprite.getV(8.0f);
+                float sideVTop0 = flowSprite.getV((1.0f - sideH0) * 8.0f);
+                float sideVTop1 = flowSprite.getV((1.0f - sideH1) * 8.0f);
                 setUv4(tempUvs, sideU0, sideVBottom, sideU1, sideVBottom, sideU1, sideVTop1, sideU0, sideVTop0);
                 writer.writeFluidQuad(tempPositions, tempUvs, fnx, fny, fnz, color,
                         flowId, fu0, fv0, fu1, fv1, layer, texManager);
@@ -1095,7 +1097,7 @@ public final class BlockQuadEmitter {
         // translucent ordering semantics even when they are not one of
         // vanilla's singleton instances. Cutout variants are conventionally
         // named after the vanilla layer they extend.
-        if (layer.sortOnUpload()) return "translucent";
+        if (layer.sortOnUpload) return "translucent";
         String name = layer.toString().toLowerCase(java.util.Locale.ROOT);
         if (name.contains("cutout_mipped")) return "cutout_mipped";
         if (name.contains("cutout")) return "cutout";

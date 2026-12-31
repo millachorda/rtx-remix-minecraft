@@ -4,9 +4,6 @@
  */
 package com.nvidia.rtxremix.minecraft.gl;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 import com.nvidia.rtxremix.InteropInfo;
 import com.nvidia.rtxremix.PresentInfo;
 import com.nvidia.rtxremix.RemixAPI;
@@ -16,20 +13,19 @@ import com.nvidia.rtxremix.core.RemixRendererSession;
 import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWNativeWin32;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
-import org.lwjgl.sdl.SDLProperties;
-import org.lwjgl.sdl.SDLVideo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Minecraft's Windows/OpenGL implementation of the host graphics boundary.
  *
- * <p>All assumptions about SDL, HWNDs, the OpenGL render backend and its
- * extension support, Minecraft's main render target, and GL/Vulkan semaphore
- * transfer live here. Canonical renderer and scene policy do not depend on
- * them.</p>
+ * <p>All assumptions about GLFW, HWNDs, OpenGL extension support, Minecraft's
+ * main framebuffer, and GL/Vulkan semaphore transfer live here. Canonical
+ * renderer and scene policy do not depend on them.</p>
  */
 public final class MinecraftOpenGlGraphicsIntegration
         implements HostGraphicsIntegration {
@@ -44,17 +40,13 @@ public final class MinecraftOpenGlGraphicsIntegration
     @Override
     public StartupInfo prepareStartup() {
         Minecraft client = Minecraft.getInstance();
-        requireOpenGlBackend();
-        long sdlWindow = client.getWindow().handle();
-        long windowHandle = SDLProperties.SDL_GetPointerProperty(
-                SDLVideo.SDL_GetWindowProperties(sdlWindow),
-                SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER,
-                0L);
+        long glfwHandle = client.getWindow().getWindow();
+        long windowHandle = GLFWNativeWin32.glfwGetWin32Window(glfwHandle);
         if (windowHandle == 0) {
             throw new IllegalStateException("Failed to get native window handle");
         }
         LOGGER.info("Got window handle: 0x{}", Long.toHexString(windowHandle));
-        applyRequestedWindowPosition(sdlWindow);
+        applyRequestedWindowPosition(glfwHandle);
         requireExternalMemorySupport();
         return StartupInfo.builder()
                 .hwnd(windowHandle)
@@ -108,9 +100,7 @@ public final class MinecraftOpenGlGraphicsIntegration
             throw new IllegalStateException(
                     "Host graphics compositor is not attached");
         }
-        GlInterop current = requireInterop();
-        textureOverlay.render(
-                colorTexture, current.getColorWidth(), current.getColorHeight());
+        textureOverlay.render(colorTexture);
         additionalHostPasses.run();
     }
 
@@ -173,13 +163,12 @@ public final class MinecraftOpenGlGraphicsIntegration
         InteropInfo info = requireApi().dxvkGetInteropInfo();
         current.recreateImagesIf(info);
         current.waitForVk(info);
-        GpuTexture hostColor =
-                Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTexture();
-        current.copyFromTexture(hostColor == null ? 0 : ((GlTexture) hostColor).glId());
+        current.copyFromFramebuffer(
+                Minecraft.getInstance().getMainRenderTarget().frameBufferId);
         current.signalDone();
     }
 
-    private static void applyRequestedWindowPosition(long sdlWindow) {
+    private static void applyRequestedWindowPosition(long glfwHandle) {
         String value = System.getenv("RTXREMIX_WINDOW_POS");
         if (value == null || value.isBlank()) {
             return;
@@ -188,25 +177,13 @@ public final class MinecraftOpenGlGraphicsIntegration
         try {
             int x = Integer.parseInt(parts[0].trim());
             int y = Integer.parseInt(parts[1].trim());
-            SDLVideo.SDL_SetWindowPosition(sdlWindow, x, y);
+            GLFW.glfwSetWindowPos(glfwHandle, x, y);
             LOGGER.info("RTXREMIX_WINDOW_POS: moved window to ({}, {})", x, y);
         } catch (RuntimeException exception) {
             LOGGER.warn(
                     "RTXREMIX_WINDOW_POS: could not apply '{}': {}",
                     value,
                     exception.getMessage());
-        }
-    }
-
-    /**
-     * The interop shares Minecraft's frame through OpenGL. Minecraft is kept on
-     * its OpenGL backend for that, so any other backend here is a failed setup.
-     */
-    private static void requireOpenGlBackend() {
-        String backend = RenderSystem.getDevice().getDeviceInfo().backendName();
-        if (!"OpenGL".equals(backend)) {
-            throw new IllegalStateException(
-                    "RTX Remix needs Minecraft's OpenGL graphics backend, but " + backend + " is active");
         }
     }
 

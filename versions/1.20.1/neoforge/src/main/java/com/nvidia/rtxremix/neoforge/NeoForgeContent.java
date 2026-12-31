@@ -16,19 +16,18 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegisterEvent;
 
 /** NeoForge registrations for gameplay behavior owned by the shared layer. */
 public final class NeoForgeContent {
-    private static final ResourceLocation BEACON_ID =
-            ResourceLocation.fromNamespaceAndPath(
-                    MinecraftPlatform.RESOURCE_NAMESPACE, CopperBeaconBlock.ID);
+    private static final ResourceLocation BEACON_ID = new ResourceLocation(
+            MinecraftPlatform.RESOURCE_NAMESPACE, CopperBeaconBlock.ID);
     private static BlockItem beaconItem;
     private static final MenuType<CopperBeaconScreenHandler> BEACON_MENU =
-            IMenuTypeExtension.create((syncId, inventory, buffer) ->
+            IForgeMenuType.create((syncId, inventory, buffer) ->
                     new CopperBeaconScreenHandler(
                             syncId,
                             inventory,
@@ -70,15 +69,14 @@ public final class NeoForgeContent {
                 () -> RapidFoamParticles.RAPID_MIST);
     }
 
-    private static void onBuildCreativeTab(
-            BuildCreativeModeTabContentsEvent event) {
+    private static void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(beaconItem);
         }
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(
+        return new ResourceLocation(
                 MinecraftPlatform.RESOURCE_NAMESPACE, path);
     }
 }

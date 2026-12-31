@@ -1340,16 +1340,16 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, TextureAtlasSprite sprite,
                                    float shellExpand) {
         for (ModelPart.Polygon quad : sides) {
-            float qnx = quad.normal.x();
-            float qny = quad.normal.y();
-            float qnz = quad.normal.z();
-            for (ModelPart.Vertex vertex : quad.vertices) {
-                float u = sprite == null ? vertex.u : sprite.getU(vertex.u);
-                float v = sprite == null ? vertex.v : sprite.getV(vertex.v);
+            float qnx = quad.normal().x();
+            float qny = quad.normal().y();
+            float qnz = quad.normal().z();
+            for (ModelPart.Vertex vertex : quad.vertices()) {
+                float u = sprite == null ? vertex.u() : sprite.getU(vertex.u());
+                float v = sprite == null ? vertex.v() : sprite.getV(vertex.v());
                 acceptModelSpaceVertex(
-                        vertex.pos.x / 16f + qnx * shellExpand,
-                        vertex.pos.y / 16f + qny * shellExpand,
-                        vertex.pos.z / 16f + qnz * shellExpand,
+                        vertex.pos().x / 16f + qnx * shellExpand,
+                        vertex.pos().y / 16f + qny * shellExpand,
+                        vertex.pos().z / 16f + qnz * shellExpand,
                         color,
                         u, v,
                         qnx, qny, qnz,

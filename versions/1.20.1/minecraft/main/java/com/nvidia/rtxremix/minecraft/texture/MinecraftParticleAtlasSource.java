@@ -64,7 +64,7 @@ public final class MinecraftParticleAtlasSource
         if (variants == null || !(spriteId instanceof ResourceLocation id)) {
             return null;
         }
-        ResourceLocation textureId = ResourceLocation.fromNamespaceAndPath(
+        ResourceLocation textureId = new ResourceLocation(
                 id.getNamespace(), "particle/" + id.getPath());
         NativeImage image = variants.loadVariant(textureId, suffix);
         return image == null ? null : NativeImagePixels.of(image);

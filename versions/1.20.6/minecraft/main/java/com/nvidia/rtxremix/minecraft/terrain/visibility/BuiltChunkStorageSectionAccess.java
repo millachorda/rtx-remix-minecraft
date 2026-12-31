@@ -5,21 +5,21 @@
 package com.nvidia.rtxremix.minecraft.terrain.visibility;
 
 /**
- * Section-addressed access to the render-section slots owned by {@code ViewArea}. Rebuild
- * flags go through {@code LevelExtractor.setSectionDirty}, vanilla's own flag.
+ * Section-addressed access to the built-chunk slots owned by BuiltChunkStorage.
  */
 public interface BuiltChunkStorageSectionAccess {
 
     /**
-     * Flags a section for rebuild only if a slot currently holds it. A section that
-     * has left the window is skipped: re-originning a slot already marks it dirty
-     * when the section re-enters.
+     * Flags a section for rebuild only if its slot still holds it. Vanilla's
+     * scheduleRebuild aliases every section coordinate onto a slot and flags
+     * whatever section is resident, so a section that has left the window
+     * would trigger a spurious rebuild of an unrelated one.
      */
     void rtxremix$scheduleRebuildIfResident(int cx, int sy, int cz);
 
     /**
      * Applies one chunk-load or light-data re-flag request for a section, vanilla's
-     * LevelExtractor.setSectionDirty(III), under the Remix capture rule. The
+     * WorldRenderer.scheduleBlockRenders(III), under the Remix capture rule. The
      * section's own slot is flagged as vanilla flags it. Each of the eight horizontal
      * neighbour slots at the same section Y is flagged only if it holds that section,
      * has no rebuild pending, and its last region snapshot did not contain the loading

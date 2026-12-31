@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.block;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 
 /** Persistent, world-time-driven animation state for one Copper Beacon axis. */
 public record CopperBeaconAxisState(
@@ -161,6 +162,6 @@ public record CopperBeaconAxisState(
     }
 
     private static float finiteClamped(float value, float minimum, float maximum, float fallback) {
-        return Float.isFinite(value) ? Math.clamp(value, minimum, maximum) : fallback;
+        return Float.isFinite(value) ? Mth.clamp(value, minimum, maximum) : fallback;
     }
 }

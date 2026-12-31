@@ -4,9 +4,11 @@
  */
 package com.nvidia.rtxremix.neoforge;
 
+import net.minecraft.resources.ResourceLocation;
 import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
+import com.nvidia.rtxremix.minecraft.RemixTexturePack;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
@@ -18,26 +20,25 @@ import com.nvidia.rtxremix.minecraft.particle.rapids.RapidMistParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.WaterRapidParticleSpawner;
 import com.nvidia.rtxremix.minecraft.screen.CopperBeaconScreen;
 import com.nvidia.rtxremix.minecraft.settings.MinecraftSettingsButton;
-import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
-import java.io.IOException;
 import java.util.ArrayList;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
@@ -61,9 +62,9 @@ final class NeoForgeClientBootstrap {
         modBus.addListener(NeoForgeClientBootstrap::onRegisterLayers);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterRenderers);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterParticles);
-        modBus.addListener(NeoForgeClientBootstrap::onRegisterShaders);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterKeyMappings);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterReloadListeners);
+        modBus.addListener(NeoForgeClientBootstrap::onAddPackFinders);
         IEventBus gameBus = NeoForge.EVENT_BUS;
         gameBus.addListener(NeoForgeClientBootstrap::onClientTick);
         gameBus.addListener(NeoForgeClientBootstrap::onLogout);
@@ -109,20 +110,6 @@ final class NeoForgeClientBootstrap {
                 RapidFoamParticles.RAPID_MIST, RapidMistParticle.Factory::new);
     }
 
-    private static void onRegisterShaders(RegisterShadersEvent event) {
-        try {
-            event.registerShader(
-                    new ShaderInstance(
-                            event.getResourceProvider(),
-                            RemixWeatherRenderer.rainShaderId(),
-                            RemixWeatherRenderer.rainShaderFormat()),
-                    RemixWeatherRenderer::setRainShader);
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Failed to register Remix weather shader", e);
-        }
-    }
-
     private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         toggleHeldLights = MinecraftClientRuntime.createToggleHeldLightsKey();
         toggleRtx = MinecraftClientRuntime.createToggleRtxKey();
@@ -131,15 +118,27 @@ final class NeoForgeClientBootstrap {
     }
 
     private static void onRegisterReloadListeners(
-            RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager ->
-                RUNTIME.onClientResourcesReload(manager));
+            AddClientReloadListenersEvent event) {
+        event.addListener(
+                ResourceLocation.fromNamespaceAndPath(RtxRemixNeoForge.MOD_ID, "atlas_reload"),
+                (ResourceManagerReloadListener) manager ->
+                        RUNTIME.onClientResourcesReload(manager));
+    }
+
+    private static void onAddPackFinders(AddPackFindersEvent event) {
+        if (event.getPackType() == PackType.CLIENT_RESOURCES) {
+            RemixTexturePack.addTo(
+                    event::addRepositorySource,
+                    ModList.get().getModFileById(RtxRemixNeoForge.MOD_ID).getFile()
+                            .findResource(RemixTexturePack.PATH));
+        }
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
         RUNTIME.handleKeyMappings(client, toggleHeldLights, toggleRtx);
         RUNTIME.onClientTick(client);
+        RemixTexturePack.dropIfRemixDisabled(client);
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -192,6 +191,10 @@ final class NeoForgeClientBootstrap {
     }
 
     private static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        if (RUNTIME.isRemixDisabled()) {
+            // The /rtx commands drive a renderer this session does not have.
+            return;
+        }
         new RtxClientCommands<>(
                 RUNTIME,
                 new RtxClientCommands.SourceAdapter<

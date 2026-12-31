@@ -153,7 +153,7 @@ public abstract class MinecraftClientMixin {
         method = "runTick",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/MouseHandler;handleAccumulatedMovement()V"
+            target = "Lnet/minecraft/client/MouseHandler;turnPlayer()V"
         ),
         require = 0
     )
@@ -165,7 +165,7 @@ public abstract class MinecraftClientMixin {
         method = "runTick",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/MouseHandler;handleAccumulatedMovement()V",
+            target = "Lnet/minecraft/client/MouseHandler;turnPlayer()V",
             shift = At.Shift.AFTER
         ),
         require = 0

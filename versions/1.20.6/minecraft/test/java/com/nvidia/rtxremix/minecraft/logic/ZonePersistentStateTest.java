@@ -4,18 +4,15 @@
  */
 package com.nvidia.rtxremix.minecraft.logic;
 
-import com.mojang.serialization.Codec;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -91,15 +88,15 @@ class ZonePersistentStateTest {
                 "rtx zone define valid --center 1 2 3 --inner 4 --outer 8", 0, 0, 0);
         ZonePersistentState source = new ZonePersistentState();
         source.put(valid);
-        CompoundTag nbt = source.save(new CompoundTag());
+        CompoundTag nbt = source.save(new CompoundTag(), null);
 
         CompoundTag malformed = new CompoundTag();
         malformed.putString("name", "broken");
         malformed.putString("channel", "mc.zone.broken");
         malformed.putString("shape", "sphere");
-        nbt.getListOrEmpty("zones").add(malformed);
+        nbt.getList("zones", Tag.TAG_COMPOUND).add(malformed);
 
-        ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt);
+        ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt, null);
 
         assertEquals(1, loaded.snapshot().size());
         assertEquals(valid, loaded.snapshot().iterator().next());
@@ -111,7 +108,7 @@ class ZonePersistentStateTest {
         nbt.putInt("version", 999);
         nbt.put("zones", new ListTag());
 
-        ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt);
+        ZonePersistentState loaded = ZonePersistentState.fromNbt(nbt, null);
 
         assertTrue(loaded.snapshot().isEmpty());
         assertFalse(loaded.isDirty());
@@ -137,7 +134,7 @@ class ZonePersistentStateTest {
         root.putInt("version", 1);
         root.put("zones", zones);
 
-        ZoneDefinition restored = ZonePersistentState.fromNbt(root).snapshot().iterator().next();
+        ZoneDefinition restored = ZonePersistentState.fromNbt(root, null).snapshot().iterator().next();
 
         assertEquals(second, restored);
         assertEquals(1.0f, restored.weight(100, 0, 0), 1e-6f);
@@ -157,59 +154,53 @@ class ZonePersistentStateTest {
         assertThrows(UnsupportedOperationException.class, snapshot::clear);
     }
 
-    /**
-     * Minecraft 26.3 writes saved data through {@code SavedDataStorage}, which stamps the
-     * game's data version and so needs a loaded game (FML) that a unit test does not have.
-     * This drives the same steps the storage takes with the state's registered
-     * {@link SavedDataType}: its file id, its codec encoding under {@code data}, and a
-     * compressed NBT file decoded back through the codec.
-     */
     @Test
     void writesMinecraftPersistentStateFile(@TempDir Path tempDir) throws Exception {
         ZoneDefinition zone = ZoneDefinition.parse(
                 "rtx zone define saved --center 4 5 6 --inner 7 --outer 11", 0, 0, 0);
         ZonePersistentState state = new ZonePersistentState();
         state.put(zone);
-        SavedDataType<ZonePersistentState> type = savedDataType();
-        assertEquals(Identifier.fromNamespaceAndPath("rtx_remix_renderer", "zones"), type.id());
-        Path file = type.id().withSuffix(".dat").resolveAgainst(tempDir);
-        assertEquals(tempDir.resolve("rtx_remix_renderer").resolve("zones.dat"), file);
+        Path file = tempDir.resolve("rtx_remix_zones.dat");
 
-        Codec<ZonePersistentState> codec = type.codecFactory().create(null);
-        CompoundTag written = new CompoundTag();
-        written.put("data", codec.encodeStart(NbtOps.INSTANCE, state).getOrThrow());
-        Files.createDirectories(file.getParent());
-        NbtIo.writeCompressed(written, file);
+        ensureGameVersionForPersistentStateSave();
+        state.save(file.toFile(), null);
+        awaitSave(file);
 
-        assertTrue(Files.isRegularFile(file), "saved data did not reach disk");
+        assertFalse(state.isDirty());
         CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
-        ZonePersistentState loaded = ZonePersistentState.fromNbt(root.getCompoundOrEmpty("data"));
+        ZonePersistentState loaded = ZonePersistentState.fromNbt(root.getCompound("data"), null);
         assertEquals(List.of(zone), new ArrayList<>(loaded.snapshot()));
-        ZonePersistentState decoded = codec.parse(NbtOps.INSTANCE, root.get("data")).getOrThrow();
-        assertEquals(List.of(zone), new ArrayList<>(decoded.snapshot()));
-        assertTrue(type.factory().create(null).snapshot().isEmpty());
-    }
-
-    @SuppressWarnings("unchecked")
-    private static SavedDataType<ZonePersistentState> savedDataType() throws ReflectiveOperationException {
-        Field field = ZonePersistentState.class.getDeclaredField("TYPE");
-        field.setAccessible(true);
-        return (SavedDataType<ZonePersistentState>) field.get(null);
     }
 
     private static ZonePersistentState roundTrip(ZoneDefinition zone) {
         ZonePersistentState state = new ZonePersistentState();
         state.put(zone);
-        CompoundTag nbt = state.save(new CompoundTag());
-        return ZonePersistentState.fromNbt(nbt);
+        CompoundTag nbt = state.save(new CompoundTag(), null);
+        return ZonePersistentState.fromNbt(nbt, null);
     }
 
     private static CompoundTag writeOne(ZoneDefinition zone) {
         ZonePersistentState state = new ZonePersistentState();
         state.put(zone);
-        return state.save(new CompoundTag())
-                .getListOrEmpty("zones")
-                .getCompoundOrEmpty(0)
+        return state.save(new CompoundTag(), null)
+                .getList("zones", Tag.TAG_COMPOUND)
+                .getCompound(0)
                 .copy();
+    }
+
+    private static void ensureGameVersionForPersistentStateSave() {
+        try {
+            SharedConstants.getCurrentVersion();
+        } catch (IllegalStateException unset) {
+            SharedConstants.tryDetectVersion();
+        }
+    }
+
+    private static void awaitSave(Path file) throws InterruptedException {
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (!Files.isRegularFile(file) && System.nanoTime() < deadline) {
+            Thread.sleep(10L);
+        }
+        assertTrue(Files.isRegularFile(file), "saved data did not reach disk");
     }
 }

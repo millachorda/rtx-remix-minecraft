@@ -4,12 +4,12 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
-import net.minecraft.client.Options;
 
 /** Exposes canonical unfocused-framerate policy on Minecraft's option scale. */
 public final class UnfocusedFramerateLimit {
     public static final int MIN = UnfocusedFrameratePolicy.MIN;
-    public static final int UNLIMITED = Options.UNLIMITED_FRAMERATE_CUTOFF;
+    /** The top of vanilla's Max Framerate slider, which it reads as no limit. */
+    public static final int UNLIMITED = 260;
     public static final int STEP = UnfocusedFrameratePolicy.STEP;
     public static final int DEFAULT = UnfocusedFrameratePolicy.DEFAULT;
 

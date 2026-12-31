@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ForgeLoaderResourcesTest {
     private static final Path PROJECT = Path.of("").toAbsolutePath().normalize();
-    private static final Path FORGE = PROJECT.resolve("versions/1.21.1/forge");
+    private static final Path FORGE = PROJECT.resolve("versions/1.21.5/forge");
     private static final Path RESOURCES = FORGE.resolve("src/main/resources");
 
     @Test
@@ -49,13 +49,15 @@ class ForgeLoaderResourcesTest {
     @Test
     void forgeBuildRegistersEveryMixinConfigForProduction() throws Exception {
         String build = Files.readString(FORGE.resolve("build.gradle"));
+        int start = build.indexOf("'MixinConfigs'");
+        String manifest = build.substring(start, build.indexOf(')', start));
         for (String config : Set.of(
                 "rtx-remix-renderer.mixins.json",
                 "rtx-remix-renderer.vanilla-section.mixins.json",
                 "rtx-remix-renderer.forge.mixins.json",
                 "rtx-remix-renderer.forge-quick-play.mixins.json")) {
-            assertEquals(2, occurrences(build, "'" + config + "'"),
-                    config + " must be registered with MixinGradle and in the JAR manifest");
+            assertEquals(1, occurrences(manifest, config),
+                    config + " must be registered in the JAR manifest");
         }
     }
 
@@ -102,8 +104,6 @@ class ForgeLoaderResourcesTest {
 
         assertEquals(
                 Set.of(
-                        "MultipartBakedModelForgeMixin",
-                        "WeightedBakedModelForgeMixin",
                         "WorldRendererForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);

@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.block;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 
 /** Persistent, world-time-driven animation state for one Copper Beacon axis. */
 public record CopperBeaconAxisState(
@@ -113,24 +114,24 @@ public record CopperBeaconAxisState(
     }
 
     public static CopperBeaconAxisState readNbt(CompoundTag nbt) {
-        CopperBeaconAxisState defaults = defaults(nbt.getLongOr(ANCHOR_TICK_KEY, 0L));
+        CopperBeaconAxisState defaults = defaults(nbt.getLong(ANCHOR_TICK_KEY));
         return new CopperBeaconAxisState(
-                nbt.contains(POSITION_KEY) ? nbt.getFloatOr(POSITION_KEY, 0.0f) : defaults.position,
-                CopperBeaconAnimationMode.byId(nbt.getIntOr(MODE_KEY, 0)),
+                nbt.contains(POSITION_KEY) ? nbt.getFloat(POSITION_KEY) : defaults.position,
+                CopperBeaconAnimationMode.byId(nbt.getInt(MODE_KEY)),
                 nbt.contains(ROTATION_SPEED_KEY)
-                        ? nbt.getFloatOr(ROTATION_SPEED_KEY, 0.0f)
+                        ? nbt.getFloat(ROTATION_SPEED_KEY)
                         : defaults.rotationSpeed,
                 nbt.contains(MINIMUM_OFFSET_KEY)
-                        ? nbt.getFloatOr(MINIMUM_OFFSET_KEY, 0.0f)
+                        ? nbt.getFloat(MINIMUM_OFFSET_KEY)
                         : defaults.minimumOffset,
                 nbt.contains(MAXIMUM_OFFSET_KEY)
-                        ? nbt.getFloatOr(MAXIMUM_OFFSET_KEY, 0.0f)
+                        ? nbt.getFloat(MAXIMUM_OFFSET_KEY)
                         : defaults.maximumOffset,
                 nbt.contains(CYCLE_SECONDS_KEY)
-                        ? nbt.getFloatOr(CYCLE_SECONDS_KEY, 0.0f)
+                        ? nbt.getFloat(CYCLE_SECONDS_KEY)
                         : defaults.cycleSeconds,
                 nbt.contains(PATROL_SECONDS_KEY)
-                        ? nbt.getFloatOr(PATROL_SECONDS_KEY, 0.0f)
+                        ? nbt.getFloat(PATROL_SECONDS_KEY)
                         : defaults.patrolSeconds,
                 defaults.anchorTick);
     }
@@ -161,6 +162,6 @@ public record CopperBeaconAxisState(
     }
 
     private static float finiteClamped(float value, float minimum, float maximum, float fallback) {
-        return Float.isFinite(value) ? Math.clamp(value, minimum, maximum) : fallback;
+        return Float.isFinite(value) ? Mth.clamp(value, minimum, maximum) : fallback;
     }
 }

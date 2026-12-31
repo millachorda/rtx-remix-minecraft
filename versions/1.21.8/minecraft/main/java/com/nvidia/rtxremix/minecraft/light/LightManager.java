@@ -21,7 +21,7 @@ import com.nvidia.rtxremix.minecraft.entity.RemixFirstPersonPass;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.sky.SkyLightRenderer;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
@@ -533,7 +533,7 @@ public class LightManager {
 
         Transformation transform =
                 renderState.transformation().get(display.calculateInterpolationProgress(tickDelta));
-        Matrix4f matrix = transform.getMatrix();
+        Matrix4fc matrix = transform.getMatrix();
 
         // Matches DisplayEntityRenderer.getBillboardRotation for BillboardMode.FIXED.
         float yaw = Mth.rotLerp(tickDelta, display.yRotO, display.getYRot());
@@ -946,10 +946,10 @@ public class LightManager {
     // ================================================================
 
     private void updateSkyLight(ClientLevel world) {
-        // Only a NORMAL sky has a sun and a moon. The End and the Nether pin their time, so
+        // Only an OVERWORLD sky has a sun and a moon. The End and the Nether pin their time, so
         // evaluating them would light a permanent noon or midnight that vanilla never draws.
         skyLights.update(
-                world.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL,
+                world.effects().skyType() == DimensionSpecialEffects.SkyType.OVERWORLD,
                 world.getTimeOfDay(0f),
                 world.getRainLevel(0.0f),
                 world.getThunderLevel(0.0f));

@@ -5,7 +5,6 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.InstanceCategoryBit;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -15,9 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -27,15 +24,14 @@ import net.minecraft.world.phys.Vec3;
  * Captures the block-breaking crack where vanilla draws it and submits it through the
  * entity submitter as a decal over the terrain.
  *
- * <p>{@code WorldRendererMixin} wraps vanilla's {@code submitBreakingBlockModel} call for
- * each broken block and routes it to {@code RemixRenderer.renderBlockDamageInPlace},
- * which calls {@link #capture}; the wrapped call's model parts are written with
- * {@link #putBlockParts}. The block model is rendered on this pass's identity
+ * <p>{@code WorldRendererMixin} wraps vanilla's {@code BlockRenderManager.renderDamage}
+ * call and routes it to {@code RemixRenderer.renderBlockDamageInPlace}, which calls
+ * {@link #capture}. The block model is rendered on this pass's identity
  * {@link RecyclingMatrixStack} rather than vanilla's camera-relative one, so the captured
  * quads are block-local and the crack projection runs in block space: one pooled mesh per
  * block shape and stage, and an instance root that is a translation by the block position.
  *
- * <p>Vanilla's breaking states carry a {@code BlockPos} per broken block per frame, and the
+ * <p>Vanilla allocates a fresh {@code BlockPos} for every broken block every frame, and the
  * submitter's retained registry keys parts by owner identity, so each broken position is
  * lent one owner token for as long as it keeps being rendered. A position vanilla stops
  * rendering, because the block broke, the player let go, or it left the 32-block range,
@@ -60,35 +56,11 @@ public final class RemixBlockDamagePass {
 
     /**
      * Vanilla's damage render with the matrix stack and consumer left open, so the pass
-     * can supply its own: the block's offset applied to the stack, then its model parts
-     * written through {@link #putBlockParts}.
+     * can supply its own. The mixin's {@code Operation} handle stays in the mixin.
      */
     @FunctionalInterface
     public interface BlockDamageRenderCall {
         void render(PoseStack matrices, VertexConsumer consumer);
-    }
-
-    private static final Direction[] DIRECTIONS = Direction.values();
-
-    /**
-     * Writes a breaking block's model parts into {@code consumer} the way vanilla's block
-     * model feature renderer writes a breaking-block submission: every quad of every
-     * part, culled faces first, untinted, at full light and no overlay. The crack
-     * consumer replaces the colour and texture coordinates anyway.
-     */
-    public static void putBlockParts(PoseStack.Pose pose, List<BlockStateModelPart> parts,
-                                     VertexConsumer consumer) {
-        QuadInstance instance = new QuadInstance();
-        for (BlockStateModelPart part : parts) {
-            for (Direction direction : DIRECTIONS) {
-                for (BakedQuad quad : part.getQuads(direction)) {
-                    consumer.putBakedQuad(pose, quad, instance);
-                }
-            }
-            for (BakedQuad quad : part.getQuads(null)) {
-                consumer.putBakedQuad(pose, quad, instance);
-            }
-        }
     }
 
     private final RecyclingMatrixStack matrices = new RecyclingMatrixStack();
@@ -195,7 +167,7 @@ public final class RemixBlockDamagePass {
 
     /**
      * Projects the crack texture onto a block's faces the way vanilla's
-     * {@code SheetedDecalTextureGenerator} does for an identity pose: the block-local position,
+     * {@code OverlayVertexConsumer} does for an identity pose: the block-local position,
      * rotated into the frame of the face its normal selects, is the texture coordinate,
      * and the model's own atlas coordinates and shaded colour are discarded.
      *
@@ -237,12 +209,6 @@ public final class RemixBlockDamagePass {
         }
 
         @Override
-        public VertexConsumer setColor(int color) {
-            target.setColor(0xFFFFFFFF);
-            return this;
-        }
-
-        @Override
         public VertexConsumer setUv(float u, float v) {
             return this;
         }
@@ -260,20 +226,8 @@ public final class RemixBlockDamagePass {
         }
 
         @Override
-        public VertexConsumer setUv3(float u, float v) {
-            target.setUv3(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setLineWidth(float width) {
-            target.setLineWidth(width);
-            return this;
-        }
-
-        @Override
         public VertexConsumer setNormal(float x, float y, float z) {
-            Direction face = Direction.getApproximateNearest(x, y, z);
+            Direction face = Direction.getNearest(x, y, z);
             projected.set(this.x, this.y, this.z)
                     .rotateY(Mth.PI)
                     .rotateX(-Mth.HALF_PI)

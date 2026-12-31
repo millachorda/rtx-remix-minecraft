@@ -9,6 +9,7 @@ import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
@@ -17,7 +18,6 @@ import com.nvidia.rtxremix.minecraft.entity.CopperBeaconBlockEntityRenderer;
 import com.nvidia.rtxremix.minecraft.particle.rapids.WaterRapidParticleSpawner;
 import com.nvidia.rtxremix.minecraft.screen.CopperBeaconScreen;
 import com.nvidia.rtxremix.minecraft.settings.MinecraftSettingsButton;
-import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -27,14 +27,15 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -91,15 +92,14 @@ public final class RtxRemixMod implements ClientModInitializer {
         MenuScreens.register(
                 CopperBeaconScreenHandler.TYPE,
                 CopperBeaconScreen::new);
-        CoreShaderRegistrationCallback.EVENT.register(context ->
-                context.register(
-                        RemixWeatherRenderer.rainShaderId(),
-                        RemixWeatherRenderer.rainShaderFormat(),
-                        RemixWeatherRenderer::setRainShader));
     }
 
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            if (CLIENT_RUNTIME.isRemixDisabled()) {
+                // The /rtx commands drive a renderer this session does not have.
+                return;
+            }
             new RtxClientCommands<>(
                     CLIENT_RUNTIME,
                     new RtxClientCommands.SourceAdapter<FabricClientCommandSource>() {
@@ -179,6 +179,16 @@ public final class RtxRemixMod implements ClientModInitializer {
                         CLIENT_RUNTIME.onClientResourcesReload(manager);
                     }
                 });
+        // shortcut: decided once at startup; if Remix fails later its sun, moon and explosion
+        // textures stay until restart, as Fabric cannot withdraw a registered built-in pack.
+        if (!RemixSupport.isDisabled()) {
+            ResourceManagerHelper.registerBuiltinResourcePack(
+                    ResourceLocation.fromNamespaceAndPath(RtxRemixCommonMod.MOD_ID, "remix_textures"),
+                    FabricLoader.getInstance()
+                            .getModContainer(RtxRemixCommonMod.MOD_ID).orElseThrow(),
+                    Component.literal("RTX Remix textures"),
+                    ResourcePackActivationType.ALWAYS_ENABLED);
+        }
     }
 
     private void registerWorldRenderHooks() {

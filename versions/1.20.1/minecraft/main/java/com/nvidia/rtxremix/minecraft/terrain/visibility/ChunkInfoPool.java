@@ -7,7 +7,7 @@ package com.nvidia.rtxremix.minecraft.terrain.visibility;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
-import net.minecraft.client.renderer.SectionOcclusionGraph.Node;
+import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;
 import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.core.Direction;
 
@@ -24,12 +24,12 @@ import net.minecraft.core.Direction;
  * info the second time, as vanilla would.
  */
 public final class ChunkInfoPool {
-    private final Node[] infos;
+    private final RenderChunkInfo[] infos;
     private final int[] claimed;
     private int walk = 1;
 
     public ChunkInfoPool(int chunkCount) {
-        infos = new Node[Math.max(1, chunkCount)];
+        infos = new RenderChunkInfo[Math.max(1, chunkCount)];
         claimed = new int[Math.max(1, chunkCount)];
     }
 
@@ -42,15 +42,15 @@ public final class ChunkInfoPool {
     }
 
     /** The info for {@code chunk} in this walk, initialised as vanilla's constructor would. */
-    public Node acquire(ChunkRenderDispatcher.RenderChunk chunk, @Nullable Direction direction, int propagationLevel) {
+    public RenderChunkInfo acquire(ChunkRenderDispatcher.RenderChunk chunk, @Nullable Direction direction, int propagationLevel) {
         int index = chunk.index;
         if (index < 0 || index >= infos.length || claimed[index] == walk) {
-            return new Node(chunk, direction, propagationLevel);
+            return new RenderChunkInfo(chunk, direction, propagationLevel);
         }
         claimed[index] = walk;
-        Node info = infos[index];
-        if (info == null || info.section != chunk) {
-            info = new Node(chunk, direction, propagationLevel);
+        RenderChunkInfo info = infos[index];
+        if (info == null || info.chunk != chunk) {
+            info = new RenderChunkInfo(chunk, direction, propagationLevel);
             infos[index] = info;
             return info;
         }
@@ -63,5 +63,3 @@ public final class ChunkInfoPool {
         return info;
     }
 }
-
-

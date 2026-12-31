@@ -14,28 +14,40 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.renderer.chunk.RenderChunk;
-import net.minecraft.client.renderer.chunk.RenderChunkRegion;
+import net.minecraft.client.renderer.chunk.RenderSectionRegion;
+import net.minecraft.client.renderer.chunk.SectionCopy;
 import net.minecraft.world.level.Level;
 
 /**
- * A render region holds one reference on each of its nine chunk snapshots from construction
- * until {@link #rtxremix$release}, which the rebuild task that consumed it calls exactly once;
- * see {@link RebuildTaskMixin}.
+ * A render region holds one reference on each of its 27 section snapshots from construction
+ * until {@link #rtxremix$release}, which the compile task that consumed it calls exactly once;
+ * see {@link RebuildTaskMixin}. Each slot of a region is a distinct section, so a region never
+ * holds the same snapshot twice.
  */
-@Mixin(RenderChunkRegion.class)
+@Mixin(RenderSectionRegion.class)
 public abstract class ChunkRendererRegionMixin
         implements RegionSnapshotRelease, RegionSnapshotOwner {
 
     @Shadow
     @Final
-    protected RenderChunk[] chunks;
+    private SectionCopy[] sections;
 
     private final AtomicBoolean rtxremix$retained = new AtomicBoolean();
     private final AtomicBoolean rtxremix$released = new AtomicBoolean();
 
-    @Inject(method = "<init>", at = @At("RETURN"))
-    private void rtxremix$retainSnapshots(Level world, int chunkX, int chunkZ, RenderChunk[] renderedChunks, CallbackInfo ci) {
+    // The vanilla-signature constructor. On NeoForge it delegates to the model-data one,
+    // which ChunkRendererRegionNeoForgeMixin covers; retaining is idempotent.
+    @Inject(
+            method = "<init>(Lnet/minecraft/world/level/Level;III"
+                    + "[Lnet/minecraft/client/renderer/chunk/SectionCopy;)V",
+            at = @At("RETURN"))
+    private void rtxremix$retainSnapshots(
+            Level level,
+            int minSectionX,
+            int minSectionY,
+            int minSectionZ,
+            SectionCopy[] regionSections,
+            CallbackInfo ci) {
         rtxremix$retainSnapshots();
     }
 
@@ -44,22 +56,22 @@ public abstract class ChunkRendererRegionMixin
         if (!rtxremix$retained.compareAndSet(false, true)) {
             return;
         }
-        for (RenderChunk snapshot : chunks) {
+        for (SectionCopy snapshot : sections) {
             ((RegionSnapshotRelease) snapshot).rtxremix$retain();
         }
     }
 
     @Override
     public void rtxremix$retain() {
-        throw new UnsupportedOperationException("regions are held by exactly one rebuild task");
+        throw new UnsupportedOperationException("regions are held by exactly one compile task");
     }
 
     @Override
     public void rtxremix$release() {
-        if (!rtxremix$released.compareAndSet(false, true)) {
+        if (!rtxremix$retained.get() || !rtxremix$released.compareAndSet(false, true)) {
             return;
         }
-        for (RenderChunk snapshot : chunks) {
+        for (SectionCopy snapshot : sections) {
             ((RegionSnapshotRelease) snapshot).rtxremix$release();
         }
     }

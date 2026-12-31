@@ -5,7 +5,9 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.InstanceCategoryBit;
 import com.nvidia.rtxremix.Transform;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
@@ -15,17 +17,18 @@ import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
-import net.minecraft.client.renderer.state.level.PlayerRenderState;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Captures Minecraft's real first-person arm/item render and submits it as
@@ -57,7 +60,7 @@ public final class RemixFirstPersonPass implements AutoCloseable {
     public static final float VIEW_MODEL_SCALE = 0.1f;
 
     private final RemixVertexConsumerProvider provider = new RemixVertexConsumerProvider();
-    private final RemixSubmitNodeCollector collector = new RemixSubmitNodeCollector(provider);
+    private final CapturingImmediate immediate = new CapturingImmediate(provider);
     private final Transform cameraToWorld = new Transform();
     private final Transform heldLightTransform = new Transform();
     private final Matrix4f correctedBone = new Matrix4f();
@@ -71,20 +74,14 @@ public final class RemixFirstPersonPass implements AutoCloseable {
     private float[] reusableBoneData = EMPTY_BONES;
 
     /**
-     * Runs the supplied vanilla hands-and-items renderer against a Remix-only
-     * {@link RemixSubmitNodeCollector}.
-     *
-     * <p>Called where vanilla submits the hands, with the same arguments: the model-view
-     * stack then carries the camera rotation, tilt and bob, which this reads. Each hand
-     * is submitted on its own, so every transform it pushes is tagged with the hand it
-     * belongs to; the union is exactly what one submission of both hands draws, each
-     * hand's branch being independent of the other's.
+     * Runs the supplied vanilla held-item renderer against a Remix-only
+     * {@link MultiBufferSource.BufferSource}.
      */
-    public void capture(FirstPersonHandsAndItemsRenderer handsRenderer,
+    public void capture(ItemInHandRenderer heldItemRenderer,
                         float tickDelta,
                         PoseStack matrices,
-                        PlayerRenderState playerState,
-                        LocalPlayer player) {
+                        LocalPlayer player,
+                        int light) {
         pendingResult = null;
         pendingMainHandLightPosition = null;
         pendingOffHandLightPosition = null;
@@ -93,42 +90,27 @@ public final class RemixFirstPersonPass implements AutoCloseable {
         if (client == null || client.gameRenderer == null || player == null) {
             return;
         }
-        FirstPersonHandsAndItemsRenderState handsState = playerState.firstPersonHandsAndItems;
-        FirstPersonHandsAndItemsRenderState.HandRenderSelection selection = handsState.handRenderSelection;
 
         provider.beginEntity();
         EntityRenderContext context = EntityRenderContext.get();
         context.begin(true);
 
         try {
-            // Vanilla roots the hand stack at the inverse camera rotation and carries
-            // the camera rotation, tilt and bob in the model-view, so the model-view's
-            // origin is where the eye sits in the capture's space.
-            Matrix4f modelView = RenderSystem.getModelViewMatrixCopy();
+            // Vanilla poses the hand stack in view space and leaves the model-view at
+            // identity; its origin is where the eye sits in the capture's space.
+            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
             modelView.invert(inverseModelView).transformPosition(eye.set(0.0f, 0.0f, 0.0f));
             context.setEye(eye.x, eye.y, eye.z);
 
-            if (selection != null) {
-                if (selection.renderMainHand) {
-                    submitHand(handsRenderer, tickDelta, matrices, playerState, handsState,
-                            InteractionHand.MAIN_HAND,
-                            FirstPersonHandsAndItemsRenderState.HandRenderSelection.RENDER_MAIN_HAND_ONLY);
-                }
-                if (selection.renderOffHand) {
-                    submitHand(handsRenderer, tickDelta, matrices, playerState, handsState,
-                            InteractionHand.OFF_HAND,
-                            FirstPersonHandsAndItemsRenderState.HandRenderSelection.RENDER_OFF_HAND_ONLY);
-                }
-            }
+            heldItemRenderer.renderHandsWithItems(tickDelta, matrices, immediate, player, light);
 
             List<RemixVertexConsumerProvider.CapturedLayer> layers = provider.endEntity();
             if (layers.isEmpty()) {
                 return;
             }
 
-            Camera camera = client.gameRenderer.mainCamera();
-            CameraRenderState cameraState = client.gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
-            float fovScale = calculateFovScale(camera, cameraState);
+            Camera camera = client.gameRenderer.getMainCamera();
+            float fovScale = calculateFovScale(client, camera, tickDelta);
             setViewCorrection(viewCorrection, modelView, fovScale);
 
             int boneCount = context.getBoneCount();
@@ -154,32 +136,7 @@ public final class RemixFirstPersonPass implements AutoCloseable {
             pendingOffHandLightPosition = null;
             LOGGER.error("Error capturing first-person model", e);
         } finally {
-            handsState.handRenderSelection = selection;
             context.reset();
-        }
-    }
-
-    /**
-     * Submits one hand: vanilla's renderer with its selection narrowed to {@code hand},
-     * on a pushed copy of the stack, because the renderer applies the view sway to the
-     * stack it is given before it reaches either hand.
-     */
-    private void submitHand(FirstPersonHandsAndItemsRenderer handsRenderer,
-                            float tickDelta,
-                            PoseStack matrices,
-                            PlayerRenderState playerState,
-                            FirstPersonHandsAndItemsRenderState handsState,
-                            InteractionHand hand,
-                            FirstPersonHandsAndItemsRenderState.HandRenderSelection only) {
-        EntityRenderContext context = EntityRenderContext.get();
-        handsState.handRenderSelection = only;
-        context.setActiveHand(hand);
-        matrices.pushPose();
-        try {
-            handsRenderer.submitHandsWithItems(tickDelta, matrices, collector, playerState, handsState);
-        } finally {
-            matrices.popPose();
-            context.clearActiveHand();
         }
     }
 
@@ -310,14 +267,9 @@ public final class RemixFirstPersonPass implements AutoCloseable {
         return data;
     }
 
-    /**
-     * The ratio of the world projection's tangent to the hand projection's. The camera
-     * resolves both for the frame: the world FOV with the player's setting and effects,
-     * the hand FOV from the fixed 70-degree base with the same effects.
-     */
-    private static float calculateFovScale(Camera camera, CameraRenderState cameraState) {
-        double worldFov = camera.getFov();
-        double handFov = cameraState.hudFov;
+    private static float calculateFovScale(Minecraft client, Camera camera, float tickDelta) {
+        double worldFov = client.gameRenderer.getFov(camera, tickDelta, true);
+        double handFov = client.gameRenderer.getFov(camera, tickDelta, false);
         double worldTangent = Math.tan(Math.toRadians(worldFov) * 0.5);
         double handTangent = Math.tan(Math.toRadians(handFov) * 0.5);
         if (!Double.isFinite(worldTangent) || !Double.isFinite(handTangent)
@@ -341,9 +293,9 @@ public final class RemixFirstPersonPass implements AutoCloseable {
      * camera space: +X right, +Y up, and -Z forward.
      */
     private static void setCameraToWorld(Camera camera, Transform transform) {
-        Vec3 pos = camera.position();
-        float yawRad = (float) Math.toRadians(-camera.yRot());
-        float pitchRad = (float) Math.toRadians(camera.xRot());
+        Vec3 pos = camera.getPosition();
+        float yawRad = (float) Math.toRadians(-camera.getYRot());
+        float pitchRad = (float) Math.toRadians(camera.getXRot());
 
         float forwardX = (float) (Math.sin(yawRad) * Math.cos(pitchRad));
         float forwardY = (float) (-Math.sin(pitchRad));
@@ -374,5 +326,51 @@ public final class RemixFirstPersonPass implements AutoCloseable {
     @Override
     public void close() {
         clearPending();
+        immediate.close();
+    }
+
+    /**
+     * HeldItemRenderer requires an Immediate provider because it flushes it at
+     * the end of the hand render. This adapter exposes the Remix capture
+     * provider while making those raster flushes no-ops.
+     */
+    private static final class CapturingImmediate extends MultiBufferSource.BufferSource
+            implements AutoCloseable {
+        private final BufferBuilder ownedAllocator;
+        private final RemixVertexConsumerProvider captureProvider;
+
+        private CapturingImmediate(RemixVertexConsumerProvider captureProvider) {
+            this(new BufferBuilder(256), captureProvider);
+        }
+
+        private CapturingImmediate(BufferBuilder allocator,
+                                   RemixVertexConsumerProvider captureProvider) {
+            super(allocator, new LinkedHashMap<>());
+            this.ownedAllocator = allocator;
+            this.captureProvider = captureProvider;
+        }
+
+        @Override
+        public VertexConsumer getBuffer(RenderType layer) {
+            return captureProvider.getBuffer(layer);
+        }
+
+        @Override
+        public void endLastBatch() {
+        }
+
+        @Override
+        public void endBatch() {
+        }
+
+        @Override
+        public void endBatch(RenderType layer) {
+        }
+
+        @Override
+        public void close() {
+            // This version's BufferBuilder never frees its memory itself.
+            MemoryUtil.getAllocator(false).free(MemoryUtil.memAddress0(ownedAllocator.buffer));
+        }
     }
 }

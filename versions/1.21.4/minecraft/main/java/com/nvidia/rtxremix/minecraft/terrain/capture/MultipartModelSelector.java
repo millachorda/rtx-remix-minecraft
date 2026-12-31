@@ -4,16 +4,14 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
+import net.minecraft.client.resources.model.MultiPartBakedModel;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
-import org.apache.commons.lang3.tuple.Pair;
 
 /** Allocation-free cache of the parts selected by a multipart block state. */
 public final class MultipartModelSelector {
@@ -24,7 +22,7 @@ public final class MultipartModelSelector {
     }
 
     public static BitSet selected(
-            List<Pair<Predicate<BlockState>, BakedModel>> selectors,
+            List<MultiPartBakedModel.Selector> selectors,
             Map<BlockState, BitSet> cache,
             BlockState state) {
         BitSet selected = cache.get(state);
@@ -33,7 +31,7 @@ public final class MultipartModelSelector {
         }
         selected = new BitSet();
         for (int i = 0, n = selectors.size(); i < n; i++) {
-            if (selectors.get(i).getLeft().test(state)) {
+            if (selectors.get(i).condition().test(state)) {
                 selected.set(i);
             }
         }

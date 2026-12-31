@@ -11,19 +11,18 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.SortedSet;
-import java.util.function.Predicate;
 import net.minecraft.client.Camera;
 import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,8 +40,9 @@ abstract class WorldRendererNeoForgeMixin {
             method = "renderLevel",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBreakingTexture(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/neoforged/neoforge/client/model/data/ModelData;)V"),
-            remap = false)
+                    target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBreakingTexture(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraftforge/client/model/data/ModelData;)V",
+                    remap = false
+            ))
     private void rtxremix$captureBlockDamageInPlace(
             BlockRenderDispatcher dispatcher,
             BlockState state,
@@ -65,13 +65,7 @@ abstract class WorldRendererNeoForgeMixin {
                         modelData));
         if (!captured) {
             original.call(
-                    dispatcher,
-                    state,
-                    pos,
-                    world,
-                    matrices,
-                    consumer,
-                    modelData);
+                    dispatcher, state, pos, world, matrices, consumer, modelData);
         }
     }
 
@@ -79,18 +73,20 @@ abstract class WorldRendererNeoForgeMixin {
             method = "renderLevel",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V"),
-            remap = false)
+                    target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V",
+                    remap = false
+            ))
     private void rtxremix$skipVanillaParticleDraw(
             ParticleEngine particles,
+            PoseStack matrices,
+            MultiBufferSource.BufferSource vertexConsumers,
             LightTexture lightTexture,
             Camera camera,
             float tickDelta,
-            Frustum frustum,
-            Predicate<ParticleRenderType> renderTypeFilter) {
+            Frustum frustum) {
         if (MinecraftRuntime.shouldDrawVanillaParticles()) {
             particles.render(
-                    lightTexture, camera, tickDelta, frustum, renderTypeFilter);
+                    matrices, vertexConsumers, lightTexture, camera, tickDelta, frustum);
         }
     }
 }

@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.fabric;
@@ -27,8 +27,7 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
 
     @Override
     public boolean isCustomBlockModel(BakedModel model) {
-        return model instanceof FabricBakedModel fabricModel
-                && !fabricModel.isVanillaAdapter();
+        return !((FabricBakedModel) model).isVanillaAdapter();
     }
 
     @Override
@@ -39,12 +38,9 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
             BlockPos pos,
             Supplier<RandomSource> random,
             Predicate<Direction> cullTest) {
-        if (!(model instanceof FabricBakedModel fabricModel)) {
-            return null;
-        }
         FabricRenderContext context = CONTEXT.get();
         context.prepare(world, state, pos, cullTest);
-        fabricModel.emitBlockQuads(world, state, pos, random, context);
+        ((FabricBakedModel) model).emitBlockQuads(world, state, pos, random, context);
         return context.harvest();
     }
 
@@ -72,8 +68,7 @@ public final class FabricTerrainHooks implements MinecraftTerrainHooks.Hooks {
     }
 
     @Override
-    public int fluidColor(
-            BlockAndTintGetter world, BlockPos pos, FluidState state) {
+    public int fluidColor(BlockAndTintGetter world, BlockPos pos, FluidState state) {
         FluidRenderHandler handler =
                 FluidRenderHandlerRegistry.INSTANCE.get(state.getType());
         return handler != null ? handler.getFluidColor(world, pos, state) : 0x3F76E4;

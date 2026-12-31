@@ -6,17 +6,17 @@ package com.nvidia.rtxremix.minecraft.terrain.visibility;
 
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import java.util.NoSuchElementException;
-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;
 
 /**
  * Reusable iterator for a compact render-thread BuiltChunk buffer.
  */
-public final class BuiltChunkArrayIterator implements ObjectListIterator<SectionRenderDispatcher.RenderSection> {
-    private SectionRenderDispatcher.RenderSection[] chunks;
+public final class BuiltChunkArrayIterator implements ObjectListIterator<RenderChunkInfo> {
+    private RenderChunkInfo[] chunks;
     private int size;
     private int index;
 
-    public BuiltChunkArrayIterator reset(SectionRenderDispatcher.RenderSection[] chunks, int size) {
+    public BuiltChunkArrayIterator reset(RenderChunkInfo[] chunks, int size) {
         this.chunks = chunks;
         this.size = size;
         this.index = 0;
@@ -29,7 +29,7 @@ public final class BuiltChunkArrayIterator implements ObjectListIterator<Section
     }
 
     @Override
-    public SectionRenderDispatcher.RenderSection next() {
+    public RenderChunkInfo next() {
         if (!hasNext()) {
             throw new NoSuchElementException();
         }
@@ -42,7 +42,7 @@ public final class BuiltChunkArrayIterator implements ObjectListIterator<Section
     }
 
     @Override
-    public SectionRenderDispatcher.RenderSection previous() {
+    public RenderChunkInfo previous() {
         if (!hasPrevious()) {
             throw new NoSuchElementException();
         }

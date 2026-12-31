@@ -8,92 +8,38 @@ import com.nvidia.rtxremix.minecraft.terrain.BuiltChunkNeighbourhoodAccess;
 import com.nvidia.rtxremix.minecraft.terrain.visibility.BuiltChunkStorageSectionAccess;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
 import com.nvidia.rtxremix.minecraft.terrain.SkippedSectionRebuilds;
-import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
-import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
-import com.nvidia.rtxremix.minecraft.terrain.visibility.ChunkStorageTorus;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Section-addressed access to vanilla's render-section slots.
+ *
+ * <p>A slot carries its own rebuild flag, and is resident for a section exactly when the
+ * storage returns it for that section and it currently holds it.
+ */
 @Mixin(ViewArea.class)
-public abstract class BuiltChunkStorageMixin
-        implements ChunkStorageTorus.StorageAccess, BuiltChunkStorageSectionAccess {
-    @Shadow
-    protected int sectionGridSizeX;
+public abstract class BuiltChunkStorageMixin implements BuiltChunkStorageSectionAccess {
 
     @Shadow
-    protected int sectionGridSizeY;
-
-    @Shadow
-    protected int sectionGridSizeZ;
+    protected abstract SectionRenderDispatcher.RenderSection getRenderSection(long sectionNode);
 
     @Shadow
     @Final
     protected Level level;
 
     @Shadow
-    public SectionRenderDispatcher.RenderSection[] sections;
+    protected int sectionGridSizeY;
 
-    private ChunkStorageTorus.Workspace rtxremix$torusWorkspace;
-
-    @Inject(method = "repositionCamera(DD)V", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$updateCameraPosition(double cameraX, double cameraZ, CallbackInfo ci) {
-        if (!MinecraftRuntime.isRtxEnabled()) {
-            return;
-        }
-        if (rtxremix$torusWorkspace == null) {
-            rtxremix$torusWorkspace = new ChunkStorageTorus.Workspace();
-        }
-
-        try (ProfileScope scope = ProfileScope.begin("ChunkStorage.updateCameraPosition")) {
-            int movedSlots = ChunkStorageTorus.reposition(
-                    this,
-                    rtxremix$torusWorkspace,
-                    sectionGridSizeX,
-                    sectionGridSizeY,
-                    sectionGridSizeZ,
-                    level.getMinBuildHeight(),
-                    cameraX,
-                    cameraZ);
-            scope.captureCount(movedSlots).scannedChunkCount(sectionGridSizeX + sectionGridSizeZ);
-        }
-        ci.cancel();
-    }
-
-    @Override
-    public int rtxremix$getOriginX(int slotIndex) {
-        return sections[slotIndex].getOrigin().getX();
-    }
-
-    @Override
-    public int rtxremix$getOriginZ(int slotIndex) {
-        return sections[slotIndex].getOrigin().getZ();
-    }
-
-    @Override
-    public void rtxremix$setOrigin(int slotIndex, int x, int y, int z) {
-        sections[slotIndex].setOrigin(x, y, z);
-    }
-
-    /** The slot vanilla aliases the section onto, or null unless that slot currently holds the section. */
+    /** The slot holding the section, or null unless a slot currently holds it. */
     private SectionRenderDispatcher.RenderSection rtxremix$residentSlot(int cx, int sy, int cz) {
-        int slotX = Math.floorMod(cx, sectionGridSizeX);
-        int slotY = Math.floorMod(sy - level.getMinSection(), sectionGridSizeY);
-        int slotZ = Math.floorMod(cz, sectionGridSizeZ);
-        SectionRenderDispatcher.RenderSection slot = sections[ChunkStorageTorus.index(slotX, slotY, slotZ, sectionGridSizeX, sectionGridSizeY)];
-        BlockPos origin = slot.getOrigin();
-        boolean resident = SectionPos.blockToSectionCoord(origin.getX()) == cx
-                && SectionPos.blockToSectionCoord(origin.getY()) == sy
-                && SectionPos.blockToSectionCoord(origin.getZ()) == cz;
-        return resident ? slot : null;
+        long node = SectionPos.asLong(cx, sy, cz);
+        SectionRenderDispatcher.RenderSection slot = getRenderSection(node);
+        return slot != null && slot.getSectionNode() == node ? slot : null;
     }
 
     @Override
@@ -106,7 +52,7 @@ public abstract class BuiltChunkStorageMixin
 
     @Override
     public void rtxremix$flagLoadedSection(int cx, int sy, int cz) {
-        if (!NeighbourReflagFilter.sectionInRange(sy, level.getMinSection(), sectionGridSizeY)) {
+        if (!NeighbourReflagFilter.sectionInRange(sy, level.getMinSectionY(), sectionGridSizeY)) {
             return;
         }
         rtxremix$scheduleRebuildIfResident(cx, sy, cz);
@@ -131,7 +77,7 @@ public abstract class BuiltChunkStorageMixin
 
     @Override
     public void rtxremix$clearNeighbourSnapshotBits(int cx, int cz) {
-        int bottomSection = level.getMinSection();
+        int bottomSection = level.getMinSectionY();
         for (int k = 0; k < NeighbourReflagFilter.NEIGHBOUR_COUNT; k++) {
             int bit = NeighbourReflagFilter.bit(NeighbourReflagFilter.mirroredIndex(k));
             int neighbourX = cx + NeighbourReflagFilter.DX[k];

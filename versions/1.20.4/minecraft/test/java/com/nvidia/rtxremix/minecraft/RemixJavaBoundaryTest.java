@@ -32,7 +32,9 @@ class RemixJavaBoundaryTest {
             "RegionSnapshotRelease.java",
             "RemixKeyboardAccess.java",
             "RemixMouseAccess.java",
+            "WorldRendererCloudAccess.java",
             "WorldRendererProfilingAccess.java",
+            "WorldRendererStarAccess.java",
             "WorldRendererTerrainAccess.java");
 
     @Test

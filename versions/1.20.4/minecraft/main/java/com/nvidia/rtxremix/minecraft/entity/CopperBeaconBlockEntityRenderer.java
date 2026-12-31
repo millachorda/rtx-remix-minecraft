@@ -7,7 +7,6 @@ package com.nvidia.rtxremix.minecraft.entity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlock;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconPose;
-import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -15,73 +14,55 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.sprite.SpriteGetter;
-import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.util.FastColor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import org.joml.Quaternionf;
-import org.jspecify.annotations.Nullable;
 
-/**
- * Renders the independently rotating yoke and lamp head above the static mount.
- *
- * <p>The beacon's articulation is extracted into a {@link CopperBeaconRenderState} when
- * vanilla extracts the frame, and submitted from it: the yoke and head as custom
- * geometry, so their copper strip remap wraps the sprite mapping exactly as it wrapped
- * the vertex consumer, and the lens as a model whose sprite the capture keys its
- * material on. One renderer serves every beacon and its model parts are shared, so the
- * articulation is applied when the geometry is written, not when it is submitted.
- */
+/** Renders the independently rotating yoke and lamp head above the static mount. */
 public final class CopperBeaconBlockEntityRenderer
-        implements BlockEntityRenderer<CopperBeaconBlockEntity, CopperBeaconBlockEntityRenderer.CopperBeaconRenderState> {
+        implements BlockEntityRenderer<CopperBeaconBlockEntity> {
 
     public static final ModelLayerLocation BODY_MODEL_LAYER = new ModelLayerLocation(
-            Identifier.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "body");
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "body");
     public static final ModelLayerLocation LENS_MODEL_LAYER = new ModelLayerLocation(
-            Identifier.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "lens");
-    private static final SpriteId COPPER_TEXTURE = new SpriteId(
-            TextureAtlas.LOCATION_BLOCKS,
-            Identifier.withDefaultNamespace("block/copper_block"));
-    static final Identifier LENS_SPRITE_ID =
-            Identifier.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens");
-    static final Identifier UNLIT_LENS_SPRITE_ID =
-            Identifier.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens_unlit");
-    private static final SpriteId LENS_TEXTURE = new SpriteId(
-            TextureAtlas.LOCATION_BLOCKS,
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon"), "lens");
+    private static final Material COPPER_TEXTURE = new Material(
+            InventoryMenu.BLOCK_ATLAS,
+            new ResourceLocation("block/copper_block"));
+    static final ResourceLocation LENS_SPRITE_ID =
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens");
+    static final ResourceLocation UNLIT_LENS_SPRITE_ID =
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "block/copper_beacon_lens_unlit");
+    private static final Material LENS_TEXTURE = new Material(
+            InventoryMenu.BLOCK_ATLAS,
             LENS_SPRITE_ID);
-    private static final SpriteId UNLIT_LENS_TEXTURE = new SpriteId(
-            TextureAtlas.LOCATION_BLOCKS,
+    private static final Material UNLIT_LENS_TEXTURE = new Material(
+            InventoryMenu.BLOCK_ATLAS,
             UNLIT_LENS_SPRITE_ID);
 
     private final ModelPart yoke;
     private final ModelPart head;
-    private final LensModel lensModel;
-    private final SpriteGetter sprites;
-    private final PoseStack copperMatrices = new PoseStack();
+    private final ModelPart lens;
+    private final CopperBeaconPose.Pose pose = new CopperBeaconPose.Pose();
     private final VerticalUvStripConsumer copperUvConsumer = new VerticalUvStripConsumer();
 
     public CopperBeaconBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
         ModelPart bodyRoot = context.bakeLayer(BODY_MODEL_LAYER);
         yoke = bodyRoot.getChild("yoke");
         head = yoke.getChild("head");
-        lensModel = new LensModel(context.bakeLayer(LENS_MODEL_LAYER));
-        sprites = context.sprites();
+        lens = context.bakeLayer(LENS_MODEL_LAYER).getChild("lens");
     }
 
     public static LayerDefinition getBodyTexturedModelData() {
@@ -132,70 +113,45 @@ public final class CopperBeaconBlockEntityRenderer
     }
 
     @Override
-    public CopperBeaconRenderState createRenderState() {
-        return new CopperBeaconRenderState();
-    }
-
-    @Override
-    public void extractRenderState(
+    public void render(
             CopperBeaconBlockEntity beacon,
-            CopperBeaconRenderState state,
-            float partialTicks,
-            Vec3 cameraPosition,
-            ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
-        BlockEntityRenderer.super.extractRenderState(beacon, state, partialTicks, cameraPosition, breakProgress);
-        BlockState blockState = beacon.getBlockState();
-        Direction up = blockState.getValue(CopperBeaconBlock.MOUNT);
-        Direction forward = blockState.getValue(BlockStateProperties.FACING);
+            float tickDelta,
+            PoseStack matrices,
+            MultiBufferSource vertexConsumers,
+            int light,
+            int overlay) {
+        BlockState state = beacon.getBlockState();
+        Direction up = state.getValue(CopperBeaconBlock.MOUNT);
+        Direction forward = state.getValue(BlockStateProperties.FACING);
         double animationTick = CopperBeaconAnimationClock.sample(
-                beacon.getLevel(), partialTicks);
+                beacon.getLevel(), tickDelta);
+
+        matrices.pushPose();
+        matrices.translate(0.5, 0.5, 0.5);
         CopperBeaconPose.evaluate(
                 up,
                 forward,
                 beacon.yawAngleAt(animationTick),
                 beacon.pitchAngleAt(animationTick),
-                state.pose);
-        state.lensTexture = lensTexture(beacon.isActive(), beacon.getIntensityMultiplier());
-        state.lensTint = beacon.getLensTint();
-    }
-
-    @Override
-    public void submit(
-            CopperBeaconRenderState state,
-            PoseStack matrices,
-            SubmitNodeCollector collector,
-            CameraRenderState camera) {
-        matrices.pushPose();
-        matrices.translate(0.5, 0.5, 0.5);
-        matrices.rotate(state.pose.mountingRotation());
+                pose);
+        matrices.mulPose(pose.mountingRotation());
         matrices.translate(-0.5, -0.5, -0.5);
 
-        int light = state.lightCoords;
-        TextureAtlasSprite copperSprite = sprites.get(COPPER_TEXTURE);
-        // The yoke and head share this renderer's parts with every other beacon, so
-        // they are posed for this beacon only once their vertices are being written.
-        float modelYaw = state.pose.modelYawRadians();
-        float modelPitch = state.pose.modelPitchRadians();
-        collector.submitCustomGeometry(
-                matrices,
-                COPPER_TEXTURE.renderType(RenderTypes::entitySolid),
-                (pose, buffer) -> {
-                    applyYokeArticulation(yoke, head, modelYaw, modelPitch);
-                    copperMatrices.last().set(pose);
-                    yoke.render(copperMatrices,
-                            copperUvConsumer.wrap(copperSprite.wrap(buffer)),
-                            light, OverlayTexture.NO_OVERLAY);
-                });
-        collector.submitModel(
-                lensModel,
-                state,
-                matrices,
-                state.lensTexture.renderType(RenderTypes::entitySolid),
-                light,
-                OverlayTexture.NO_OVERLAY,
-                state.lensTint,
-                sprites.get(state.lensTexture),
-                0);
+        applyArticulation(yoke, head, lens, pose);
+
+        VertexConsumer copperVertices = copperUvConsumer.wrap(
+                COPPER_TEXTURE.buffer(vertexConsumers, RenderType::entitySolid));
+        yoke.render(matrices, copperVertices, light, overlay);
+        Material lensTexture =
+                lensTexture(beacon.isActive(), beacon.getIntensityMultiplier());
+        VertexConsumer lensVertices =
+                lensTexture.buffer(vertexConsumers, RenderType::entitySolid);
+        int tint = beacon.getLensTint();
+        lens.render(matrices, lensVertices, light, overlay,
+                FastColor.ARGB32.red(tint) / 255.0f,
+                FastColor.ARGB32.green(tint) / 255.0f,
+                FastColor.ARGB32.blue(tint) / 255.0f,
+                FastColor.ARGB32.alpha(tint) / 255.0f);
         matrices.popPose();
     }
 
@@ -209,23 +165,15 @@ public final class CopperBeaconBlockEntityRenderer
             ModelPart head,
             ModelPart lens,
             CopperBeaconPose.Pose pose) {
-        applyYokeArticulation(yoke, head, pose.modelYawRadians(), pose.modelPitchRadians());
-        applyLensArticulation(lens, pose.modelYawRadians(), pose.modelPitchRadians());
-    }
-
-    private static void applyYokeArticulation(ModelPart yoke, ModelPart head, float yaw, float pitch) {
-        yoke.yRot = yaw;
+        yoke.yRot = pose.modelYawRadians();
         yoke.xRot = 0.0f;
         head.yRot = 0.0f;
-        head.xRot = pitch;
+        head.xRot = pose.modelPitchRadians();
+        lens.yRot = pose.modelYawRadians();
+        lens.xRot = pose.modelPitchRadians();
     }
 
-    private static void applyLensArticulation(ModelPart lens, float yaw, float pitch) {
-        lens.yRot = yaw;
-        lens.xRot = pitch;
-    }
-
-    static SpriteId lensTexture(boolean active, float intensityMultiplier) {
+    static Material lensTexture(boolean active, float intensityMultiplier) {
         return active && intensityMultiplier > 0.0f
                 ? LENS_TEXTURE
                 : UNLIT_LENS_TEXTURE;
@@ -233,32 +181,6 @@ public final class CopperBeaconBlockEntityRenderer
 
     static float copperTextureV(float v) {
         return 0.25f + v * 0.5f;
-    }
-
-    /** One beacon's articulation and lens, as extracted for the frame. */
-    public static final class CopperBeaconRenderState extends BlockEntityRenderState {
-        final CopperBeaconPose.Pose pose = new CopperBeaconPose.Pose();
-        SpriteId lensTexture = UNLIT_LENS_TEXTURE;
-        int lensTint = -1;
-    }
-
-    /**
-     * The lens on its own model, so the articulation it carries is applied from the
-     * render state each time the lens is written, as every model's pose is.
-     */
-    private static final class LensModel extends Model<CopperBeaconRenderState> {
-        private final ModelPart lens;
-
-        LensModel(ModelPart root) {
-            super(root, RenderTypes::entitySolid);
-            lens = root.getChild("lens");
-        }
-
-        @Override
-        public void setupAnim(CopperBeaconRenderState state) {
-            super.setupAnim(state);
-            applyLensArticulation(lens, state.pose.modelYawRadians(), state.pose.modelPitchRadians());
-        }
     }
 
     /**
@@ -274,57 +196,54 @@ public final class CopperBeaconBlockEntityRenderer
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            delegate.addVertex(x, y, z);
+        public VertexConsumer vertex(double x, double y, double z) {
+            delegate.vertex(x, y, z);
             return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            delegate.setColor(red, green, blue, alpha);
+        public VertexConsumer color(int red, int green, int blue, int alpha) {
+            delegate.color(red, green, blue, alpha);
             return this;
         }
 
         @Override
-        public VertexConsumer setColor(int color) {
-            delegate.setColor(color);
+        public VertexConsumer uv(float u, float v) {
+            delegate.uv(u, copperTextureV(v));
             return this;
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v) {
-            delegate.setUv(u, copperTextureV(v));
+        public VertexConsumer overlayCoords(int u, int v) {
+            delegate.overlayCoords(u, v);
             return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v) {
-            delegate.setUv1(u, v);
+        public VertexConsumer uv2(int u, int v) {
+            delegate.uv2(u, v);
             return this;
         }
 
         @Override
-        public VertexConsumer setUv2(int u, int v) {
-            delegate.setUv2(u, v);
+        public VertexConsumer normal(float x, float y, float z) {
+            delegate.normal(x, y, z);
             return this;
         }
 
         @Override
-        public VertexConsumer setUv3(float u, float v) {
-            delegate.setUv3(u, v);
-            return this;
+        public void endVertex() {
+            delegate.endVertex();
         }
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            delegate.setNormal(x, y, z);
-            return this;
+        public void defaultColor(int red, int green, int blue, int alpha) {
+            delegate.defaultColor(red, green, blue, alpha);
         }
 
         @Override
-        public VertexConsumer setLineWidth(float width) {
-            delegate.setLineWidth(width);
-            return this;
+        public void unsetDefaultColor() {
+            delegate.unsetDefaultColor();
         }
     }
 }

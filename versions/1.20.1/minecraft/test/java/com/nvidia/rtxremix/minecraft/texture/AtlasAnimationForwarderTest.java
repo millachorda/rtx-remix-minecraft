@@ -23,8 +23,8 @@ class AtlasAnimationForwarderTest {
 
     @Test
     void addPatchIgnoresSpritesOutsideTheBlockAtlasAllowList() throws Exception {
-        ResourceLocation blockSprite = ResourceLocation.fromNamespaceAndPath("minecraft", "block/lava_still");
-        ResourceLocation guiSprite = ResourceLocation.fromNamespaceAndPath("minecraft", "gui/sprites/icon");
+        ResourceLocation blockSprite = new ResourceLocation("minecraft", "block/lava_still");
+        ResourceLocation guiSprite = new ResourceLocation("minecraft", "gui/sprites/icon");
 
         AtlasAnimationForwarder.init(
                 Map.of(),
@@ -48,8 +48,8 @@ class AtlasAnimationForwarderTest {
 
     @Test
     void addPatchIgnoresAllowedSpriteIdsFromOtherAtlases() throws Exception {
-        ResourceLocation blockSprite = ResourceLocation.fromNamespaceAndPath("minecraft", "block/lava_still");
-        ResourceLocation particleAtlas = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/atlas/particles.png");
+        ResourceLocation blockSprite = new ResourceLocation("minecraft", "block/lava_still");
+        ResourceLocation particleAtlas = new ResourceLocation("minecraft", "textures/atlas/particles.png");
 
         AtlasAnimationForwarder.init(
                 Map.of(),

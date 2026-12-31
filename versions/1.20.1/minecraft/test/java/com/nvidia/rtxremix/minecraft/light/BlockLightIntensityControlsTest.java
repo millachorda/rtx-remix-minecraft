@@ -31,7 +31,7 @@ class BlockLightIntensityControlsTest {
         BlockLightIntensityControls.Control control =
                 BlockLightIntensityControls.controls().getFirst();
         ResourceLocation externalRule =
-                ResourceLocation.fromNamespaceAndPath("example", "rtx_remix/block_lights/custom.json");
+                new ResourceLocation("example", "rtx_remix/block_lights/custom.json");
         try {
             assertEquals(4.0f, BlockLightIntensityControls.apply(control.ruleId(), 4.0f));
 

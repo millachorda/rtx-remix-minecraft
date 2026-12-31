@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.forge;
@@ -141,8 +141,7 @@ public final class ForgeTerrainHooks implements MinecraftTerrainHooks.Hooks {
     }
 
     @Override
-    public int fluidColor(
-            BlockAndTintGetter world, BlockPos pos, FluidState state) {
+    public int fluidColor(BlockAndTintGetter world, BlockPos pos, FluidState state) {
         return IClientFluidTypeExtensions.of(state).getTintColor(state, world, pos);
     }
 
@@ -159,7 +158,7 @@ public final class ForgeTerrainHooks implements MinecraftTerrainHooks.Hooks {
 
     private static void capture(
             List<SectionBlockData.BlockQuad> output,
-            java.util.List<BakedQuad> quads,
+            List<BakedQuad> quads,
             BlockState state,
             BlockAndTintGetter world,
             BlockPos pos,

@@ -764,12 +764,12 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         // rather than per vertex below.
         int quadBoneIndex = detectBoneChange(matrixEntry.pose());
 
-        int[] vd = quad.getVertices();
+        int[] vd = quad.vertices();
         int boundsMin = 0;
         int boundsMax = 0;
-        if (quad.getSprite() != null) {
-            boundsMin = HardcodedVertex.packHalf2x16(quad.getSprite().getU0(), quad.getSprite().getV0());
-            boundsMax = HardcodedVertex.packHalf2x16(quad.getSprite().getU1(), quad.getSprite().getV1());
+        if (quad.sprite() != null) {
+            boundsMin = HardcodedVertex.packHalf2x16(quad.sprite().getU0(), quad.sprite().getV0());
+            boundsMax = HardcodedVertex.packHalf2x16(quad.sprite().getU1(), quad.sprite().getV1());
         }
 
         // Per-face normal: same for all 4 vertices on a BakedQuad (offset 7 of first vertex).
@@ -796,17 +796,17 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         for (int v = 0; v < 4; v++) {
             quadColors[v] = bakedQuadVertexColor(vd, v, brightnesses, red, green, blue, alpha, overlay, colorize);
         }
-        boolean cardFace = isFullCardFace(vd, quad.getDirection());
+        boolean cardFace = isFullCardFace(vd, quad.direction());
         int[] rects = cardFace
                 && EntityRenderContext.get().getBlockItemLayer() != BlockTextureManager.L_GLASS
-                ? cardFaceRects(quad.getSprite())
+                ? cardFaceRects(quad.sprite())
                 : null;
         if (rects != null) {
-            emitCardFaceRects(vd, rects, quad.getSprite().contents(), quadColors,
+            emitCardFaceRects(vd, rects, quad.sprite().contents(), quadColors,
                     fnx, fny, fnz, boundsMin, boundsMax, quadBoneIndex);
             return;
         }
-        if (quad instanceof BakedQuadStaticGeometryCache cache) {
+        if ((Object) quad instanceof BakedQuadStaticGeometryCache cache) {
             pendingBakedQuadStart = vertexCount;
             pendingBakedQuadCache = cache;
             pendingBakedQuadVertexData = vd;
@@ -1340,16 +1340,16 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     public void emitCuboidGeometry(ModelPart.Polygon[] sides, int color, int boneIndex, TextureAtlasSprite sprite,
                                    float shellExpand) {
         for (ModelPart.Polygon quad : sides) {
-            float qnx = quad.normal.x();
-            float qny = quad.normal.y();
-            float qnz = quad.normal.z();
-            for (ModelPart.Vertex vertex : quad.vertices) {
-                float u = sprite == null ? vertex.u : sprite.getU(vertex.u);
-                float v = sprite == null ? vertex.v : sprite.getV(vertex.v);
+            float qnx = quad.normal().x();
+            float qny = quad.normal().y();
+            float qnz = quad.normal().z();
+            for (ModelPart.Vertex vertex : quad.vertices()) {
+                float u = sprite == null ? vertex.u() : sprite.getU(vertex.u());
+                float v = sprite == null ? vertex.v() : sprite.getV(vertex.v());
                 acceptModelSpaceVertex(
-                        vertex.pos.x / 16f + qnx * shellExpand,
-                        vertex.pos.y / 16f + qny * shellExpand,
-                        vertex.pos.z / 16f + qnz * shellExpand,
+                        vertex.pos().x / 16f + qnx * shellExpand,
+                        vertex.pos().y / 16f + qny * shellExpand,
+                        vertex.pos().z / 16f + qnz * shellExpand,
                         color,
                         u, v,
                         qnx, qny, qnz,

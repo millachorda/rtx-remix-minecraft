@@ -21,17 +21,13 @@ import net.minecraft.resources.ResourceLocation;
  * Pixel cache for dynamic textures (maps, player skins, etc.) that are not
  * accessible through the resource manager.
  *
- * <p>Textures are captured via two mixin paths:
- * <ul>
- *   <li>{@code NativeImageBackedTextureMixin}, for {@code NativeImageBackedTexture}
- *       instances (capes, etc.)</li>
- *   <li>{@code PlayerSkinTextureMixin}, for {@code PlayerSkinTexture} instances
- *       (player skins downloaded from Mojang CDN)</li>
- * </ul>
- *
- * <p>In both cases, {@code TextureManagerMixin} intercepts {@code registerTexture()}
- * to record the texture-to-identifier mapping in {@link #TEXTURE_IDS}, and the type-specific
- * mixin captures pixel data at upload time via {@link #captureFromUpload}.
+ * <p>Textures are captured through {@code DynamicTexture}, which in Minecraft 1.21.8 also
+ * backs player skins downloaded from the Mojang CDN: {@code TextureManagerMixin}
+ * intercepts {@code register()} to record the texture-to-identifier mapping in
+ * {@link #TEXTURE_IDS} and captures the pixels the texture already holds, and
+ * {@code NativeImageBackedTextureMixin} captures them again at every later upload via
+ * {@link #captureFromUpload}. A skin is built and uploaded from its finished download
+ * before it is registered, so its registration captures it.
  *
  * <p>Font glyph pages are served here too but never snapshotted: Minecraft assembles a
  * page on the GPU one glyph at a time and {@link GlyphPageMirror} follows along, so
@@ -69,12 +65,15 @@ public final class DynamicTextureCache {
             Collections.synchronizedMap(new HashMap<>());
 
     /**
-     * Maps a texture object to its identifier so that upload-time mixins
-     * ({@code NativeImageBackedTextureMixin}, {@code PlayerSkinTextureMixin})
-     * can look up the id when {@code upload()} fires.  Uses identity semantics
+     * Maps a texture object to its identifier so that the upload-time mixin
+     * ({@code NativeImageBackedTextureMixin}) can look up the id when
+     * {@code upload()} fires.  Uses identity semantics
      * since {@code AbstractTexture} does not override {@code equals}/{@code hashCode}.
      */
     private static final Map<AbstractTexture, ResourceLocation> TEXTURE_IDS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    /** Glyph atlas textures whose mirrors {@link #clearAll} releases; held weakly. */
+    private static final Map<GlyphPageMirror.Owner, Boolean> GLYPH_OWNERS =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static long nextVersion = 1L;
 
@@ -99,11 +98,17 @@ public final class DynamicTextureCache {
         GLYPH_PAGES.put(id, page);
     }
 
+    /** Registers a glyph page by its owning texture, so {@link #clearAll} can drop its mirror. */
+    public static void onRegisterGlyphPage(ResourceLocation id, GlyphPageMirror.Owner owner) {
+        GLYPH_OWNERS.put(owner, Boolean.TRUE);
+        onRegisterGlyphPage(id, owner.rtxremix$glyphPageMirror());
+    }
+
     // ---- Called from upload-time mixins ----
 
     /**
      * Captures pixel data at upload time, where {@code image} is guaranteed non-null.
-     * Called from {@code NativeImageBackedTextureMixin} and {@code PlayerSkinTextureMixin}.
+     * Called from {@code NativeImageBackedTextureMixin}.
      *
      * @return true if the texture was registered and pixels were stored
      */
@@ -143,6 +148,23 @@ public final class DynamicTextureCache {
         Set<ResourceLocation> liveIds = liveTextureIds();
         synchronized (CACHE) {
             CACHE.keySet().retainAll(liveIds);
+        }
+    }
+
+    /**
+     * Drops everything: every snapshot, every texture registration, and every glyph page
+     * mirror, for a session in which RTX Remix is disabled and nothing will read them.
+     * Versions keep counting, so nothing captured later is masked by an older snapshot.
+     */
+    public static void clearAll() {
+        CACHE.clear();
+        GLYPH_PAGES.clear();
+        TEXTURE_IDS.clear();
+        synchronized (GLYPH_OWNERS) {
+            for (GlyphPageMirror.Owner owner : GLYPH_OWNERS.keySet()) {
+                owner.rtxremix$releaseGlyphPageMirror();
+            }
+            GLYPH_OWNERS.clear();
         }
     }
 
@@ -186,9 +208,11 @@ public final class DynamicTextureCache {
         int w = image.getWidth();
         int h = image.getHeight();
         byte[] out = new byte[w * h * 4];
+        // Raw memory order: R, G, B, A bytes, read as little-endian ABGR ints.
+        int[] pixels = image.getPixelsABGR();
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int abgr = image.getPixelRGBA(x, y);
+                int abgr = pixels[y * w + x];
                 int idx = (y * w + x) * 4;
                 out[idx]     = (byte)  (abgr         & 0xFF);
                 out[idx + 1] = (byte) ((abgr >>  8)  & 0xFF);

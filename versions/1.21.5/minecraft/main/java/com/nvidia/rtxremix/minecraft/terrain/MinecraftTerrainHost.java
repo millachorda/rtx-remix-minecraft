@@ -90,13 +90,14 @@ public final class MinecraftTerrainHost implements ChunkManager.Host {
     @Override
     public int bottomSectionCoord() {
         ClientLevel world = world();
-        return world == null ? 0 : world.getMinSection();
+        return world == null ? 0 : world.getMinSectionY();
     }
 
     @Override
     public int topSectionCoord() {
         ClientLevel world = world();
-        return world == null ? 0 : world.getMaxSection();
+        // Exclusive, as 1.21.1's getMaxSection() was; getMaxSectionY() is the top section itself.
+        return world == null ? 0 : world.getMaxSectionY() + 1;
     }
 
     @Override

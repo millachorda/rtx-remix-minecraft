@@ -8,6 +8,7 @@ import com.nvidia.rtxremix.minecraft.terrain.WorldRendererTerrainAccess;
 import com.nvidia.rtxremix.minecraft.terrain.SkippedSectionRebuilds;
 import com.nvidia.rtxremix.minecraft.terrain.LocalChunkBatchPacing;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
+import com.nvidia.rtxremix.minecraft.terrain.SectionLeftRenderSetQueue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -56,6 +57,19 @@ public abstract class ClientChunkManagerMixin {
         if (MinecraftRuntime.isRtxEnabled()) {
             SkippedSectionRebuilds.recordLightOnly();
             ci.cancel();
+        }
+    }
+
+    /**
+     * Since 1.21.2 vanilla leaves sections of nothing but air out of the visible set, so one
+     * emptied while off screen is never compiled again and never reports its empty data.
+     * Queue it for the live check that drops its Remix terrain.
+     */
+    @Inject(method = "onSectionEmptinessChanged", at = @At("HEAD"))
+    private void rtxremix$onSectionEmptinessChanged(
+            int sectionX, int sectionY, int sectionZ, boolean empty, CallbackInfo ci) {
+        if (empty && MinecraftRuntime.isRtxEnabled()) {
+            SectionLeftRenderSetQueue.enqueueEmptyCandidate(sectionX, sectionY, sectionZ);
         }
     }
 

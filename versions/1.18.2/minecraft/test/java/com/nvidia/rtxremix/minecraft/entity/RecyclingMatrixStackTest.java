@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.nvidia.rtxremix.minecraft.MojangMath;
 
 class RecyclingMatrixStackTest {
 
@@ -27,7 +28,7 @@ class RecyclingMatrixStackTest {
 
         PoseStack vanilla = new PoseStack();
         vanilla.translate(pivotX / 16.0F, pivotY / 16.0F, pivotZ / 16.0F);
-        vanilla.rotate(new Quaternionf().rotationZYX(roll, yaw, pitch));
+        vanilla.mulPose(MojangMath.toMojang(new Quaternionf().rotationZYX(roll, yaw, pitch)));
         vanilla.scale(xScale, yScale, zScale);
 
         RecyclingMatrixStack recycling = new RecyclingMatrixStack();
@@ -37,9 +38,9 @@ class RecyclingMatrixStackTest {
                 xScale, yScale, zScale);
 
         assertTrue(vanilla.last().pose()
-                .equals(recycling.last().pose(), 0.0F));
+                .equals(recycling.last().pose()));
         assertTrue(vanilla.last().normal()
-                .equals(recycling.last().normal(), 0.0F));
+                .equals(recycling.last().normal()));
     }
 
     @Test
@@ -54,9 +55,9 @@ class RecyclingMatrixStackTest {
                 1.0F, 1.0F, 1.0F);
 
         assertTrue(vanilla.last().pose()
-                .equals(recycling.last().pose(), 0.0F));
+                .equals(recycling.last().pose()));
         assertTrue(vanilla.last().normal()
-                .equals(recycling.last().normal(), 0.0F));
+                .equals(recycling.last().normal()));
     }
 
 }

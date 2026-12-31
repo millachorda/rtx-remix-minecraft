@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.profiling.ParticleTickProfiler;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import net.minecraft.client.particle.Particle;
@@ -73,6 +74,26 @@ public abstract class ParticleManagerMixin {
     @Inject(method = "tickParticleList", at = @At("RETURN"), require = 0)
     private void rtxremix$tickParticlesReturn(Collection<Particle> particles, CallbackInfo ci) {
         rtxremix$closeScope(rtxremix$sheetScope);
+    }
+
+    // Vanilla's signature, and the ones Forge and NeoForge draw the world through.
+    @Inject(
+            method = {
+                    "render(Lnet/minecraft/client/Camera;F"
+                            + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)V",
+                    "render(Lnet/minecraft/client/Camera;F"
+                            + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"
+                            + "Lnet/minecraft/client/renderer/culling/Frustum;)V",
+                    "render(Lnet/minecraft/client/Camera;F"
+                            + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"
+                            + "Lnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V"
+            },
+            at = @At("HEAD"),
+            cancellable = true)
+    private void rtxremix$skipVanillaParticleDraw(CallbackInfo ci) {
+        if (!MinecraftRuntime.shouldDrawVanillaParticles()) {
+            ci.cancel();
+        }
     }
 
     private static void rtxremix$openScope(ThreadLocal<ProfileScope> holder, ProfileScope scope) {

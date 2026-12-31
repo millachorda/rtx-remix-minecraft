@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
+import com.nvidia.rtxremix.core.LauncherAccountOptions;
+import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixAssetStores;
 import com.nvidia.rtxremix.core.RendererFrameCoordinator;
@@ -356,18 +358,19 @@ public class RemixRenderer {
                         entry.getKey(),
                         entry.getValue());
             }
+            if (RemixSupport.isExperimentalTier()) {
+                // AMD and Intel: DLSS Frame Generation, Reflex and Ray Reconstruction are
+                // NVIDIA-only, and frame generation is read only at device creation.
+                configOverrides = ExperimentalGpuConfig.withExplicitOverrides(configOverrides);
+                LOGGER.info("Experimental {} GPU: starting Remix with {}",
+                        RemixSupport.tier(), configOverrides);
+            }
 
             RemixRendererSession.OpenResult opened = RemixRendererSession.open(
                     dllPath,
                     runtimeHome,
                     startupInfo,
-                    List.of(
-                            "--username",
-                            "--accessToken",
-                            "--uuid",
-                            "--xuid",
-                            "--clientId"
-                    ),
+                    LauncherAccountOptions.ALL,
                     configOverrides);
             rendererSession = opened.session();
             remixApi = rendererSession.api();

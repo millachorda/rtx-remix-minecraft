@@ -48,10 +48,26 @@ public class ChunkManager {
     public static final int MIN_LIGHT_REACH_BLOCKS = 16;
     public static final int MAX_LIGHT_REACH_BLOCKS = 256;
 
+    /** Extended horizon radius in chunks when the user sets none; 0 turns it off. */
+    public static final int DEFAULT_EXTENDED_HORIZON_CHUNKS =
+            com.nvidia.rtxremix.core.terrain.horizon.HorizonRings.DEFAULT_RADIUS_CHUNKS;
+    public static final int MAX_EXTENDED_HORIZON_CHUNKS =
+            com.nvidia.rtxremix.core.terrain.horizon.HorizonRings.MAX_RADIUS_CHUNKS;
+
     private final Host host;
     private final TerrainState terrain;
     private final ColumnPublicationOrchestrator columnPublication;
     private final TerrainLightReconciler lightReconciler;
+    private final TerrainOcclusionCuller occlusion;
+    private final HorizonTerrain horizon;
+
+    /** The Occlusion Cull setting; the kill switch {@link TerrainOcclusionCuller#AVAILABLE} overrides it. */
+    private boolean occlusionCullEnabled = true;
+    /** The Far Terrain LOD setting; the kill switch {@link FarTerrainZone#AVAILABLE} overrides it. */
+    private boolean farTerrainLodEnabled = true;
+    private int fullDetailChunks = FarTerrainZone.DEFAULT_FULL_DETAIL_CHUNKS;
+    /** The Extended Horizon setting in chunks, 0 for off; the kill switch overrides it. */
+    private int extendedHorizonChunks = DEFAULT_EXTENDED_HORIZON_CHUNKS;
 
     private long currentWorldEpoch = Long.MIN_VALUE;
 
@@ -131,12 +147,13 @@ public class ChunkManager {
             cntCaptureQueueMB, cntCaptureBackpressure, cntCaptureEvicted, cntLightRebuildsSkipped,
             cntNeighbourReflagsDropped, cntNeighbourReflagsKept, cntIncompleteFirstBuilds, cntPacedChunks,
             cntPacedBacklog, cntChunkApplyUs, cntPacedUnloads, cntPacedUnloadBacklog, cntChunkUnloadUs,
-            cntSurfaceScansSeeded, cntReadyMeshes, cntMeshRetireQueue,
+            cntSurfaceScansSeeded, cntOffscreenCompiles, cntOffscreenSkippedBuried, cntReadyMeshes, cntMeshRetireQueue,
             cntMeshRetireMB, cntLightOpsPending, cntLightTasks,
             cntKnownSections, cntColumns, cntPublishedColumns, cntGeometryColumns,
             cntMissingColumns, cntMissingSections, cntRetainedPages,
             cntPagesInstalled, cntInstallBytes, cntInstancesAdded, cntInstancesRemoved,
-            cntMeshesDestroyed;
+            cntMeshesDestroyed, cntOcclusionCulledSections, cntOcclusionReachable,
+            cntLodColumns, cntLodTriangles, cntHorizonColumns, cntHorizonCacheHits;
     private int cntFloodIncrementalUs;
     private int perfBfs = -1;
     private volatile TerrainDiagnostics lastTerrainDiagnostics = TerrainDiagnostics.EMPTY;
@@ -189,7 +206,169 @@ public class ChunkManager {
                 failure -> LOGGER.warn(
                         "Native block-light operation failed; retaining it for retry",
                         failure));
+        occlusion = new TerrainOcclusionCuller(terrain);
+        // Uncaptured sections are air only if the world says so; the rest are
+        // stone vanilla's walk never reached, and must not carry the flood.
+        occlusion.setAirQuery(host::isSectionEmpty);
+        if (TerrainOcclusionCuller.AVAILABLE) {
+            columnPublication.setBandSections(TerrainOcclusionCuller.BAND_SECTIONS);
+            columnPublication.setBandCulling(occlusion::isBandCulled);
+        }
+        horizon = new HorizonTerrain(new HorizonTerrain.Loaded() {
+            @Override
+            public boolean isColumnShowing(int cx, int cz) {
+                return columnPublication.isColumnShowing(cx, cz);
+            }
+
+            @Override
+            public int[] lodHeightsOf(int cx, int cz) {
+                return columnPublication.lodHeightsOf(cx, cz);
+            }
+
+            @Override
+            public int[] lodSolidHeightsOf(int cx, int cz) {
+                return columnPublication.lodSolidHeightsOf(cx, cz);
+            }
+
+            @Override
+            public void horizonHeightsChanged(int cx, int cz) {
+                columnPublication.externalHeightsChanged(cx, cz);
+            }
+
+            @Override
+            public void retire(com.nvidia.rtxremix.minecraft.asset.RemixInstance instance) {
+                columnPublication.retireInstance(instance);
+            }
+        }, LOGGER::error);
+        final HorizonTerrain presenceTarget = horizon;
+        columnPublication.setPresenceListener(
+                new ColumnPublicationOrchestrator.PresenceListener() {
+                    @Override
+                    public void presenceChanged(int cx, int cz, boolean showing) {
+                        presenceTarget.onLoadedPresence(cx, cz, showing);
+                    }
+
+                    @Override
+                    public void edgesChanged(int cx, int cz) {
+                        presenceTarget.onLoadedEdgesChanged(cx, cz);
+                    }
+                });
+        final HorizonTerrain horizonHeights = horizon;
+        columnPublication.setExternalHeights(
+                new ColumnPublicationOrchestrator.ExternalHeights() {
+                    @Override
+                    public int[] heightsOf(int cx, int cz) {
+                        return horizonHeights.heightsOf(cx, cz);
+                    }
+
+                    @Override
+                    public int[] solidHeightsOf(int cx, int cz) {
+                        return horizonHeights.solidHeightsOf(cx, cz);
+                    }
+                });
         LOGGER.info("ChunkManager init");
+    }
+
+    // --- performance settings ---
+
+    public boolean isOcclusionCullEnabled() {
+        return occlusionCullEnabled;
+    }
+
+    /** Takes effect next frame: disabling reveals every culled band at once. */
+    public void setOcclusionCullEnabled(boolean enabled) {
+        occlusionCullEnabled = enabled;
+    }
+
+    public boolean isFarTerrainLodEnabled() {
+        return farTerrainLodEnabled;
+    }
+
+    public void setFarTerrainLodEnabled(boolean enabled) {
+        farTerrainLodEnabled = enabled;
+    }
+
+    /** Extended horizon radius in chunks; 0 is off, and the render distance is its floor per frame. */
+    public int getExtendedHorizonDistance() {
+        return extendedHorizonChunks;
+    }
+
+    public void setExtendedHorizonDistance(int chunks) {
+        extendedHorizonChunks = Math.max(0, Math.min(MAX_EXTENDED_HORIZON_CHUNKS, chunks));
+    }
+
+    /**
+     * How far the terrain can be shown whole, in chunks: the extended horizon
+     * distance, cut to the ring where the horizon's known world ends
+     * ({@link com.nvidia.rtxremix.core.terrain.horizon.HorizonRings#coveredRadius})
+     * so the distance fade finishes before that edge.
+     */
+    public int getExtendedHorizonCoverage() {
+        int covered = horizon.coveredRadius();
+        return covered > 0 ? Math.min(extendedHorizonChunks, covered) : extendedHorizonChunks;
+    }
+
+    /**
+     * The distance fade's start in blocks, pushed once per frame: far columns
+     * wholly past it are meshed without their canopy layer.
+     */
+    public void setDistanceFadeStart(float blocks) {
+        horizon.setCanopyCutoff(blocks);
+        columnPublication.setCanopyCutoff(blocks);
+    }
+
+    /** Full-detail radius in chunks; clamped to its range here and to the render distance per frame. */
+    public int getFullDetailDistance() {
+        return fullDetailChunks;
+    }
+
+    public void setFullDetailDistance(int chunks) {
+        fullDetailChunks = Math.max(FarTerrainZone.MIN_FULL_DETAIL_CHUNKS,
+                Math.min(FarTerrainZone.MAX_FULL_DETAIL_CHUNKS, chunks));
+    }
+
+    /**
+     * Pushes the frame's zone and cull settings. The occlusion cull only needs to
+     * cover columns that can show full detail: with a far zone that is the
+     * full-detail radius plus the switch hysteresis.
+     */
+    private void syncPerformanceZones(int pcx, int pcz) {
+        int view = host.viewDistanceChunks();
+        int full = FarTerrainZone.effectiveFullDetailChunks(fullDetailChunks, view);
+        boolean farActive = FarTerrainZone.hasFarZone(
+                FarTerrainZone.AVAILABLE && farTerrainLodEnabled, full, view);
+        FarTerrainZone.publish(farActive, pcx, pcz, full);
+        int cullRadius = farActive ? full + FarTerrainZone.HYSTERESIS_CHUNKS : view;
+        occlusion.configure(TerrainOcclusionCuller.AVAILABLE && occlusionCullEnabled,
+                cullRadius, host.bottomSectionCoord(), host.topSectionCoord());
+        columnPublication.updateZones(farActive, pcx, pcz, full, host.remixApi());
+    }
+
+    /**
+     * Advances the extended horizon. Columns within full detail never become
+     * horizon columns; without a far zone that is the whole render distance.
+     */
+    private void updateHorizon(RemixAPI api, TerrainMaterialSet materials, int pcx, int pcz) {
+        try (TerrainProfile.Scope scope = TerrainProfile.begin("extendedHorizon")) {
+            int view = host.viewDistanceChunks();
+            int full = FarTerrainZone.effectiveFullDetailChunks(fullDetailChunks, view);
+            boolean farActive = FarTerrainZone.hasFarZone(
+                    FarTerrainZone.AVAILABLE && farTerrainLodEnabled, full, view);
+            horizon.update(api, host.horizonSource(), materials, extendedHorizonChunks, view,
+                    farActive ? full : view, pcx, pcz);
+        } catch (RuntimeException failure) {
+            LOGGER.error("Extended horizon update failed", failure);
+        }
+    }
+
+    /** Applies the occlusion cull's band changes to the retained pages, this frame. */
+    private void applyOcclusionChanges(RemixAPI api) {
+        int changed = occlusion.changedColumnCount();
+        for (int i = 0; i < changed; i++) {
+            long key = occlusion.changedColumnKey(i);
+            columnPublication.refreshColumnVisibility((int) (key >> 32), (int) key, api);
+        }
+        occlusion.clearChanges();
     }
 
     public int getLoadedChunkCount() { return terrain.columnCount(); }
@@ -289,6 +468,8 @@ public class ChunkManager {
     }
 
     public void onChunkUnloaded(int chunkX, int chunkZ) {
+        // Still readable here: the horizon cache keeps its last state.
+        horizon.onLoadedColumnLeaving(chunkX, chunkZ);
         BlockDataQueue.markChunkUnloaded(chunkX, chunkZ);
         chunkUnloadEvents.add(packChunkKey(chunkX, chunkZ));
     }
@@ -361,11 +542,19 @@ public class ChunkManager {
                 cntPacedUnloadBacklog = timer.registerCounter("Chunk.PacedUnloadBacklog");
                 cntChunkUnloadUs = timer.registerCounter("Chunk.UnloadUsPerChunk");
                 cntSurfaceScansSeeded = timer.registerCounter("Chunk.SurfaceScansSeeded");
+                cntOffscreenCompiles = timer.registerCounter("Chunk.OffscreenCompiles");
+                cntOffscreenSkippedBuried = timer.registerCounter("Chunk.OffscreenSkippedBuried");
                 cntPagesInstalled = timer.registerCounter("Chunk.PagesInstalled");
                 cntInstallBytes = timer.registerCounter("Chunk.InstallBytes");
                 cntInstancesAdded = timer.registerCounter("Chunk.InstancesAdded");
                 cntInstancesRemoved = timer.registerCounter("Chunk.InstancesRemoved");
                 cntMeshesDestroyed = timer.registerCounter("Chunk.MeshesDestroyed");
+                cntOcclusionCulledSections = timer.registerCounter("Chunk.OcclusionCulledSections");
+                cntOcclusionReachable = timer.registerCounter("Chunk.OcclusionReachable");
+                cntLodColumns = timer.registerCounter("Chunk.LodColumns");
+                cntLodTriangles = timer.registerCounter("Chunk.LodTriangles");
+                cntHorizonColumns = timer.registerCounter("Chunk.HorizonColumns");
+                cntHorizonCacheHits = timer.registerCounter("Chunk.HorizonCacheHits");
                 perfBfs      = timer.registerSection("Chunk.BFS");
             }
 
@@ -382,6 +571,11 @@ public class ChunkManager {
                         (int) Math.floor(cameraY),
                         (int) Math.floor(cameraZ));
                 syncLightCullDistance();
+                syncPerformanceZones(pcx, pcz);
+                occlusion.setPlayer(
+                        (int) Math.floor(cameraX),
+                        (int) Math.floor(cameraY),
+                        (int) Math.floor(cameraZ));
 
                 long maintenanceDeadline = System.nanoTime() + MAINTENANCE_TIME_BUDGET_NS;
                 drainColumnUnloads(maintenanceDeadline);
@@ -419,6 +613,8 @@ public class ChunkManager {
                 timer.count(cntPacedUnloadBacklog, LocalChunkBatchPacing.pacedUnloadBacklog());
                 timer.count(cntChunkUnloadUs, LocalChunkBatchPacing.unloadMicrosPerChunk());
                 timer.count(cntSurfaceScansSeeded, SkyLightSurfaceScanPolicy.drainSeeded());
+                timer.count(cntOffscreenCompiles, OffscreenSectionSweep.drainScheduled());
+                timer.count(cntOffscreenSkippedBuried, OffscreenSectionSweep.drainSkippedBuried());
 
                 advanceZombieAudit(maintenanceDeadline);
                 columnPublication.submitDirtyBuilds(materials, pcx, pcz);
@@ -426,6 +622,13 @@ public class ChunkManager {
                 try (TerrainProfile.Scope installScope =
                              TerrainProfile.begin("installReadyMeshes")) {
                     columnPublication.installReadyMeshes(api);
+                }
+                updateHorizon(api, materials, pcx, pcz);
+
+                try (TerrainProfile.Scope occlusionScope =
+                             TerrainProfile.begin("occlusionCull")) {
+                    occlusion.update(System.nanoTime());
+                    applyOcclusionChanges(api);
                 }
 
                 publishTerrainDiagnostics();
@@ -437,6 +640,14 @@ public class ChunkManager {
                 timer.count(cntMissingColumns, diag.columnsMissingGeometry());
                 timer.count(cntMissingSections, diag.missingGeometrySections());
                 timer.count(cntRetainedPages, diag.retainedPages());
+                timer.count(cntOcclusionCulledSections, occlusion.culledSectionCount());
+                timer.count(cntOcclusionReachable, occlusion.reachableSectionCount());
+                timer.count(cntLodColumns, columnPublication.lodColumnsShown());
+                timer.count(cntHorizonColumns, horizon.shownColumns());
+                timer.count(cntHorizonCacheHits,
+                        (int) Math.min(Integer.MAX_VALUE, horizon.cacheHits()));
+                timer.count(cntLodTriangles,
+                        (int) Math.min(Integer.MAX_VALUE, columnPublication.lodTrianglesShown()));
 
                 columnPublication.drainRetirements();
 
@@ -607,11 +818,13 @@ public class ChunkManager {
                 LOGGER.debug("Cancelled deferred unload for reloaded chunk ({},{})", cx, cz);
             }
 
+            if (terrain.findColumn(cx, cz) == null) horizon.noteLoadedColumn(cx, cz);
             ColumnPublicationOrchestrator.SectionUpdate update =
                     columnPublication.applySection(cap);
             TerrainState.SectionEntry newEntry = update.current();
             if (newEntry == null) continue;
             TerrainState.SectionEntry oldEntry = update.previous();
+            if (oldEntry != newEntry) occlusion.onSectionChanged(cx, sy, cz);
             lightReconciler.reconcile(
                     cx, sy, cz, oldEntry, newEntry, cap.lights());
         }
@@ -649,14 +862,19 @@ public class ChunkManager {
         lightReconciler.retire(terrain.removeSectionForRetirement(cx, sy, cz));
         if (terrain.findColumn(cx, cz) == null) {
             columnPublication.removeColumn(cx, cz);
-        } else if (changedMask != 0) {
-            columnPublication.markColumnDirty(cx, cz, changedMask, true);
+            occlusion.onColumnRemoved(cx, cz);
+        } else {
+            if (changedMask != 0) {
+                columnPublication.markColumnDirty(cx, cz, changedMask, true);
+            }
+            occlusion.onSectionRemoved(cx, sy, cz);
         }
     }
 
     private void removeColumnDeferred(int cx, int cz) {
         lightReconciler.retire(terrain.removeColumnForRetirement(cx, cz));
         columnPublication.removeColumn(cx, cz);
+        occlusion.onColumnRemoved(cx, cz);
     }
 
     /** Drops a capture's mesh data that will never reach a terrain entry. */
@@ -710,9 +928,13 @@ public class ChunkManager {
             // that does need it is resurrection: hideRetainedInstances() removes every instance,
             // leaving handles inactive until something submits them again.
             drawCalls += columnPublication.resubmitHiddenInstances(api);
+            drawCalls += horizon.resubmit(api);
 
             for (TerrainState.ChunkColumn column : terrain.columns()) {
-                if (!terrain.isColumnWithinLightCullRange(column.cx, column.cz)) {
+                if (!terrain.isColumnWithinLightCullRange(column.cx, column.cz)
+                        || (column.lightCount() > 0
+                            && columnPublication.isShowingFarMesh(column.cx, column.cz))) {
+                    // A column showing its far mesh has no block lights either.
                     lightsCulled += column.lightCount();
                     continue;
                 }
@@ -754,6 +976,7 @@ public class ChunkManager {
     /** Hides retained terrain instances while preserving cached meshes. */
     public void hideRetainedInstances() {
         columnPublication.hideRetainedInstances(host.remixApi());
+        horizon.hideAll(host.remixApi());
     }
 
     /** Spreads the safety audit across frames so its cost does not scale with view distance in one frame. */
@@ -800,7 +1023,9 @@ public class ChunkManager {
     }
 
     public void clear() {
+        horizon.clear();
         columnPublication.clear();
+        occlusion.clear();
         lightReconciler.retire(terrain.clearForRetirement());
         lightReconciler.clear();
         currentWorldEpoch = Long.MIN_VALUE;
@@ -824,6 +1049,7 @@ public class ChunkManager {
     }
 
     public void destroy() {
+        horizon.shutdown();
         clear();
         columnPublication.shutdown();
     }
@@ -846,6 +1072,14 @@ public class ChunkManager {
         void scheduleResidentSectionRebuild(int sectionX, int sectionY, int sectionZ);
         TerrainLightReconciler.Radiance resolveRadiance(LightEntry entry);
         float torchReferencePower();
+
+        /**
+         * The extended horizon's data for the current world and dimension, the
+         * same instance for as long as they last; null when there is none.
+         */
+        default com.nvidia.rtxremix.core.terrain.horizon.HorizonSource horizonSource() {
+            return null;
+        }
     }
 
 }

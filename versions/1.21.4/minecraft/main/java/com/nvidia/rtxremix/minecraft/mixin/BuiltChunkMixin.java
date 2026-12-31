@@ -4,14 +4,17 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.Minecraft;
 import com.nvidia.rtxremix.minecraft.terrain.BuiltChunkNeighbourhoodAccess;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkBuilderBlockEntityAccess;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
 import com.nvidia.rtxremix.minecraft.terrain.SectionLeftRenderSetQueue;
-import com.nvidia.rtxremix.minecraft.terrain.visibility.ChunkSlotMoveLog;
 import net.minecraft.client.renderer.chunk.RenderRegionCache;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -24,9 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Hooks into vanilla's BuiltChunk lifecycle.
  *
  * <ul>
- *   <li><b>setOrigin:</b> Resets per-slot block-entity and snapshot state when
- *       vanilla reuses a BuiltChunk for a new section, and logs the move so the
- *       frustum index can re-bucket exactly the slots that moved.
+ *   <li><b>setSectionNode:</b> Resets per-slot block-entity and snapshot state when
+ *       vanilla reuses a render section for a new position.
  *   <li><b>createRebuildTask:</b> Records which neighbour columns the region
  *       snapshot contained, so a later chunk-load re-flag from a column the
  *       capture already read can be dropped.
@@ -41,27 +43,13 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
 
     @Shadow
     @Final
-    public int index;
-
-    @Shadow
-    @Final
     BlockPos.MutableBlockPos origin;
 
     @Shadow
     protected abstract double getDistToPlayerSqr();
 
     @Shadow
-    protected abstract boolean doesChunkExistAt(BlockPos pos);
-
-    @Shadow
     public abstract SectionRenderDispatcher.CompiledSection getCompiled();
-
-    /**
-     * Shared by every slot: createRebuildTask runs only on the render thread
-     * (updateChunks, ChunkBuilder.rebuild, the Remix recapture queue), so one
-     * scratch position serves all of them.
-     */
-    private static final BlockPos.MutableBlockPos rtxremix$neighbourProbe = new BlockPos.MutableBlockPos();
 
     private boolean rtxremix$hasBlockEntities;
 
@@ -83,15 +71,10 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
         rtxremix$snapshotMask &= ~bit;
     }
 
-    @Inject(method = "setOrigin(III)V", at = @At("HEAD"))
-    private void rtxremix$onSetOrigin(int x, int y, int z, CallbackInfo ci) {
+    @Inject(method = "setSectionNode(J)V", at = @At("HEAD"))
+    private void rtxremix$onSetSectionNode(long sectionNode, CallbackInfo ci) {
         rtxremix$hasBlockEntities = false;
         rtxremix$snapshotMask = 0;
-    }
-
-    @Inject(method = "setOrigin(III)V", at = @At("RETURN"))
-    private void rtxremix$afterSetOrigin(int x, int y, int z, CallbackInfo ci) {
-        ChunkSlotMoveLog.RENDER_THREAD.record(index);
     }
 
     /**
@@ -108,13 +91,17 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
             RenderRegionCache regionBuilder, CallbackInfoReturnable<?> cir) {
         // RETURN precedes the synchronous task.run in BuiltChunk.rebuild, so a first build still reads EMPTY here.
         boolean firstBuild = getCompiled() == SectionRenderDispatcher.CompiledSection.UNCOMPILED;
+        int sectionX = SectionPos.blockToSectionCoord(origin.getX());
+        int sectionZ = SectionPos.blockToSectionCoord(origin.getZ());
+        // Not doesChunkExistAt, which since 1.21.4 also wants the column lit.
+        ClientLevel level = Minecraft.getInstance().level;
         int mask = 0;
         for (int k = 0; k < NeighbourReflagFilter.NEIGHBOUR_COUNT; k++) {
-            rtxremix$neighbourProbe.set(
-                    origin.getX() + NeighbourReflagFilter.DX[k] * 16,
-                    origin.getY(),
-                    origin.getZ() + NeighbourReflagFilter.DZ[k] * 16);
-            if (doesChunkExistAt(rtxremix$neighbourProbe)) {
+            if (level != null && level.getChunk(
+                    sectionX + NeighbourReflagFilter.DX[k],
+                    sectionZ + NeighbourReflagFilter.DZ[k],
+                    ChunkStatus.FULL,
+                    false) != null) {
                 mask |= NeighbourReflagFilter.bit(k);
             }
         }
@@ -128,7 +115,7 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
     private void rtxremix$onChunkDataSet(SectionRenderDispatcher.CompiledSection chunkData, CallbackInfo ci) {
         rtxremix$hasBlockEntities = !chunkData.getRenderableBlockEntities().isEmpty();
 
-        if (!chunkData.hasNoRenderableLayers()) {
+        if (chunkData.hasRenderableLayers()) {
             return;
         }
         int x = origin.getX();

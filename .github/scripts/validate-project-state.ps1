@@ -274,10 +274,10 @@ if ($ReleaseAssetsDirectory) {
     foreach ($loaderProperty in $targetVersion.LoaderProperties) {
         $loaderId = $loaderProperty.Name
         $loader = $loaderProperty.Value
-        $releaseArchiveBaseName = "$modId-$loaderId-mc$targetVersionId"
+        $releaseArchiveBaseName = "RTX-Remix-$targetVersionId-$($loader.displayName)"
         $distributionDirectory = Join-Path $projectRoot "$($loader.module)\build\distributions"
         $moduleJars = @(Get-ChildItem -LiteralPath $distributionDirectory -File |
-            Where-Object { $_.Name -like "$releaseArchiveBaseName-*.jar" })
+            Where-Object { $_.Name -like "$releaseArchiveBaseName*.jar" })
         if ($moduleJars.Count -eq 0) {
             throw "No packaged JAR exists for target '$targetVersionId/$loaderId'."
         }

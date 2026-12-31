@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.horizon;
 
+import com.nvidia.rtxremix.minecraft.loader.LoaderCompat;
 import com.nvidia.rtxremix.HardcodedVertex;
 import com.nvidia.rtxremix.core.terrain.TerrainCategory;
 import com.nvidia.rtxremix.core.terrain.TerrainTexturePolicy;
@@ -450,7 +451,7 @@ public final class MinecraftHorizonSource implements HorizonSource {
                 ? textures.sprite(sprite.contents().name()) : null;
         int category = DirectQuadWriter.blockQuadCategory(layer, facts);
         String bucket = DirectQuadWriter.blockQuadBucket(layer, category, facts, textures);
-        int color = best.bakedColors().color(0);
+        int color = LoaderCompat.quadColor(best, 0);
         int tintIndex = material.tintIndex();
         if (tintIndex >= 0) {
             color = ARGB.multiply(color, 0xFF000000 | (tint(state, getter, tintIndex) & 0x00FFFFFF));

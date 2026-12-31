@@ -17,6 +17,7 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.MultiPartBakedModel;
 import net.minecraft.core.Direction;
@@ -63,13 +64,11 @@ public abstract class MultipartBakedModelFabricMixin {
         long seed = random.nextLong();
         List<BakedQuad> result = null;
         for (int i = selected.nextSetBit(0); i >= 0; i = selected.nextSetBit(i + 1)) {
-            // Note: partRandom and append helpers from MultipartModelSelector
-            // are shared with the canonical implementation
-            com.nvidia.rtxremix.minecraft.terrain.capture.MultipartModelSelector.partRandom(seed);
+            LegacyRandomSource partRandom = MultipartModelSelector.partRandom(seed);
             List<BakedQuad> quads =
-                    selectors.get(i).getRight().getQuads(state, face, null);
-            // Append result through shared helper
+                    selectors.get(i).getRight().getQuads(state, face, partRandom);
+            result = MultipartModelSelector.append(result, quads);
         }
-        // Note: finish helper from MultipartModelSelector
+        cir.setReturnValue(MultipartModelSelector.finish(result));
     }
 }

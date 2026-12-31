@@ -9,12 +9,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.nvidia.rtxremix.minecraft.LoaderArchitectureContract;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
+import org.junit.jupiter.api.Test;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Properties;
 import java.util.Set;
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,44 +24,45 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NeoForgeLoaderResourcesTest {
     private static final Path PROJECT = Path.of("").toAbsolutePath().normalize();
-    private static final Path NEOFORGE =
-            PROJECT.resolve("versions/1.21.1/neoforge");
-    private static final Path RESOURCES = NEOFORGE.resolve("src/main/resources");
-    private static final String SHARED_MIXINS = "rtx-remix-renderer.mixins.json";
-    private static final String NEOFORGE_MIXINS =
-            "rtx-remix-renderer.neoforge.mixins.json";
+    private static final Path FORGE = PROJECT.resolve("versions/1.20.1/neoforge");
+    private static final Path RESOURCES = FORGE.resolve("src/main/resources");
 
     @Test
-    void metadataRegistersSharedAndNeoForgeMixinConfigs() throws Exception {
-        String metadata = Files.readString(
-                RESOURCES.resolve("META-INF/neoforge.mods.toml"));
+    void metadataRegistersSharedAndForgeMixinConfigs() throws Exception {
+        String metadata = Files.readString(RESOURCES.resolve("META-INF/mods.toml"));
 
-        assertTrue(metadata.contains("config=\"" + SHARED_MIXINS + "\""),
+        assertTrue(metadata.contains("config=\"rtx-remix-renderer.mixins.json\""),
                 "NeoForge metadata must register the shared mixins");
-        assertTrue(metadata.contains("config=\"" + NEOFORGE_MIXINS + "\""),
+        assertTrue(metadata.contains(
+                        "config=\"rtx-remix-renderer.vanilla-section.mixins.json\""),
+                "NeoForge metadata must register the vanilla section compiler adapter");
+        assertTrue(metadata.contains("config=\"rtx-remix-renderer.neoforge.mixins.json\""),
                 "NeoForge metadata must register the NeoForge mixins");
-        assertTrue(metadata.contains("modLoader=\"javafml\""));
-        assertTrue(metadata.contains("modId=\"rtx_remix_renderer\""));
-        Path accessTransformer =
-                RESOURCES.resolve("META-INF/accesstransformer.cfg");
-        assertTrue(Files.isRegularFile(accessTransformer),
-                "the access transformer consumed by ModDevGradle must exist");
-        assertFalse(Files.readString(accessTransformer).isBlank(),
-                "the NeoForge access transformer must declare its production access");
+        assertTrue(metadata.contains(
+                        "config=\"rtx-remix-renderer.neoforge-quick-play.mixins.json\""),
+                "NeoForge metadata must register the optional quick-play compatibility mixin");
+        assertTrue(Files.isRegularFile(
+                        RESOURCES.resolve("META-INF/accesstransformer.cfg")),
+                "the access transformer declared by the build must exist");
     }
 
     @Test
-    void sharedAndNeoForgeMixinConfigsAreRuntimeResources() {
-        assertNotNull(getClass().getClassLoader().getResource(SHARED_MIXINS));
-        assertNotNull(getClass().getClassLoader().getResource(NEOFORGE_MIXINS));
-        assertNotNull(getClass().getClassLoader().getResource(
-                "META-INF/accesstransformer.cfg"));
+    void forgeBuildRegistersEveryMixinConfigForProduction() throws Exception {
+        String build = Files.readString(FORGE.resolve("build.gradle"));
+        for (String config : Set.of(
+                "rtx-remix-renderer.mixins.json",
+                "rtx-remix-renderer.vanilla-section.mixins.json",
+                "rtx-remix-renderer.neoforge.mixins.json",
+                "rtx-remix-renderer.neoforge-quick-play.mixins.json")) {
+            assertEquals(2, occurrences(build, "'" + config + "'"),
+                    config + " must be registered with MixinGradle and in the JAR manifest");
+        }
     }
 
     @Test
-    void neoForgeMixinConfigNamesExistingUniqueClasses() throws Exception {
+    void forgeMixinConfigNamesExistingUniqueClasses() throws Exception {
         JsonObject config = JsonParser.parseString(Files.readString(
-                RESOURCES.resolve(NEOFORGE_MIXINS))).getAsJsonObject();
+                RESOURCES.resolve("rtx-remix-renderer.neoforge.mixins.json"))).getAsJsonObject();
         assertStrictMixinDefaults(config);
         String packageName = config.get("package").getAsString();
 
@@ -73,42 +75,62 @@ class NeoForgeLoaderResourcesTest {
             for (var entry : entries) {
                 String name = entry.getAsString();
                 assertTrue(names.add(name), name + " is listed more than once");
-                Path source = NEOFORGE.resolve("src/main/java")
+                Path source = FORGE.resolve("src/main/java")
                         .resolve(packageName.replace('.', '/'))
                         .resolve(name + ".java");
                 assertTrue(Files.isRegularFile(source),
                         name + " is declared in the NeoForge mixin config but has no source");
             }
         }
-        assertFalse(names.isEmpty(), "NeoForge mixin config must not be empty");
+        assertTrue(!names.isEmpty(), "NeoForge mixin config must not be empty");
     }
 
     @Test
-    void neoForgeMixinsAreClientSideScoped() throws Exception {
+    void forgeMixinsAreClientSideScoped() throws Exception {
         JsonObject config = JsonParser.parseString(Files.readString(
-                RESOURCES.resolve(NEOFORGE_MIXINS))).getAsJsonObject();
+                RESOURCES.resolve("rtx-remix-renderer.neoforge.mixins.json")))
+                .getAsJsonObject();
 
         assertEquals(
                 Set.of(
-                        "ChunkRendererRegionNeoForgeMixin",
-                        "SectionBuilderNeoForgeMixin",
+                        "MultipartBakedModelNeoForgeMixin",
+                        "WeightedBakedModelNeoForgeMixin",
                         "WorldRendererNeoForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);
-        assertTrue(config.getAsJsonArray("server") == null);
+    }
+
+    @Test
+    void quickPlayCompatibilityMixinIsOptional() throws Exception {
+        JsonObject config = JsonParser.parseString(Files.readString(
+                RESOURCES.resolve("rtx-remix-renderer.neoforge-quick-play.mixins.json")))
+                .getAsJsonObject();
+
+        assertFalse(config.get("required").getAsBoolean());
+        assertEquals(0, config.getAsJsonObject("injectors")
+                .get("defaultRequire").getAsInt());
+        assertEquals(
+                Set.of("MinecraftServerNeoForgeMixin"),
+                strings(config.getAsJsonArray("client")));
+
+        Path source = FORGE.resolve("src/main/java")
+                .resolve(config.get("package").getAsString().replace('.', '/'))
+                .resolve("MinecraftServerNeoForgeMixin.java");
+        assertTrue(Files.isRegularFile(source));
+        assertTrue(Files.readString(source).contains("require = 0"),
+                "the optional config must not make a moved injection point fatal");
     }
 
     @Test
     void declaredLoaderSuppliesCanonicalServicesAndRuntimeResources() {
         assertTrue(MinecraftPlatform.Services.class.isAssignableFrom(
                 NeoForgePlatformServices.class));
-        assertEquals("neoforge", new NeoForgePlatformServices().loaderId());
         assertEquals(
-                "META-INF/neoforge.mods.toml",
+                "META-INF/mods.toml",
                 new NeoForgePlatformServices().metadataResource());
         for (String resource :
                 LoaderArchitectureContract.requiredRuntimeResources(
-                        "META-INF/neoforge.mods.toml")) {
+                        "META-INF/mods.toml")) {
             assertNotNull(
                     getClass().getClassLoader().getResource(resource),
                     "NeoForge artifact is missing " + resource);
@@ -116,7 +138,7 @@ class NeoForgeLoaderResourcesTest {
     }
 
     @Test
-    void benchmarkMetadataIsExpandedForNeoForge() throws Exception {
+    void benchmarkMetadataIsExpandedForForge() throws Exception {
         Properties metadata = new Properties();
         try (var input = getClass().getResourceAsStream("/benchmark.properties")) {
             assertNotNull(input);
@@ -132,10 +154,20 @@ class NeoForgeLoaderResourcesTest {
         return result;
     }
 
+    private static int occurrences(String text, String value) {
+        int count = 0;
+        for (int offset = 0;
+                (offset = text.indexOf(value, offset)) >= 0;
+                offset += value.length()) {
+            count++;
+        }
+        return count;
+    }
+
     private static void assertStrictMixinDefaults(JsonObject config) {
         assertTrue(config.get("required").getAsBoolean());
         assertEquals("0.8", config.get("minVersion").getAsString());
-        assertEquals("JAVA_21", config.get("compatibilityLevel").getAsString());
+        assertEquals("JAVA_17", config.get("compatibilityLevel").getAsString());
         assertEquals(
                 "rtx-remix-renderer-refmap.json",
                 config.get("refmap").getAsString());

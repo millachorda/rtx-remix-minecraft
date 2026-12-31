@@ -8,19 +8,16 @@ import com.nvidia.rtxremix.minecraft.terrain.BuiltChunkNeighbourhoodAccess;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkBuilderBlockEntityAccess;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
 import com.nvidia.rtxremix.minecraft.terrain.SectionLeftRenderSetQueue;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
-import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -47,9 +44,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(SectionRenderDispatcher.RenderSection.class)
 public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, BuiltChunkNeighbourhoodAccess {
 
-    private static final String rtxremix$CREATE_COMPILE_TASK =
-            "createCompileTask(Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;Ljava/util/List;)"
-                    + "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$SectionTask;";
 
     @Shadow
     @Final
@@ -95,11 +89,17 @@ public abstract class BuiltChunkMixin implements ChunkBuilderBlockEntityAccess, 
      * frame, both on the render thread and with no chunk packet applied in between. The
      * deprecated one-argument overload delegates here.
      */
-    @Inject(method = rtxremix$CREATE_COMPILE_TASK, at = @At("RETURN"))
-    private void rtxremix$recordSnapshotNeighbourhood(
-            RenderSectionRegion region,
-            List<AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers,
-            CallbackInfoReturnable<?> cir) {
+    @Inject(
+            method = {
+                    // Vanilla's only overload, and the wider one of a loader that
+                    // gathers additional section renderers; either may be absent.
+                    "createCompileTask(Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;)"
+                            + "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$SectionTask;",
+                    "createCompileTask(Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;Ljava/util/List;)"
+                            + "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$SectionTask;"
+            },
+            at = @At("RETURN"))
+    private void rtxremix$recordSnapshotNeighbourhood(CallbackInfoReturnable<?> cir) {
         // RETURN precedes the task's doTask, so a first build still reads UNCOMPILED here.
         boolean firstBuild = sectionMesh.get() == CompiledSectionMesh.UNCOMPILED;
         Minecraft client = Minecraft.getInstance();

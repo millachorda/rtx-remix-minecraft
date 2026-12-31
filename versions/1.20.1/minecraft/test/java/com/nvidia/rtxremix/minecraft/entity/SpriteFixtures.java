@@ -9,12 +9,12 @@ import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 
 /** Real {@link TextureAtlasSprite}s for key and UV-remap tests, with the atlas rectangle chosen by the test. */
 final class SpriteFixtures {
 
-    private static final ResourceLocation ATLAS = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/atlas/test.png");
+    private static final ResourceLocation ATLAS = new ResourceLocation("minecraft", "textures/atlas/test.png");
 
     private SpriteFixtures() {}
 
@@ -25,10 +25,10 @@ final class SpriteFixtures {
      */
     static TextureAtlasSprite sprite(int x, int y, int size, int atlasSize) {
         SpriteContents contents = new SpriteContents(
-                ResourceLocation.fromNamespaceAndPath("minecraft", "test/" + x + "_" + y),
+                new ResourceLocation("minecraft", "test/" + x + "_" + y),
                 new FrameSize(size, size),
                 new NativeImage(size, size, false),
-                ResourceMetadata.EMPTY);
+                AnimationMetadataSection.EMPTY);
         // The constructor is protected; an anonymous subclass reaches it without
         // widening access for the sake of a test.
         TextureAtlasSprite sprite = new TextureAtlasSprite(ATLAS, contents, atlasSize, atlasSize, x, y) {};

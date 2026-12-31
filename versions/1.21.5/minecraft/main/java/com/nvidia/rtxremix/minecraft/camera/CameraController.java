@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.camera;
 
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.LocalPlayer;
@@ -822,7 +823,7 @@ public final class CameraController {
             return;
         }
         LocalPlayer player = client.player;
-        player.moveTo(shot.x(), shot.y(), shot.z(), shot.yaw(), shot.pitch());
+        player.snapTo(shot.x(), shot.y(), shot.z(), shot.yaw(), shot.pitch());
         player.setDeltaMovement(0.0, 0.0, 0.0);
         applyTimeOfDay(client, shot.timeOfDay());
     }
@@ -843,8 +844,9 @@ public final class CameraController {
             if (serverPlayer == null) {
                 return;
             }
+            serverPlayer.stopRiding();
             serverPlayer.teleportTo(serverPlayer.serverLevel(),
-                    shot.x(), shot.y(), shot.z(), shot.yaw(), shot.pitch());
+                    shot.x(), shot.y(), shot.z(), Set.of(), shot.yaw(), shot.pitch(), true);
             serverPlayer.setDeltaMovement(0.0, 0.0, 0.0);
         });
     }
@@ -1180,7 +1182,7 @@ public final class CameraController {
         // Keep Minecraft's previous/current entity transforms identical so
         // Camera.update() does not interpolate that pose a second time against
         // the 20 Hz client-tick history.
-        player.moveTo(
+        player.snapTo(
                 sample.x(),
                 sample.y(),
                 sample.z(),
@@ -1196,7 +1198,12 @@ public final class CameraController {
     private static void applyTimeOfDay(Minecraft client, long timeOfDay) {
         long normalized = normalizeTimeOfDay(timeOfDay);
         if (client.level != null) {
-            client.level.setDayTime(normalized);
+            // 1.21.2 replaced setDayTime with one setter that also carries the daylight
+            // cycle, which the old call turned on.
+            client.level.setTimeFromServer(
+                    client.level.getGameTime(),
+                    normalized,
+                    true);
         }
 
         MinecraftServer server = client.getSingleplayerServer();

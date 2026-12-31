@@ -9,6 +9,7 @@ import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
@@ -34,7 +35,9 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -100,6 +103,10 @@ public final class RtxRemixMod implements ClientModInitializer {
 
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            if (CLIENT_RUNTIME.isRemixDisabled()) {
+                // The /rtx commands drive a renderer this session does not have.
+                return;
+            }
             new RtxClientCommands<>(
                     CLIENT_RUNTIME,
                     new RtxClientCommands.SourceAdapter<FabricClientCommandSource>() {
@@ -179,6 +186,16 @@ public final class RtxRemixMod implements ClientModInitializer {
                         CLIENT_RUNTIME.onClientResourcesReload(manager);
                     }
                 });
+        // shortcut: decided once at startup; if Remix fails later its sun, moon and explosion
+        // textures stay until restart, as Fabric cannot withdraw a registered built-in pack.
+        if (!RemixSupport.isDisabled()) {
+            ResourceManagerHelper.registerBuiltinResourcePack(
+                    ResourceLocation.fromNamespaceAndPath(RtxRemixCommonMod.MOD_ID, "remix_textures"),
+                    FabricLoader.getInstance()
+                            .getModContainer(RtxRemixCommonMod.MOD_ID).orElseThrow(),
+                    Component.literal("RTX Remix textures"),
+                    ResourcePackActivationType.ALWAYS_ENABLED);
+        }
     }
 
     private void registerWorldRenderHooks() {

@@ -4,23 +4,28 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
-import it.unimi.dsi.fastutil.ints.IntList;
+import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBlockData;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.client.Level;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.chunk.RenderChunkRegion;
-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import java.util.Random;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.RandomSource;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 /** Loader rendering extensions used by the canonical terrain capture path. */
 public final class MinecraftTerrainHooks {
+    @FunctionalInterface
+    public interface BlockQuadOutput {
+        void emit(BakedQuad quad, String renderLayer);
+    }
+
     /** Reusable fluid-rendering result owned by the caller. */
     public static final class FluidVisuals {
         private TextureAtlasSprite still;
@@ -47,28 +52,36 @@ public final class MinecraftTerrainHooks {
     }
 
     public interface Hooks {
-        /**
-         * Adds the parts {@code model} draws at {@code pos} to {@code output},
-         * exactly as the loader's chunk compiler selects them, so a loader's
-         * position- or model-data-dependent geometry is captured too. The
-         * random has already been seeded with the block's rendering seed.
-         */
-        void collectBlockParts(
-                BlockStateModel model,
-                BlockAndTintGetter world,
-                BlockPos pos,
-                BlockState state,
-                RandomSource random,
-                List<BlockStateModelPart> output);
+        /** Returns whether this model needs the loader's extended model path. */
+        boolean isCustomBlockModel(BakedModel model);
 
         /**
-         * Adds the tint values a block without registered tint sources
-         * computes per position, as the loader's block renderer falls back to
-         * when {@code BlockColors} has none for the block. Vanilla has no such
-         * values, so the default adds nothing.
+         * Returns custom-model quads, or {@code null} when the model should use
+         * vanilla's baked-quad path.
          */
-        default void collectDynamicTintValues(
-                BlockState state, BlockAndTintGetter world, BlockPos pos, IntList output) {
+        default List<SectionBlockData.BlockQuad> emitCustomBlock(
+                BakedModel model,
+                BlockAndTintGetter world,
+                BlockState state,
+                BlockPos pos,
+                Supplier<Random> random,
+                Predicate<Direction> cullTest) {
+            return null;
+        }
+
+        /**
+         * Streams loader-model quads without intermediate per-quad objects.
+         * Returns true when the model was handled.
+         */
+        default boolean emitCustomBlockDirect(
+                BakedModel model,
+                BlockAndTintGetter world,
+                BlockState state,
+                BlockPos pos,
+                Supplier<Random> random,
+                Predicate<Direction> cullTest,
+                BlockQuadOutput output) {
+            return false;
         }
 
         /**
@@ -83,15 +96,6 @@ public final class MinecraftTerrainHooks {
                 FluidVisuals output);
 
         int fluidColor(BlockAndTintGetter world, BlockPos pos, FluidState state);
-
-        /**
-         * Schedules {@code section}'s compile from {@code region} the way the loader's own
-         * section-update path does, including any additional section renderers it gathers.
-         */
-        default void compileSectionAsync(
-                SectionRenderDispatcher.RenderSection section, RenderChunkRegion region, Level level) {
-            section.compileAsync(region);
-        }
     }
 
     private static volatile Hooks hooks;
@@ -103,33 +107,36 @@ public final class MinecraftTerrainHooks {
         hooks = Objects.requireNonNull(value, "value");
     }
 
-    /**
-     * Collects a block model's parts through the installed loader, or through
-     * vanilla's position-independent selection when no loader is installed.
-     */
-    @SuppressWarnings("deprecation")
-    public static void collectBlockParts(
-            BlockStateModel model,
-            BlockAndTintGetter world,
-            BlockPos pos,
-            BlockState state,
-            RandomSource random,
-            List<BlockStateModelPart> output) {
+    public static boolean isCustomBlockModel(BakedModel model) {
         Hooks value = hooks;
-        if (value != null) {
-            value.collectBlockParts(model, world, pos, state, random, output);
-        } else {
-            model.collectParts(random, output);
-        }
+        return value != null && value.isCustomBlockModel(model);
     }
 
-    /** See {@link Hooks#collectDynamicTintValues}. */
-    public static void collectDynamicTintValues(
-            BlockState state, BlockAndTintGetter world, BlockPos pos, IntList output) {
+    public static List<SectionBlockData.BlockQuad> emitCustomBlock(
+            BakedModel model,
+            BlockAndTintGetter world,
+            BlockState state,
+            BlockPos pos,
+            Supplier<Random> random,
+            Predicate<Direction> cullTest) {
         Hooks value = hooks;
-        if (value != null) {
-            value.collectDynamicTintValues(state, world, pos, output);
-        }
+        return value == null
+                ? null
+                : value.emitCustomBlock(model, world, state, pos, random, cullTest);
+    }
+
+    public static boolean emitCustomBlockDirect(
+            BakedModel model,
+            BlockAndTintGetter world,
+            BlockState state,
+            BlockPos pos,
+            Supplier<Random> random,
+            Predicate<Direction> cullTest,
+            BlockQuadOutput output) {
+        Hooks value = hooks;
+        return value != null
+                && value.emitCustomBlockDirect(
+                        model, world, state, pos, random, cullTest, output);
     }
 
     public static boolean fluidVisuals(
@@ -141,17 +148,6 @@ public final class MinecraftTerrainHooks {
         Hooks value = hooks;
         return value != null
                 && value.fluidVisuals(world, pos, state, resolveColor, output);
-    }
-
-    /** See {@link Hooks#compileSectionAsync}. */
-    public static void compileSectionAsync(
-            SectionRenderDispatcher.RenderSection section, RenderChunkRegion region, Level level) {
-        Hooks value = hooks;
-        if (value != null) {
-            value.compileSectionAsync(section, region, level);
-        } else {
-            section.compileAsync(region);
-        }
     }
 
     public static int fluidColor(

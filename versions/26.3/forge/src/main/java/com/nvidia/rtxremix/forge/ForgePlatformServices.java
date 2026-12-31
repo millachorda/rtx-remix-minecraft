@@ -25,7 +25,7 @@ public final class ForgePlatformServices implements MinecraftPlatform.Services {
 
     @Override
     public Path modRoot() {
-        return ModList.get()
+        return ModList
                 .getModContainerById(RtxRemixForge.MOD_ID)
                 .orElseThrow()
                 .getModInfo()
@@ -37,7 +37,7 @@ public final class ForgePlatformServices implements MinecraftPlatform.Services {
 
     @Override
     public String modVersion() {
-        return ModList.get()
+        return ModList
                 .getModContainerById(RtxRemixForge.MOD_ID)
                 .orElseThrow()
                 .getModInfo()

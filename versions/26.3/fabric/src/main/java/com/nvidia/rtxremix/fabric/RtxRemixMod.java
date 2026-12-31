@@ -9,6 +9,7 @@ import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
@@ -17,33 +18,34 @@ import com.nvidia.rtxremix.minecraft.entity.CopperBeaconBlockEntityRenderer;
 import com.nvidia.rtxremix.minecraft.particle.rapids.WaterRapidParticleSpawner;
 import com.nvidia.rtxremix.minecraft.screen.CopperBeaconScreen;
 import com.nvidia.rtxremix.minecraft.settings.MinecraftSettingsButton;
-import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /** Fabric registration and event adapter for the canonical Minecraft client runtime. */
 public final class RtxRemixMod implements ClientModInitializer {
@@ -79,10 +81,10 @@ public final class RtxRemixMod implements ClientModInitializer {
     }
 
     private static void registerRenderers() {
-        EntityModelLayerRegistry.registerModelLayer(
+        ModelLayerRegistry.registerModelLayer(
                 CopperBeaconBlockEntityRenderer.BODY_MODEL_LAYER,
                 CopperBeaconBlockEntityRenderer::getBodyTexturedModelData);
-        EntityModelLayerRegistry.registerModelLayer(
+        ModelLayerRegistry.registerModelLayer(
                 CopperBeaconBlockEntityRenderer.LENS_MODEL_LAYER,
                 CopperBeaconBlockEntityRenderer::getLensTexturedModelData);
         BlockEntityRenderers.register(
@@ -91,15 +93,14 @@ public final class RtxRemixMod implements ClientModInitializer {
         MenuScreens.register(
                 CopperBeaconScreenHandler.TYPE,
                 CopperBeaconScreen::new);
-        CoreShaderRegistrationCallback.EVENT.register(context ->
-                context.register(
-                        RemixWeatherRenderer.rainShaderId(),
-                        RemixWeatherRenderer.rainShaderFormat(),
-                        RemixWeatherRenderer::setRainShader));
     }
 
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            if (CLIENT_RUNTIME.isRemixDisabled()) {
+                // The /rtx commands drive a renderer this session does not have.
+                return;
+            }
             new RtxClientCommands<>(
                     CLIENT_RUNTIME,
                     new RtxClientCommands.SourceAdapter<FabricClientCommandSource>() {
@@ -120,9 +121,9 @@ public final class RtxRemixMod implements ClientModInitializer {
     }
 
     private void registerKeyBindings() {
-        toggleHeldLightsKey = KeyBindingHelper.registerKeyBinding(
+        toggleHeldLightsKey = KeyMappingHelper.registerKeyMapping(
                 MinecraftClientRuntime.createToggleHeldLightsKey());
-        toggleRtxKey = KeyBindingHelper.registerKeyBinding(
+        toggleRtxKey = KeyMappingHelper.registerKeyMapping(
                 MinecraftClientRuntime.createToggleRtxKey());
 
         ClientTickEvents.END_CLIENT_TICK.register(client ->
@@ -138,7 +139,7 @@ public final class RtxRemixMod implements ClientModInitializer {
                                 screen,
                                 scaledWidth,
                                 scaledHeight,
-                                Screens.getButtons(screen),
+                                Screens.getWidgets(screen),
                                 CLIENT_RUNTIME.settings(),
                                 CLIENT_RUNTIME::saveSettings));
     }
@@ -158,43 +159,50 @@ public final class RtxRemixMod implements ClientModInitializer {
     private static void registerChunkHooks() {
         ClientChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> {
             var pos = chunk.getPos();
-            CLIENT_RUNTIME.onClientChunkUnload(pos.x, pos.z);
+            CLIENT_RUNTIME.onClientChunkUnload(pos.x(), pos.z());
         });
         ServerChunkEvents.CHUNK_LOAD.register(
-                (world, chunk) ->
+                (world, chunk, generated) ->
                         CLIENT_RUNTIME.onServerChunkLoad(world.getServer(), chunk));
     }
 
     private static void registerResourceHooks() {
-        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
-                .registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-                    @Override
-                    public ResourceLocation getFabricId() {
-                        return ResourceLocation.fromNamespaceAndPath(
-                                RtxRemixCommonMod.MOD_ID, "atlas_reload");
-                    }
-
-                    @Override
-                    public void onResourceManagerReload(ResourceManager manager) {
-                        CLIENT_RUNTIME.onClientResourcesReload(manager);
-                    }
-                });
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+                Identifier.fromNamespaceAndPath(RtxRemixCommonMod.MOD_ID, "client_resources"),
+                (ResourceManagerReloadListener) CLIENT_RUNTIME::onClientResourcesReload);
+        // shortcut: decided once at startup; if Remix fails later its sun, moon and explosion
+        // textures stay until restart, as Fabric cannot withdraw a registered built-in pack.
+        if (!RemixSupport.isDisabled()) {
+            ResourceLoader.registerBuiltinPack(
+                    Identifier.fromNamespaceAndPath(RtxRemixCommonMod.MOD_ID, "remix_textures"),
+                    FabricLoader.getInstance()
+                            .getModContainer(RtxRemixCommonMod.MOD_ID).orElseThrow(),
+                    Component.literal("RTX Remix textures"),
+                    PackActivationType.ALWAYS_ENABLED);
+        }
     }
 
-    private void registerWorldRenderHooks() {
-        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hitResult) -> {
-            return true;
-        });
-        WorldRenderEvents.BLOCK_OUTLINE.register((context, outlineContext) -> {
+    /** Captures the outline on exactly the frames vanilla draws it. */
+    private static void registerWorldRenderHooks() {
+        LevelRenderEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register((context, hit) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (!(hit instanceof BlockHitResult blockHit)
+                    || hit.getType() != HitResult.Type.BLOCK
+                    || !client.gameRenderer.shouldRenderBlockOutline()) {
+                return;
+            }
+            var pos = blockHit.getBlockPos();
+            var state = context.level().getBlockState(pos);
+            if (state.isAir()) {
+                return;
+            }
             CLIENT_RUNTIME.captureBlockOutline(
-                    context.world(),
-                    outlineContext.blockPos(),
-                    outlineContext.blockState(),
-                    outlineContext.entity(),
+                    context.level(),
+                    pos,
+                    state,
+                    context.camera().entity(),
                     context.camera(),
-                    context.tickCounter().getGameTimeDeltaPartialTick(true));
-            return true;
+                    context.deltaTracker().getGameTimeDeltaPartialTick(false));
         });
     }
-
 }

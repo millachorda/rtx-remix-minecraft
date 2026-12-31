@@ -51,7 +51,7 @@ class FarChunkProbeTest {
             if (point.y > worldTop || point.y < worldBottom) {
                 return Verdict.LEFT_WORLD;
             }
-            BlockPos probe = BlockPos.containing(point.x, point.y, point.z);
+            BlockPos probe = new BlockPos(point.x, point.y, point.z);
             if (!graph.contains(probe.getX(), probe.getY(), probe.getZ())) {
                 return Verdict.BLOCKED;
             }

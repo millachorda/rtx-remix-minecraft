@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBuildCapture;
@@ -14,7 +16,6 @@ import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -31,10 +32,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * of running a separate pass.
  *
  * <ul>
- *   <li>{@code isOpaqueFullCube} redirect: captures opacity bitmap,
+ *   <li>{@code getBlockState} redirect: captures opacity bitmap,
  *       face masks, and light entries for every block, and emits the
  *       block's model quads directly to the Remix interleaved buffer.</li>
- *   <li>{@code getRenderType} redirect: reports every block invisible while
+ *   <li>{@code getRenderShape} wrap: reports every block invisible while
  *       capturing, so vanilla skips its layer buffers, matrix stack, and
  *       {@code renderBlock} for geometry that is never drawn.</li>
  *   <li>{@code renderFluid} redirect: emits fluid quads directly,
@@ -66,22 +67,31 @@ public class SectionBuilderMixin {
         SectionBuildCapture.begin(sectionPos, renderRegion, this.blockRenderer);
     }
 
-    // isOpaqueFullCube: capture opacity / face masks / lights / quads
-    @Redirect(method = rtxremix$COMPILE_METHOD,
-              at = @At(value = "INVOKE",
-                       target = "Lnet/minecraft/world/level/block/state/BlockState;isSolidRender(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z"))
-    private boolean rtxremix$captureBlock(BlockState state, BlockGetter world, BlockPos pos) {
-        return SectionBuildCapture.captureBlock(state, world, pos);
+    // getBlockState: capture opacity / face masks / lights / quads. The loop's
+    // only region read, made for every position, air included.
+    @Redirect(
+            method = rtxremix$COMPILE_METHOD,
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/chunk/RenderChunkRegion;"
+                            + "getBlockState(Lnet/minecraft/core/BlockPos;)"
+                            + "Lnet/minecraft/world/level/block/state/BlockState;"))
+    private BlockState rtxremix$captureBlock(RenderChunkRegion region, BlockPos pos) {
+        return SectionBuildCapture.captureBlock(region, pos);
     }
 
     // While capturing, the block's quads were already emitted above, so vanilla's raster
-    // path for it (layer buffer, matrix stack, renderBlock) is dead work. Reporting the
-    // block invisible makes vanilla skip all of it.
-    @Redirect(method = rtxremix$COMPILE_METHOD,
-              at = @At(value = "INVOKE",
-                       target = "Lnet/minecraft/world/level/block/state/BlockState;getRenderShape()Lnet/minecraft/world/level/block/RenderShape;"))
-    private RenderShape rtxremix$renderTypeForVanilla(BlockState state) {
-        return SectionBuildCapture.renderShapeForVanilla(state);
+    // path for it (layer buffer, matrix stack, renderBatched) is dead work. Reporting the
+    // block invisible makes vanilla skip all of it. A wrap rather than a redirect, because
+    // Fabric's Indigo redirects this same call to draw the block itself.
+    @WrapOperation(
+            method = rtxremix$COMPILE_METHOD,
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/level/block/state/BlockState;"
+                            + "getRenderShape()Lnet/minecraft/world/level/block/RenderShape;"))
+    private RenderShape rtxremix$renderTypeForVanilla(BlockState state, Operation<RenderShape> original) {
+        return SectionBuildCapture.isCapturing() ? RenderShape.INVISIBLE : original.call(state);
     }
 
     // renderFluid: emit fluid quads for Remix, skip GL

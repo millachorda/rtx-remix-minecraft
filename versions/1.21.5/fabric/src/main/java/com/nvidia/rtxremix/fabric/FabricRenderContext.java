@@ -4,22 +4,16 @@
  */
 package com.nvidia.rtxremix.fabric;
 
+import net.fabricmc.fabric.api.renderer.v1.mesh.QuadTransform;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBlockData;
 import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
-import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
 import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadView;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -29,34 +23,24 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * {@link RenderContext} implementation that captures quads emitted by FRAPI
- * models via {@code emitBlockQuads()}. The captured quads are converted to
+ * Captures quads emitted by FRAPI models via {@code emitQuads()}. The captured quads are converted to
  * {@link SectionBlockData.BlockQuad} records with full sprite/layer context.
  *
  * <p>Thread-local: one instance is reused per worker thread (via ThreadLocal
  * in {@link BlockQuadEmitter}).
  */
-final class FabricRenderContext implements RenderContext {
+final class FabricRenderContext {
 
     private final CapturingQuadEmitter emitter = new CapturingQuadEmitter();
-    private final Consumer<Mesh> meshConsumer = mesh -> mesh.outputTo(getEmitter());
     private final Deque<QuadTransform> transformStack = new ArrayDeque<>();
     private final List<SectionBlockData.BlockQuad> captured = new ArrayList<>();
 
-    private BlockAndTintGetter world;
-    private BlockState state;
-    private BlockPos pos;
     private Predicate<Direction> cullTest;
 
-    void prepare(BlockAndTintGetter world, BlockState state, BlockPos pos,
-            Predicate<Direction> cullTest) {
-        this.world = world;
-        this.state = state;
-        this.pos = pos;
+    void prepare(Predicate<Direction> cullTest) {
         this.cullTest = cullTest;
         captured.clear();
         transformStack.clear();
@@ -67,85 +51,18 @@ final class FabricRenderContext implements RenderContext {
         return List.copyOf(captured);
     }
 
-    // --- RenderContext ---
-
-    @Override
-    public QuadEmitter getEmitter() {
+    /** The cleared capture emitter a model draws its quads into. */
+    QuadEmitter getEmitter() {
         emitter.clear();
         return emitter;
     }
 
-    @SuppressWarnings("deprecation")
-    @Override
-    public Consumer<Mesh> meshConsumer() {
-        return meshConsumer;
+    boolean isFaceCulled(@Nullable Direction face) {
+        return face != null && cullTest != null && cullTest.test(face);
     }
 
-    @Override
-    public boolean isFaceCulled(@Nullable Direction face) {
-        if (face == null) return false;
-        return cullTest != null && cullTest.test(face);
-    }
-
-    @Override
-    public void pushTransform(QuadTransform transform) {
-        transformStack.push(transform);
-    }
-
-    @Override
-    public void popTransform() {
-        transformStack.pop();
-    }
-
-    @Override
-    public boolean hasTransform() {
+    boolean hasTransform() {
         return !transformStack.isEmpty();
-    }
-
-    // BakedModelConsumer (and the bakedModelConsumer() method on RenderContext)
-    // are @Deprecated(forRemoval = true) in Fabric API. Java 9+ tracks
-    // forRemoval separately from regular deprecation, so we need both
-    // suppressions. RenderContext still declares this as an abstract method,
-    // so we have to implement it until Fabric removes it from the interface.
-    // Replacement per the Fabric javadoc is to call FabricBakedModel.emitBlockQuads
-    // directly, which is what BlockQuadEmitter.emitFrapiBlock already does.
-    @SuppressWarnings({"deprecation", "removal"})
-    @Override
-    public BakedModelConsumer bakedModelConsumer() {
-        return new BakedModelConsumer() {
-            @Override
-            public void accept(BakedModel model) {
-                accept(model, FabricRenderContext.this.state);
-            }
-
-            @Override
-            public void accept(BakedModel model, @Nullable BlockState state) {
-                if (state == null) state = FabricRenderContext.this.state;
-
-                // Vanilla's per-position model-randomisation seed, matching
-                // BlockQuadEmitter.emitBlock. A constant here would put every
-                // instance of a multi-variant block on the same variant, which
-                // is the bug the seed plumbing exists to fix; this path is
-                // deprecated but still reachable, so it has to agree.
-                long seed = state.getSeed(FabricRenderContext.this.pos);
-                RandomSource random = RandomSource.create(seed);
-
-                for (Direction dir : Direction.values()) {
-                    // Re-seeded per direction, as vanilla does and as the loops
-                    // in BlockQuadEmitter.emitVanillaBlock do.
-                    random.setSeed(seed);
-                    for (BakedQuad quad : model.getQuads(state, dir, random)) {
-                        emitter.fromVanilla(quad, null, dir);
-                        emitter.emit();
-                    }
-                }
-                random.setSeed(seed);
-                for (BakedQuad quad : model.getQuads(state, null, random)) {
-                    emitter.fromVanilla(quad, null, null);
-                    emitter.emit();
-                }
-            }
-        };
     }
 
     /**
@@ -192,6 +109,16 @@ final class FabricRenderContext implements RenderContext {
         }
 
         @Override
+        public void pushTransform(QuadTransform transform) {
+            transformStack.push(transform);
+        }
+
+        @Override
+        public void popTransform() {
+            transformStack.pop();
+        }
+
+        @Override
         public QuadEmitter emit() {
             if (!transformStack.isEmpty()) {
                 for (var it = transformStack.iterator(); it.hasNext(); ) {
@@ -215,9 +142,6 @@ final class FabricRenderContext implements RenderContext {
             float nx = fn.x(), ny = fn.y(), nz = fn.z();
 
             int capturedColor = colors[0];
-            // As Indigo decides: a material can opt its quads out of the block tint.
-            int capturedColorIndex = materialVal != null && materialVal.disableColorIndex()
-                    ? -1 : colorIndexVal;
 
             ResourceLocation spriteId = null;
             float su0 = 0, sv0 = 0, su1 = 1, sv1 = 1;
@@ -233,7 +157,7 @@ final class FabricRenderContext implements RenderContext {
                 capturedPos, capturedUv,
                 nx, ny, nz,
                 capturedColor,
-                capturedColorIndex,
+                colorIndexVal,
                 spriteId,
                 su0, sv0, su1, sv1,
                 "solid",
@@ -345,8 +269,8 @@ final class FabricRenderContext implements RenderContext {
         }
 
         @Override
-        public QuadEmitter colorIndex(int colorIndex) {
-            this.colorIndexVal = colorIndex;
+        public QuadEmitter tintIndex(int tintIndex) {
+            this.colorIndexVal = tintIndex;
             return this;
         }
 
@@ -445,11 +369,11 @@ final class FabricRenderContext implements RenderContext {
                                         @Nullable Direction cullFace) {
             this.cullFaceVal = cullFace;
             this.materialVal = material;
-            this.colorIndexVal = quad.getTintIndex();
-            this.bakedSprite = quad.getSprite();
-            this.nominalFaceVal = quad.getDirection();
+            this.colorIndexVal = quad.tintIndex();
+            this.bakedSprite = quad.sprite();
+            this.nominalFaceVal = quad.direction();
 
-            int[] vd = quad.getVertices();
+            int[] vd = quad.vertices();
             for (int v = 0; v < 4; v++) {
                 int off = v * 8;
                 pos(v, Float.intBitsToFloat(vd[off]),
@@ -488,7 +412,7 @@ final class FabricRenderContext implements RenderContext {
             cullFace(source.cullFace());
             nominalFace(source.nominalFace());
             material(source.material());
-            colorIndex(source.colorIndex());
+            tintIndex(source.tintIndex());
             tag(source.tag());
             return this;
         }
@@ -556,7 +480,7 @@ final class FabricRenderContext implements RenderContext {
         @Override
         public Direction lightFace() {
             if (nominalFaceVal != null) return nominalFaceVal;
-            return Direction.getNearest(faceNormal().x(), faceNormal().y(), faceNormal().z());
+            return Direction.getApproximateNearest(faceNormal().x(), faceNormal().y(), faceNormal().z());
         }
 
         @Override public @Nullable Direction nominalFace() { return nominalFaceVal; }
@@ -580,7 +504,7 @@ final class FabricRenderContext implements RenderContext {
         }
 
         @Override public RenderMaterial material() { return materialVal; }
-        @Override public int colorIndex() { return colorIndexVal; }
+        @Override public int tintIndex() { return colorIndexVal; }
         @Override public int tag() { return tagVal; }
 
         @Override

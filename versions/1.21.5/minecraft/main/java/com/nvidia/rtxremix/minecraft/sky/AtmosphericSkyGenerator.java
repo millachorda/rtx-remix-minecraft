@@ -4,12 +4,11 @@
  */
 package com.nvidia.rtxremix.minecraft.sky;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import net.minecraft.client.renderer.ShaderInstance;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
@@ -52,6 +51,8 @@ public final class AtmosphericSkyGenerator implements SkyAtmosphereSource {
     private static final int READBACK_RING_SIZE = 3;
     // The render boundary owns texture unit 0 and an unbound pixel-pack buffer;
     // dedicated units avoid synchronous binding queries on every sky update.
+    // They lie past the units whose bindings GlStateManager caches, and unit
+    // switches go through it so its cached active unit stays true.
     private static final int FINAL_SKY_TEXTURE_UNIT = 14;
     private static final int TRANSMITTANCE_TEXTURE_UNIT = 15;
     private static final String SHADER_RESOURCE =
@@ -211,25 +212,19 @@ public final class AtmosphericSkyGenerator implements SkyAtmosphereSource {
             }
         }
 
-        ShaderInstance previousProgram;
-        try (ProfileScope ignored =
-                ProfileScope.begin("Sky.ProceduralGeneration.StateSave")) {
-            previousProgram = RenderSystem.isOnRenderThread()
-                    ? RenderSystem.getShader()
-                    : null;
-        }
+        int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         try {
             try (ProfileScope ignored =
                     ProfileScope.begin(
                             "Sky.ProceduralGeneration.Setup")) {
                 GL20.glUseProgram(program);
-                GL13.glActiveTexture(
+                GlStateManager._activeTexture(
                         GL13.GL_TEXTURE0
                                 + TRANSMITTANCE_TEXTURE_UNIT);
                 GL11.glBindTexture(
                         GL11.GL_TEXTURE_2D,
                         transmittanceLut);
-                GL13.glActiveTexture(GL13.GL_TEXTURE0);
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 bindImages();
                 uploadSkyParameters();
             }
@@ -259,12 +254,10 @@ public final class AtmosphericSkyGenerator implements SkyAtmosphereSource {
             GL15.glBindBuffer(
                     GL21.GL_PIXEL_PACK_BUFFER,
                     0);
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
-            if (previousProgram != null) {
-                previousProgram.apply();
-            } else {
-                GL20.glUseProgram(0);
-            }
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            // The graphics backend remembers the last program it bound and does not
+            // bind it again, so the host's program must be current when this returns.
+            GL20.glUseProgram(previousProgram);
         }
     }
 
@@ -283,6 +276,7 @@ public final class AtmosphericSkyGenerator implements SkyAtmosphereSource {
             GL11.glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     transmittanceLut);
+            applyReadbackPackLayout();
             GL11.glGetTexImage(
                     GL11.GL_TEXTURE_2D,
                     0,
@@ -410,11 +404,12 @@ public final class AtmosphericSkyGenerator implements SkyAtmosphereSource {
         GL15.glBindBuffer(
                 GL21.GL_PIXEL_PACK_BUFFER,
                 readbackBuffers[readbackWriteIndex]);
-        GL13.glActiveTexture(
+        GlStateManager._activeTexture(
                 GL13.GL_TEXTURE0 + FINAL_SKY_TEXTURE_UNIT);
         GL11.glBindTexture(
                 GL11.GL_TEXTURE_2D,
                 finalSkyTexture);
+        applyReadbackPackLayout();
         GL11.glGetTexImage(
                 GL11.GL_TEXTURE_2D,
                 0,
@@ -425,10 +420,26 @@ public final class AtmosphericSkyGenerator implements SkyAtmosphereSource {
                 GL32.glFenceSync(
                         GL32.GL_SYNC_GPU_COMMANDS_COMPLETE,
                         0);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         readbackWriteIndex =
                 (readbackWriteIndex + 1) % READBACK_RING_SIZE;
         pendingReadbacks++;
+    }
+
+    /**
+     * Sets the pack state a readback of a whole sky texture into its buffer needs.
+     * The graphics backend leaves {@code GL_PACK_ROW_LENGTH} at the width of its
+     * last texture-to-buffer copy (a screenshot leaves the window width), which
+     * makes every later sky readback an invalid PBO operation and freezes the sky
+     * texture and its ambient mean at whatever the ring last held; see
+     * {@link GlPackLayout}. The backend sets the pack state it needs before each
+     * of its own copies, so nothing is restored here.
+     */
+    private static void applyReadbackPackLayout() {
+        GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, GlPackLayout.ROW_LENGTH);
+        GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, GlPackLayout.SKIP_PIXELS);
+        GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, GlPackLayout.SKIP_ROWS);
+        GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, GlPackLayout.ALIGNMENT);
     }
 
     private void destroyReadbackBuffers() {

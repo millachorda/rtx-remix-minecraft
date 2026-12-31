@@ -1,10 +1,22 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.forge.mixin;
 
+import com.nvidia.rtxremix.forge.ForgeModelComposition;
+import com.nvidia.rtxremix.forge.ForgeTerrainHooks;
 import com.nvidia.rtxremix.minecraft.terrain.capture.WeightedModelSelector;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.WeightedBakedModel;
+import net.minecraft.core.Direction;
+import net.minecraft.util.random.WeightedEntry;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.client.model.data.IModelData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -12,39 +24,32 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.BitSet;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
+/** Forge signature adapter for the canonical weighted-model selector. */
+@Mixin(WeightedBakedModel.class)
+abstract class WeightedBakedModelForgeMixin implements ForgeModelComposition {
+    @Shadow @Final private int totalWeight;
+    @Shadow @Final private List<WeightedEntry.Wrapper<BakedModel>> list;
 
-/**
- * Baked model variant selection without per-call garbage. Mirrors the vanilla
- * WeightedBakedModel logic adapted for this mod's multipart handling.
- */
-@Mixin(ModelBakery.class)
-public abstract class WeightedBakedModelForgeMixin {
-
-    @Shadow
-    @Final
-    private Map<String, BakedModel> modelMap;
-
-    @Shadow
-    @Final
-    private RandomSource rand;
-
-    @Inject(method = "getModelForState", at = @At("HEAD"), cancellable = true)
-    private void rtxremix$getModelForState(BlockState state, CallbackInfoReturnable<BakedModel> cir) {
-        String modelLoc = ModelBakery.makeModelLocation(state);
-        BakedModel model = modelMap.get(modelLoc);
-        if (model != null) {
-            cir.setReturnValue(model);
+    @Override
+    public boolean rtxremix$hasCustomChildren() {
+        for (WeightedEntry.Wrapper<BakedModel> entry : list) {
+            if (ForgeTerrainHooks.requiresExtendedModel(entry.getData())) {
+                return true;
+            }
         }
+        return false;
+    }
+
+    @Inject(method = "getQuads", at = @At("HEAD"), cancellable = true, remap = false)
+    private void rtxremix$getQuads(
+            BlockState state,
+            Direction face,
+            Random random,
+            IModelData modelData,
+            CallbackInfoReturnable<List<BakedQuad>> cir) {
+        BakedModel selected = WeightedModelSelector.select(totalWeight, list, random);
+        cir.setReturnValue(selected == null
+                ? Collections.emptyList()
+                : selected.getQuads(state, face, random, modelData));
     }
 }

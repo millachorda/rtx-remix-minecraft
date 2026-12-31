@@ -133,7 +133,7 @@ public final class LoaderArchitectureContract {
                 "versions." + minecraftVersion + ".minecraft");
         JsonObject rawLoaders = requireObject(
                 version, "loaders", "versions." + minecraftVersion);
-        if (rawLoaders.isEmpty()) {
+        if (rawLoaders.size() == 0) {
             throw new IllegalStateException(
                     "project-state.json versions." + minecraftVersion
                             + ".loaders must declare at least one loader");

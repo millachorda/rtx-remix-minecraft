@@ -104,6 +104,7 @@ public abstract class MouseMixin implements RemixMouseAccess {
                 && action == GLFW.GLFW_RELEASE
                 && button == activeButton;
         if (MinecraftRuntime.inputGate().isCaptureSessionOpen() && !syntheticRelease) {
+            minecraft.getFramerateLimitTracker().onInputReceived();
             ci.cancel();
         }
     }
@@ -111,6 +112,7 @@ public abstract class MouseMixin implements RemixMouseAccess {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void rtxremix$blockScrollWhileMenuOpen(long window, double horizontal, double vertical, CallbackInfo ci) {
         if (MinecraftRuntime.inputGate().isCaptureSessionOpen()) {
+            minecraft.getFramerateLimitTracker().onInputReceived();
             ci.cancel();
         }
     }

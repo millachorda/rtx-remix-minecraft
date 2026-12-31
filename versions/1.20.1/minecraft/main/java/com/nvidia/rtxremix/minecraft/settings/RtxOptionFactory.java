@@ -8,9 +8,12 @@ import com.mojang.serialization.Codec;
 import com.nvidia.rtxremix.minecraft.UnfocusedFramerateLimit;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -41,6 +44,20 @@ final class RtxOptionFactory {
      */
     static final int SENTINEL_SLIDER_VALUE = 33;
     static final String UNFOCUSED_FRAMERATE_ID = "framerate.unfocused";
+    /** Value names by Remix's {@code rtx.graphicsPreset} value. */
+    static final String[] GRAPHICS_PRESET_NAMES = {
+        "rtxremix.settings.value.preset.ultra",
+        "rtxremix.settings.value.preset.high",
+        "rtxremix.settings.value.preset.medium",
+        "rtxremix.settings.value.preset.low",
+    };
+    /** Value names by Remix's {@code rtx.qualityDLSS} value. */
+    static final String[] DLSS_QUALITY_NAMES = {
+        "rtxremix.settings.value.dlss.ultraPerformance",
+        "rtxremix.settings.value.dlss.performance",
+        "rtxremix.settings.value.dlss.balanced",
+        "rtxremix.settings.value.dlss.quality",
+    };
 
     private RtxOptionFactory() {}
 
@@ -64,10 +81,12 @@ final class RtxOptionFactory {
                 var callbacks =
                         sliderApplyPolicy(
                                 new OptionInstance.IntRange(
-                                        sliderMin, sliderMax, true).xmap(
+                                        sliderMin, sliderMax).xmap(
                                                 value -> intValueFromSlider(s, value),
                                                 value -> sliderValueFromInt(s, value)),
-                                s.applySliderValueImmediately());
+                                s.applySliderValueImmediately(),
+                                value -> Component.translatable(s.labelKey())
+                                        .append(": ").append(intValueText(s.id(), value)));
                 return new OptionInstance<>(
                         setting.labelKey(),
                         v -> tooltip(s, v),
@@ -88,7 +107,9 @@ final class RtxOptionFactory {
                                                 s.id(), progress, min, max),
                                         value -> sliderValueFromFloat(
                                                 s.id(), value, min, max)),
-                                s.applySliderValueImmediately());
+                                s.applySliderValueImmediately(),
+                                value -> Component.translatable(s.labelKey())
+                                        .append(": ").append(floatValueText(s.id(), value)));
                 return new OptionInstance<>(
                         setting.labelKey(),
                         v -> tooltip(s, v),
@@ -117,7 +138,8 @@ final class RtxOptionFactory {
     }
 
     static <T> OptionInstance.SliderableValueSet<T> sliderApplyPolicy(
-            OptionInstance.SliderableValueSet<T> callbacks, boolean applyImmediately) {
+            OptionInstance.SliderableValueSet<T> callbacks, boolean applyImmediately,
+            Function<T, Component> text) {
         if (applyImmediately) {
             return callbacks;
         }
@@ -143,8 +165,11 @@ final class RtxOptionFactory {
             }
 
             @Override
-            public boolean applyValueImmediately() {
-                return false;
+            public Function<OptionInstance<T>, AbstractWidget> createButton(
+                    OptionInstance.TooltipSupplier<T> tooltip, Options options,
+                    int x, int y, int width, Consumer<T> onApplied) {
+                return option -> new DeferredOptionSlider<>(
+                        options, x, y, width, option, this, tooltip, text, onApplied);
             }
         };
     }
@@ -169,6 +194,9 @@ final class RtxOptionFactory {
     }
 
     static int intValueFromSlider(RtxSetting<Integer> setting, int sliderValue) {
+        if (isReversed(setting.id())) {
+            return (int) (setting.min() + setting.max()) - sliderValue;
+        }
         int sentinelSliderValue = sentinelSliderValue(setting.id());
         if (sentinelSliderValue > 0 && sliderValue == sentinelSliderValue) {
             return 0;
@@ -177,6 +205,9 @@ final class RtxOptionFactory {
     }
 
     static int sliderValueFromInt(RtxSetting<Integer> setting, int value) {
+        if (isReversed(setting.id())) {
+            return (int) (setting.min() + setting.max()) - value;
+        }
         int sentinelSliderValue = sentinelSliderValue(setting.id());
         if (sentinelSliderValue < 0) {
             return value / setting.step();
@@ -266,10 +297,26 @@ final class RtxOptionFactory {
                     ? Component.translatable("options.framerateLimit.max")
                     : Component.translatable("options.framerate", value);
         }
+        if (PerformanceProfile.GRAPHICS_PRESET_ID.equals(settingId)
+                && value >= 0 && value < GRAPHICS_PRESET_NAMES.length) {
+            return Component.translatable(GRAPHICS_PRESET_NAMES[value]);
+        }
+        if (PerformanceProfile.DLSS_QUALITY_ID.equals(settingId)
+                && value >= 0 && value < DLSS_QUALITY_NAMES.length) {
+            return Component.translatable(DLSS_QUALITY_NAMES[value]);
+        }
         if (value == 0 && sentinelSliderValue(settingId) > 0) {
             return Component.translatable("rtxremix.settings.value.auto");
         }
         return Component.literal(Integer.toString(value));
+    }
+
+    /**
+     * Remix numbers its graphics presets from Ultra (0) down to Low (3); the slider runs the
+     * other way, cheapest on the left like every other performance slider.
+     */
+    private static boolean isReversed(String settingId) {
+        return PerformanceProfile.GRAPHICS_PRESET_ID.equals(settingId);
     }
 
     private static int sentinelSliderValue(String settingId) {

@@ -24,8 +24,8 @@ class LoaderArchitectureContractTest {
         LoaderArchitectureContract.Manifest discovered =
                 LoaderArchitectureContract.discover(manifest);
 
-        assertEquals("1.21.1", discovered.minecraftVersion());
-        assertEquals("[1.21.1,1.21.2)", discovered.minecraftVersionRange());
+        assertEquals("1.20.6", discovered.minecraftVersion());
+        assertEquals("[1.20.6,1.21)", discovered.minecraftVersionRange());
         assertEquals(21, discovered.javaTarget());
         assertEquals(
                 List.of("fabric", "forge", "future-loader"),
@@ -33,7 +33,7 @@ class LoaderArchitectureContractTest {
                         .map(LoaderArchitectureContract.Loader::id)
                         .toList());
         assertEquals(
-                temporaryDirectory.resolve("versions/1.21.1/future-loader").normalize(),
+                temporaryDirectory.resolve("versions/1.20.6/future-loader").normalize(),
                 discovered.loader("future-loader").modulePath());
         assertEquals(
                 "META-INF/future.json",
@@ -65,26 +65,26 @@ class LoaderArchitectureContractTest {
         Files.writeString(path, """
                 {
                   "schema": "%s",
-                  "defaultMinecraftVersion": "1.21.1",
+                  "defaultMinecraftVersion": "1.20.6",
                   "versions": {
-                    "1.21.1": {
+                    "1.20.6": {
                       "minecraft": {
-                        "version": "1.21.1",
-                        "module": "versions/1.21.1/minecraft",
-                        "versionRange": "[1.21.1,1.21.2)",
+                        "version": "1.20.6",
+                        "module": "versions/1.20.6/minecraft",
+                        "versionRange": "[1.20.6,1.21)",
                         "javaTarget": 21
                       },
                       "loaders": {
                     "fabric": {
-                      "module": "versions/1.21.1/fabric",
+                      "module": "versions/1.20.6/fabric",
                       "metadataFile": "fabric.mod.json"
                     },
                     "forge": {
-                      "module": "versions/1.21.1/forge",
+                      "module": "versions/1.20.6/forge",
                       "metadataFile": "META-INF/mods.toml"
                     },
                     "future-loader": {
-                      "module": "versions/1.21.1/future-loader",
+                      "module": "versions/1.20.6/future-loader",
                       "metadataFile": "META-INF/future.json"
                     }
                       }

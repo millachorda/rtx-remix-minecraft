@@ -93,7 +93,6 @@ class SettingsRowWidthTest {
             entry("rtxremix.setting.terrain.occlusionCull", "OFF"),
             entry("rtxremix.setting.terrain.farLod", "OFF"),
             entry("rtxremix.setting.terrain.fullDetailDistance", "32"),
-            entry("rtxremix.setting.terrain.extendedHorizon", "128"),
             entry("rtxremix.setting.framerate.unfocused", "Unlimited"),
             entry("rtxremix.setting.sky.enabled", "OFF"),
             entry("rtxremix.setting.sky.ambient", "OFF"),

@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -36,6 +37,9 @@ public class NativeImageBackedTextureMixin {
 
     @Inject(method = "upload", at = @At("HEAD"))
     private void rtxremix$onUpload(CallbackInfo ci) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         if (pixels == null) return;
         DynamicTextureCache.captureFromUpload((AbstractTexture) (Object) this, pixels);
     }

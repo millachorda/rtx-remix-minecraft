@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.font.SheetGlyphInfo;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.texture.GlyphPageMirror;
 import net.minecraft.client.gui.font.FontTexture;
 import org.spongepowered.asm.mixin.Final;
@@ -41,11 +42,20 @@ public abstract class GlyphAtlasTextureMixin implements GlyphPageMirror.Owner {
         return rtxremix$mirror;
     }
 
+    @Override
+    public void rtxremix$releaseGlyphPageMirror() {
+        rtxremix$mirror = null;
+    }
+
     @WrapOperation(
         method = "add",
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/SheetGlyphInfo;upload(II)V")
     )
     private void rtxremix$mirrorGlyphUpload(SheetGlyphInfo glyph, int x, int y, Operation<Void> original) {
+        if (RemixSupport.isDisabled()) {
+            original.call(glyph, x, y);
+            return;
+        }
         GlyphPageMirror.beginUpload(rtxremix$glyphPageMirror());
         try {
             original.call(glyph, x, y);

@@ -7,14 +7,16 @@ package com.nvidia.rtxremix.minecraft.entity;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Quadrant;
+import com.nvidia.rtxremix.minecraft.MojangMath;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconPose;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.core.Direction;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +24,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -84,8 +87,8 @@ class CopperBeaconBlockEntityRendererTest {
                     continue;
                 }
                 matrices.pushPose();
-                matrices.rotate(
-                        CopperBeaconBlockEntityRenderer.mountingRotation(mount, forward));
+                matrices.mulPose(
+                        MojangMath.toMojang(CopperBeaconBlockEntityRenderer.mountingRotation(mount, forward)));
                 for (float yaw : angles) {
                     for (float pitch : angles) {
                         CopperBeaconPose.evaluate(mount, forward, yaw, pitch, pose);
@@ -94,14 +97,14 @@ class CopperBeaconBlockEntityRendererTest {
                         matrices.pushPose();
                         yoke.translateAndRotate(matrices);
                         head.translateAndRotate(matrices);
-                        matrices.last().pose()
+                        MojangMath.toJoml(matrices.last().pose(), new Matrix4f())
                                 .transformDirection(headDirection.set(0.0f, 0.0f, -1.0f))
                                 .normalize();
                         matrices.popPose();
 
                         matrices.pushPose();
                         lens.translateAndRotate(matrices);
-                        matrices.last().pose()
+                        MojangMath.toJoml(matrices.last().pose(), new Matrix4f())
                                 .transformDirection(lensDirection.set(0.0f, 0.0f, -1.0f))
                                 .normalize();
                         matrices.popPose();
@@ -151,9 +154,9 @@ class CopperBeaconBlockEntityRendererTest {
         ModelPart root = CopperBeaconBlockEntityRenderer
                 .getBodyTexturedModelData()
                 .bakeRoot();
-        assertTrue(root.hasChild("yoke"));
-        assertTrue(root.getChild("yoke").hasChild("head"));
-        assertFalse(root.hasChild("head"));
+        assertTrue(hasChild(root, "yoke"));
+        assertTrue(hasChild(root.getChild("yoke"), "head"));
+        assertFalse(hasChild(root, "head"));
     }
 
     @Test
@@ -290,8 +293,8 @@ class CopperBeaconBlockEntityRendererTest {
                     readBaseModelDirection(variant.get("model").getAsString());
             directions.put(
                     mount,
-                    // The same orientation Variant hands BlockModelRotation for x/y angles.
-                    Quadrant.fromXYAngles(Quadrant.parseJson(x), Quadrant.parseJson(y))
+                    BlockModelRotation.by(x, y)
+                            .actualRotation()
                             .rotate(unrotatedDirection));
         }
         return directions;
@@ -359,4 +362,13 @@ class CopperBeaconBlockEntityRendererTest {
         assertEquals(expected.z, actual.z, EPSILON, message);
     }
 
+
+    private static boolean hasChild(ModelPart part, String name) {
+        try {
+            part.getChild(name);
+            return true;
+        } catch (NoSuchElementException missing) {
+            return false;
+        }
+    }
 }

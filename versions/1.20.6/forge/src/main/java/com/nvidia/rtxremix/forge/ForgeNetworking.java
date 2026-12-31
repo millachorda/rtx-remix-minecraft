@@ -23,7 +23,7 @@ public final class ForgeNetworking {
                     .or(Channel.VersionTest.ACCEPT_MISSING)
                     .or(Channel.VersionTest.ACCEPT_VANILLA);
     private static final SimpleChannel CHANNEL = ChannelBuilder.named(
-                    ResourceLocation.fromNamespaceAndPath(
+                    new ResourceLocation(
                             MinecraftPlatform.RESOURCE_NAMESPACE, "main"))
             .networkProtocolVersion(PROTOCOL)
             .clientAcceptedVersions(COMPATIBLE_REMOTE)

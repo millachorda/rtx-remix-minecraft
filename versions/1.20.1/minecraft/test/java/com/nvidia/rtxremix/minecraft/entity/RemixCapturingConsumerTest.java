@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -56,7 +56,7 @@ class RemixCapturingConsumerTest {
                 .translate(3.0f, 4.0f, 5.0f)
                 .rotateY(0.25f);
 
-        consumer.addVertex(pose, -64.0f, 64.0f, -0.01f);
+        consumer.vertex(pose, -64.0f, 64.0f, -0.01f);
         consumer.finishOpenVertex();
 
         assertEquals(1, consumer.getVertexCount());
@@ -83,7 +83,7 @@ class RemixCapturingConsumerTest {
                 {1, 1, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}
         };
         for (float[] p : quads) {
-            consumer.addVertex(pose, p[0], p[1], p[2]);
+            consumer.vertex(pose, p[0], p[1], p[2]);
         }
         consumer.finishOpenVertex();
 
@@ -119,7 +119,7 @@ class RemixCapturingConsumerTest {
                 {0, 0, 0}, {0, 0, 1}, {0, 1, 1}, {0, 1, 0}
         };
         for (float[] p : quads) {
-            consumer.addVertex(pose, p[0], p[1], p[2]);
+            consumer.vertex(pose, p[0], p[1], p[2]);
         }
         consumer.finishOpenVertex();
 
@@ -157,7 +157,7 @@ class RemixCapturingConsumerTest {
         consumer.reinit(null, true, EntityTopology.QUADS, false);
         Matrix4f pose = new Matrix4f();
         for (int i = 0; i < 4; i++) {
-            consumer.addVertex(pose, i & 1, 0, i >> 1).setUv(0.25f, 0.5f);
+            consumer.vertex(pose, i & 1, 0, i >> 1).uv(0.25f, 0.5f);
         }
         consumer.finishOpenVertex();
 
@@ -268,12 +268,12 @@ class RemixCapturingConsumerTest {
         for (int y = 0; y < 8; y++) {
             for (int x = 0; x < 8; x++) image.setPixelRGBA(x, y, rows[y].charAt(x) == '#' ? 0xFF808080 : 0);
         }
-        return new SpriteContents(ResourceLocation.fromNamespaceAndPath("minecraft", id), new FrameSize(8, 8), image,
-                ResourceMetadata.EMPTY);
+        return new SpriteContents(new ResourceLocation("minecraft", id), new FrameSize(8, 8), image,
+                AnimationMetadataSection.EMPTY);
     }
 
     private static TextureAtlasSprite atlasSprite(SpriteContents contents) {
-        return new TextureAtlasSprite(ResourceLocation.fromNamespaceAndPath("minecraft", "textures/atlas/blocks.png"), contents, 64, 64, 16, 32) {};
+        return new TextureAtlasSprite(new ResourceLocation("minecraft", "textures/atlas/blocks.png"), contents, 64, 64, 16, 32) {};
     }
 
     /** Renders both full faces of an item card, as ItemRenderer does for a flat item. */
@@ -628,9 +628,10 @@ class RemixCapturingConsumerTest {
     void channelColorPacksArgb() {
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.addVertex(0.0f, 0.0f, 0.0f);
-        consumer.setColor(0x11, 0x22, 0x33, 0xFF);
-        consumer.setNormal(0.0f, 0.0f, 1.0f);
+        consumer.vertex(0.0f, 0.0f, 0.0f);
+        consumer.color(0x11, 0x22, 0x33, 0xFF);
+        consumer.normal(0.0f, 0.0f, 1.0f);
+        consumer.endVertex();
 
         assertEquals(0xFF112233, consumer.getColors()[0]);
     }
@@ -638,14 +639,16 @@ class RemixCapturingConsumerTest {
     @Test
     void channelColorAgreesWithPackedArgbOverload() {
         RemixCapturingConsumer channels = new RemixCapturingConsumer(null, true);
-        channels.addVertex(0.0f, 0.0f, 0.0f);
-        channels.setColor(0x11, 0x22, 0x33, 0xFF);
-        channels.setNormal(0.0f, 0.0f, 1.0f);
+        channels.vertex(0.0f, 0.0f, 0.0f);
+        channels.color(0x11, 0x22, 0x33, 0xFF);
+        channels.normal(0.0f, 0.0f, 1.0f);
+        channels.endVertex();
 
         RemixCapturingConsumer packed = new RemixCapturingConsumer(null, true);
-        packed.addVertex(0.0f, 0.0f, 0.0f);
-        packed.setColor(0xFF112233);
-        packed.setNormal(0.0f, 0.0f, 1.0f);
+        packed.vertex(0.0f, 0.0f, 0.0f);
+        packed.color(0xFF112233);
+        packed.normal(0.0f, 0.0f, 1.0f);
+        packed.endVertex();
 
         assertEquals(packed.getColors()[0], channels.getColors()[0]);
     }
@@ -774,10 +777,10 @@ class RemixCapturingConsumerTest {
         Matrix4f first = new Matrix4f();
         Matrix4f second = new Matrix4f().translate(1.0f, 0.0f, 0.0f);
         for (int i = 0; i < 3; i++) {
-            consumer.addVertex(first, i, 0.0f, 0.0f).setColor(255, 255, 255, 255);
+            consumer.vertex(first, i, 0.0f, 0.0f).color(255, 255, 255, 255);
         }
         for (int i = 0; i < 3; i++) {
-            consumer.addVertex(second, i, 0.0f, 0.0f).setColor(255, 255, 255, 255);
+            consumer.vertex(second, i, 0.0f, 0.0f).color(255, 255, 255, 255);
         }
         consumer.finishOpenVertex();
 
@@ -815,10 +818,11 @@ class RemixCapturingConsumerTest {
     void streamedVertexCarriesTheDamageTintIntoItsColour() {
         RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
 
-        consumer.addVertex(0.0f, 0.0f, 0.0f);
-        consumer.setColor(0xFFFFFFFF);
-        consumer.setOverlay(OverlayTexture.pack(0.0f, true));
-        consumer.setNormal(0.0f, 1.0f, 0.0f);
+        consumer.vertex(0.0f, 0.0f, 0.0f);
+        consumer.color(0xFFFFFFFF);
+        consumer.overlayCoords(OverlayTexture.pack(0.0f, true));
+        consumer.normal(0.0f, 1.0f, 0.0f);
+        consumer.endVertex();
 
         assertEquals(0xFFFFB2B2, consumer.getColors()[0]);
     }
@@ -831,7 +835,7 @@ class RemixCapturingConsumerTest {
     private static void emitFlatStrip(RemixCapturingConsumer consumer, Matrix4f pose,
                                       int count, int argb) {
         for (int v = 0; v < count; v++) {
-            consumer.addVertex(pose, v / 2, v % 2, 0.0f).setColor(argb);
+            consumer.vertex(pose, v / 2, v % 2, 0.0f).color(argb);
         }
     }
 
@@ -928,7 +932,7 @@ class RemixCapturingConsumerTest {
         white.finishOpenVertex();
         Matrix4f pose = new Matrix4f();
         for (int v = 0; v < 4; v++) {
-            oneRedVertex.addVertex(pose, v / 2, v % 2, 0.0f).setColor(v == 2 ? 0xFFFF0000 : 0xFFFFFFFF);
+            oneRedVertex.vertex(pose, v / 2, v % 2, 0.0f).color(v == 2 ? 0xFFFF0000 : 0xFFFFFFFF);
         }
         oneRedVertex.finishOpenVertex();
 

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 
 class HeldItemSmokeTest {
 
@@ -27,12 +27,12 @@ class HeldItemSmokeTest {
 
     @Test
     void theSwitchOnlyGovernsFirstPerson() {
-        assertTrue(HeldItemSmoke.showsFor(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, true));
-        assertFalse(HeldItemSmoke.showsFor(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, false));
-        assertFalse(HeldItemSmoke.showsFor(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, false));
+        assertTrue(HeldItemSmoke.showsFor(ItemTransforms.TransformType.FIRST_PERSON_RIGHT_HAND, true));
+        assertFalse(HeldItemSmoke.showsFor(ItemTransforms.TransformType.FIRST_PERSON_RIGHT_HAND, false));
+        assertFalse(HeldItemSmoke.showsFor(ItemTransforms.TransformType.FIRST_PERSON_LEFT_HAND, false));
         // Other entities' torches smoke like placed ones whatever the switch says.
-        assertTrue(HeldItemSmoke.showsFor(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false));
-        assertTrue(HeldItemSmoke.showsFor(ItemDisplayContext.THIRD_PERSON_LEFT_HAND, false));
+        assertTrue(HeldItemSmoke.showsFor(ItemTransforms.TransformType.THIRD_PERSON_RIGHT_HAND, false));
+        assertTrue(HeldItemSmoke.showsFor(ItemTransforms.TransformType.THIRD_PERSON_LEFT_HAND, false));
     }
 
     @Test

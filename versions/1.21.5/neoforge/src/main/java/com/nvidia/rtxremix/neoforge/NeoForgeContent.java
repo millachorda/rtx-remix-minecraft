@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.neoforge;
 
+import net.minecraft.resources.ResourceKey;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlock;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
@@ -48,7 +49,9 @@ public final class NeoForgeContent {
                 Registries.BLOCK, BEACON_ID, () -> CopperBeaconBlock.INSTANCE);
         event.register(Registries.ITEM, BEACON_ID, () -> {
             beaconItem = new BlockItem(
-                    CopperBeaconBlock.INSTANCE, new Item.Properties());
+                    CopperBeaconBlock.INSTANCE, new Item.Properties()
+                            .setId(ResourceKey.create(Registries.ITEM, BEACON_ID))
+                            .useBlockDescriptionPrefix());
             return beaconItem;
         });
         event.register(

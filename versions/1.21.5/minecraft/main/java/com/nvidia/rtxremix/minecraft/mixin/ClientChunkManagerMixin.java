@@ -4,10 +4,13 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import net.minecraft.world.level.levelgen.Heightmap;
+import java.util.Map;
 import com.nvidia.rtxremix.minecraft.terrain.WorldRendererTerrainAccess;
 import com.nvidia.rtxremix.minecraft.terrain.SkippedSectionRebuilds;
 import com.nvidia.rtxremix.minecraft.terrain.LocalChunkBatchPacing;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
+import com.nvidia.rtxremix.minecraft.terrain.SectionLeftRenderSetQueue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,7 +21,6 @@ import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.core.SectionPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
@@ -40,7 +42,7 @@ public abstract class ClientChunkManagerMixin {
      * the section builder captures every section for Remix and reports its blocks invisible
      * to vanilla, so vanilla's section buffers are empty and Remix terrain carries no baked
      * light; the rebuild would only recapture identical geometry, publish an identical page,
-     * and retire the old one. The gate is the capture gate SectionBuilderMixin latches, not
+     * and retire the old one. The gate is the capture gate the section-compiler mixin latches, not
      * whether Remix is drawing the world: vanilla has no terrain geometry to relight whenever
      * capture is on, including with world rendering toggled off or the renderer
      * uninitialized. Toggling RTX off reloads the world renderer, which rebuilds every
@@ -60,6 +62,19 @@ public abstract class ClientChunkManagerMixin {
     }
 
     /**
+     * Since 1.21.2 vanilla leaves sections of nothing but air out of the visible set, so one
+     * emptied while off screen is never compiled again and never reports its empty data.
+     * Queue it for the live check that drops its Remix terrain.
+     */
+    @Inject(method = "onSectionEmptinessChanged", at = @At("HEAD"))
+    private void rtxremix$onSectionEmptinessChanged(
+            int sectionX, int sectionY, int sectionZ, boolean empty, CallbackInfo ci) {
+        if (empty && MinecraftRuntime.isRtxEnabled()) {
+            SectionLeftRenderSetQueue.enqueueEmptyCandidate(sectionX, sectionY, sectionZ);
+        }
+    }
+
+    /**
      * A same-position reload replaces the WorldChunk's contents in place and fires no
      * CHUNK_UNLOAD, so the neighbour slots whose region snapshot holds the old content must
      * forget the column before the reload's re-flags arrive, or they would be dropped as
@@ -71,7 +86,7 @@ public abstract class ClientChunkManagerMixin {
             int x,
             int z,
             FriendlyByteBuf buf,
-            CompoundTag nbt,
+            Map<Heightmap.Types, long[]> heightmaps,
             Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> consumer,
             CallbackInfoReturnable<LevelChunk> cir) {
         if (!MinecraftRuntime.isRtxEnabled()) {
@@ -99,7 +114,7 @@ public abstract class ClientChunkManagerMixin {
             int x,
             int z,
             FriendlyByteBuf buf,
-            CompoundTag nbt,
+            Map<Heightmap.Types, long[]> heightmaps,
             Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> consumer,
             CallbackInfoReturnable<LevelChunk> cir) {
         if (LocalChunkBatchPacing.ENABLED) {
@@ -112,7 +127,7 @@ public abstract class ClientChunkManagerMixin {
             int x,
             int z,
             FriendlyByteBuf buf,
-            CompoundTag nbt,
+            Map<Heightmap.Types, long[]> heightmaps,
             Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> consumer,
             CallbackInfoReturnable<LevelChunk> cir) {
         if (LocalChunkBatchPacing.ENABLED) {

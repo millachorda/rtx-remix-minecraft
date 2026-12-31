@@ -25,15 +25,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.imageio.ImageIO;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Every option row on the settings screens is a vanilla widget of fixed width
  * that draws {@code "<label>: <value>"} once, and text wider than the widget
  * scrolls as a marquee that clips the label at whichever edge it has reached.
- * The English strings are therefore authored to fit at the widest value each
- * row can show, and this test measures them with the default font's real
- * glyph advances, read from the Minecraft jar on the test classpath.
+ * The strings of every shipped language are therefore authored to fit at the
+ * widest value each row can show, and this test measures them with the
+ * default font's real glyph advances, read from the Minecraft jar on the test
+ * classpath.
  */
 class SettingsRowWidthTest {
 
@@ -61,7 +63,10 @@ class SettingsRowWidthTest {
      */
     private static final int FULL_WIDTH_OPTION_WIDTH = 310;
     private static final int FULL_WIDTH_OPTION_TEXT_WIDTH = FULL_WIDTH_OPTION_WIDTH - 2 * WIDGET_TEXT_MARGIN;
-    private static final Set<String> FULL_WIDTH_ROWS = Set.of("rtxremix.setting.framerate.unfocused");
+    private static final Set<String> FULL_WIDTH_ROWS = Set.of(
+            "rtxremix.setting.framerate.unfocused",
+            // RtxSettingsCategoryScreen.addProfileRow builds the profile button 310 px wide.
+            "rtxremix.setting.performance.profile");
 
     private static final String LABEL_PREFIX = "rtxremix.setting.";
     private static final String TOOLTIP_SUFFIX = ".tip";
@@ -71,13 +76,23 @@ class SettingsRowWidthTest {
      * The widest value text each option row can display, as
      * {@link RtxOptionFactory} formats it at the ends of the range declared in
      * {@link RtxSettingsFactory}. A row missing here fails the test rather than
-     * going unmeasured.
+     * going unmeasured. The English values are used for every language: they
+     * are at least as wide as the translations shipped so far.
      */
     private static final Map<String, String> WIDEST_VALUE = Map.ofEntries(
+            entry("rtxremix.setting.performance.profile", "Auto (Medium)"),
+            entry("rtxremix.setting.quality.graphicsPreset", "Medium"),
+            entry("rtxremix.setting.dlss.quality", "Performance"),
             entry("rtxremix.setting.dist.autoFade", "OFF"),
             entry("rtxremix.setting.dist.light", "Auto"),
             entry("rtxremix.setting.dist.entity", "Auto"),
             entry("rtxremix.setting.light.reach", "256"),
+            entry("rtxremix.setting.dlss.frameGeneration", "OFF"),
+            entry("rtxremix.setting.dlss.generatedFrames", "5"),
+            entry("rtxremix.setting.dlss.reflex", "2"),
+            entry("rtxremix.setting.terrain.occlusionCull", "OFF"),
+            entry("rtxremix.setting.terrain.farLod", "OFF"),
+            entry("rtxremix.setting.terrain.fullDetailDistance", "32"),
             entry("rtxremix.setting.framerate.unfocused", "Unlimited"),
             entry("rtxremix.setting.sky.enabled", "OFF"),
             entry("rtxremix.setting.sky.ambient", "OFF"),
@@ -100,12 +115,12 @@ class SettingsRowWidthTest {
             entry("rtxremix.setting.post.highLightAdaptation", "10.00"));
 
     private final DefaultFont font = DefaultFont.load();
-    private final Map<String, String> lang = loadLang();
 
-    @Test
-    void everyOptionRowFitsItsWidgetAtItsWidestValue() {
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "es_es"})
+    void everyOptionRowFitsItsWidgetAtItsWidestValue(String locale) {
         List<String> failures = new ArrayList<>();
-        for (Map.Entry<String, String> label : settingLabels().entrySet()) {
+        for (Map.Entry<String, String> label : settingLabels(locale).entrySet()) {
             if (label.getKey().startsWith(BLOCK_LIGHT_NAME_PREFIX)) {
                 continue;
             }
@@ -117,58 +132,112 @@ class SettingsRowWidthTest {
             int textWidth = FULL_WIDTH_ROWS.contains(label.getKey())
                     ? FULL_WIDTH_OPTION_TEXT_WIDTH : OPTION_TEXT_WIDTH;
             if (width > textWidth) {
-                failures.add(String.format("%s is %d px, %d over: \"%s\"",
-                        label.getKey(), width, width - textWidth, row));
+                failures.add(String.format("%s %s is %d px, %d over: \"%s\"",
+                        locale, label.getKey(), width, width - textWidth, row));
             }
         }
         assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 
-    @Test
-    void everyBlockLightNameFitsItsColumn() {
-        for (Map.Entry<String, String> label : settingLabels().entrySet()) {
+    /**
+     * Rows whose values are translated names rather than numbers, measured with each
+     * locale's own value text, since a translation can be wider than the English value
+     * {@link #WIDEST_VALUE} registers.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "es_es"})
+    void everyNamedValueFitsInItsLocale(String locale) {
+        Map<String, String> lang = loadLang(locale);
+        Map<String, List<String>> namedValues = Map.of(
+                "rtxremix.setting.quality.graphicsPreset", List.of(RtxOptionFactory.GRAPHICS_PRESET_NAMES),
+                "rtxremix.setting.dlss.quality", List.of(RtxOptionFactory.DLSS_QUALITY_NAMES));
+        List<String> failures = new ArrayList<>();
+        for (Map.Entry<String, List<String>> row : namedValues.entrySet()) {
+            for (String valueKey : row.getValue()) {
+                String value = lang.get(valueKey);
+                assertNotNull(value, locale + " " + valueKey + " has no text");
+                String text = lang.get(row.getKey()) + ": " + value;
+                if (font.width(text) > OPTION_TEXT_WIDTH) {
+                    failures.add(locale + " \"" + text + "\" is " + font.width(text) + " px");
+                }
+            }
+        }
+        String profileLabel = lang.get("rtxremix.setting.performance.profile");
+        for (PerformanceProfile profile : PerformanceProfile.values()) {
+            String name = lang.get(RtxSettingsCategoryScreen.profileValueKey(profile));
+            assertNotNull(name, locale + " has no name for profile " + profile);
+            List<String> values = new ArrayList<>();
+            if (profile == PerformanceProfile.AUTO) {
+                for (PerformanceProfile tier : PerformanceProfile.values()) {
+                    if (tier.concrete()) {
+                        values.add(String.format(lang.get("rtxremix.settings.value.profile.autoResolved"),
+                                lang.get(RtxSettingsCategoryScreen.profileValueKey(tier))));
+                    }
+                }
+            } else {
+                values.add(name);
+            }
+            for (String value : values) {
+                String text = profileLabel + ": " + value;
+                if (font.width(text) > FULL_WIDTH_OPTION_TEXT_WIDTH) {
+                    failures.add(locale + " \"" + text + "\" is " + font.width(text) + " px");
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "es_es"})
+    void everyBlockLightNameFitsItsColumn(String locale) {
+        for (Map.Entry<String, String> label : settingLabels(locale).entrySet()) {
             if (!label.getKey().startsWith(BLOCK_LIGHT_NAME_PREFIX)) {
                 continue;
             }
             int width = font.width(label.getValue());
             assertTrue(width <= BLOCK_LIGHT_NAME_WIDTH, String.format(
-                    "%s is %d px wide: \"%s\"", label.getKey(), width, label.getValue()));
+                    "%s %s is %d px wide: \"%s\"", locale, label.getKey(), width, label.getValue()));
         }
     }
 
-    @Test
-    void everyButtonLabelFitsItsWidget() {
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "es_es"})
+    void everyButtonLabelFitsItsWidget(String locale) {
+        Map<String, String> lang = loadLang(locale);
         for (Map.Entry<String, Integer> button : BUTTON_WIDTHS.entrySet()) {
             String label = lang.get(button.getKey());
-            assertNotNull(label, button.getKey() + " has no label");
+            assertNotNull(label, locale + " " + button.getKey() + " has no label");
             int width = font.width(label);
             int textWidth = button.getValue() - 2 * WIDGET_TEXT_MARGIN;
-            assertTrue(width <= textWidth, String.format("%s is %d px, %d over: \"%s\"",
-                    button.getKey(), width, width - textWidth, label));
+            assertTrue(width <= textWidth, String.format("%s %s is %d px, %d over: \"%s\"",
+                    locale, button.getKey(), width, width - textWidth, label));
         }
     }
 
-    @Test
-    void everyRegisteredWidestValueBelongsToALabel() {
+    @ParameterizedTest
+    @ValueSource(strings = {"en_us", "es_es"})
+    void everyRegisteredWidestValueBelongsToALabel(String locale) {
+        Map<String, String> lang = loadLang(locale);
         for (String key : WIDEST_VALUE.keySet()) {
-            assertTrue(lang.containsKey(key), key + " is registered here but has no label");
+            assertTrue(lang.containsKey(key),
+                    locale + " " + key + " is registered here but has no label");
         }
     }
 
-    private Map<String, String> settingLabels() {
+    private static Map<String, String> settingLabels(String locale) {
         Map<String, String> labels = new HashMap<>();
-        for (Map.Entry<String, String> line : lang.entrySet()) {
+        for (Map.Entry<String, String> line : loadLang(locale).entrySet()) {
             String key = line.getKey();
             if (key.startsWith(LABEL_PREFIX) && !key.endsWith(TOOLTIP_SUFFIX)) {
                 labels.put(key, line.getValue());
             }
         }
-        assertFalse(labels.isEmpty(), "no " + LABEL_PREFIX + "* labels in en_us.json");
+        assertFalse(labels.isEmpty(), "no " + LABEL_PREFIX + "* labels in " + locale + ".json");
         return labels;
     }
 
-    private static Map<String, String> loadLang() {
-        JsonObject json = readJson("/assets/rtx-remix-renderer/lang/en_us.json");
+    private static Map<String, String> loadLang(String locale) {
+        JsonObject json = readJson("/assets/rtx-remix-renderer/lang/" + locale + ".json");
         Map<String, String> lang = new HashMap<>();
         for (Map.Entry<String, JsonElement> line : json.entrySet()) {
             lang.put(line.getKey(), line.getValue().getAsString());

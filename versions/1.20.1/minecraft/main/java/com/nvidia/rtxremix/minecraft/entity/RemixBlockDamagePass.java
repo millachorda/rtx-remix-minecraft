@@ -171,9 +171,8 @@ public final class RemixBlockDamagePass {
      * rotated into the frame of the face its normal selects, is the texture coordinate,
      * and the model's own atlas coordinates and shaded colour are discarded.
      *
-     * <p>Vanilla's consumer is not reused because it hands its delegate the normal before
-     * the texture coordinate, and {@link RemixCapturingConsumer} closes a vertex at its
-     * normal. This one delivers the coordinate first.
+     * <p>Vanilla's consumer is not reused because it is built anew per pose; one instance
+     * of this serves every block.
      */
     static final class CrackProjector implements VertexConsumer {
         private final Quaternionf[] faceRotations = new Quaternionf[Direction.values().length];
@@ -194,47 +193,62 @@ public final class RemixBlockDamagePass {
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            target.addVertex(x, y, z);
+        public VertexConsumer vertex(double x, double y, double z) {
+            this.x = (float) x;
+            this.y = (float) y;
+            this.z = (float) z;
+            target.vertex(x, y, z);
             return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            target.setColor(0xFFFFFFFF);
+        public VertexConsumer color(int red, int green, int blue, int alpha) {
+            target.color(0xFFFFFFFF);
             return this;
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v) {
+        public VertexConsumer uv(float u, float v) {
             return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v) {
-            target.setUv1(u, v);
+        public VertexConsumer overlayCoords(int u, int v) {
+            target.overlayCoords(u, v);
             return this;
         }
 
         @Override
-        public VertexConsumer setUv2(int u, int v) {
-            target.setUv2(u, v);
+        public VertexConsumer uv2(int u, int v) {
+            target.uv2(u, v);
             return this;
         }
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
+        public VertexConsumer normal(float x, float y, float z) {
             Direction face = Direction.getNearest(x, y, z);
             projected.set(this.x, this.y, this.z)
                     .rotateY(Mth.PI)
                     .rotateX(-Mth.HALF_PI)
                     .rotate(faceRotations[face.ordinal()]);
-            target.setUv(-projected.x, -projected.y);
-            target.setNormal(x, y, z);
+            target.uv(-projected.x, -projected.y);
+            target.normal(x, y, z);
             return this;
+        }
+
+        @Override
+        public void endVertex() {
+            target.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {
+            target.defaultColor(red, green, blue, alpha);
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            target.unsetDefaultColor();
         }
     }
 }

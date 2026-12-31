@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.terrain.capture;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager;
+import com.nvidia.rtxremix.minecraft.terrain.FarCanopyBlocks;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.light.LightEntry;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
@@ -359,6 +360,7 @@ public final class BlockQuadEmitter {
             lz += (float) modelOffset.z;
         }
 
+        writer.setBlockFlags(FarCanopyBlocks.blockFlags(state));
         BakedModel model = blockRenderManager.getBlockModel(state);
         String layerName = classifyBlockLayer(state);
 

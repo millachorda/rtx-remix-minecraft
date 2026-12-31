@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.mojang.blaze3d.platform.FramerateLimitTracker;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
@@ -26,12 +27,12 @@ import org.spongepowered.asm.mixin.injection.At;
  * {@code rtx.conf} enables {@code rtx.enableInputQueuePing}, which keeps the
  * window responsive at every setting.
  */
-@Mixin(Minecraft.class)
+@Mixin(FramerateLimitTracker.class)
 public abstract class UnfocusedFramerateMixin {
 
     @ModifyReturnValue(method = "getFramerateLimit()I", at = @At("RETURN"))
     private int rtxremix$capWhileUnfocused(int limit) {
-        if (((Minecraft) (Object) this).isWindowActive()) {
+        if (Minecraft.getInstance().isWindowActive()) {
             return limit;
         }
         // A benchmark measures renderer throughput and must not be throttled

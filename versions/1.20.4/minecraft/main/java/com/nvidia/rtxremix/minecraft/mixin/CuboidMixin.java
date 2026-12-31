@@ -10,7 +10,8 @@ import com.nvidia.rtxremix.minecraft.entity.EntityRenderContext;
 import com.nvidia.rtxremix.minecraft.entity.RemixCapturingConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SpriteCoordinateExpander;
-import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.FastColor;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Intercepts {@code ModelPart.Cube.compile()} so a cuboid reaches the Remix
+ * Intercepts {@code ModelPart.Cuboid.renderCuboid()} so a cuboid reaches the Remix
  * capture as the immutable object it is rather than as expanded vertices.
  *
  * <p>When the active {@link VertexConsumer} is a {@link RemixCapturingConsumer}
@@ -33,25 +34,25 @@ public class CuboidMixin {
 
     @Shadow
     @Final
-    public ModelPart.Polygon[] polygons;
+    private ModelPart.Polygon[] polygons;
 
     @Inject(method = "compile", at = @At("HEAD"), cancellable = true)
     private void rtxremix$onRenderCuboid(PoseStack.Pose entry, VertexConsumer vertexConsumer,
-                                          int light, int overlay, int color,
+                                          int light, int overlay,
+                                          float red, float green, float blue, float alpha,
                                           CallbackInfo ci) {
-        // Sprite-atlas models (chests, beds, banners, shields, pots) and paletted
-        // textures draw through a wrapper whose only behaviour is remapping UVs into
-        // the sprite's rectangle.
+        // Sprite-atlas models (chests, beds, banners, shields, pots) draw through a
+        // wrapper whose only behaviour is remapping UVs into the sprite's rectangle.
         // The capture reproduces that remap when it rebuilds the cuboid, so the
         // wrapper is looked through and the sprite travels with the part: one cuboid
         // is baked once and painted with many sprites, so the sprite is part of the
-        // part's identity. A wrapper around anything else, such as the sheeted
-        // decal a crumbling overlay draws through, is left to vanilla.
+        // part's identity. A wrapper around anything else, such as the glint union
+        // ItemRenderer builds, is left to vanilla.
         VertexConsumer target = vertexConsumer;
-        UvMapping sprite = null;
+        TextureAtlasSprite sprite = null;
         if (target instanceof SpriteCoordinateExpander wrapped) {
-            sprite = wrapped.mapping();
-            target = wrapped.delegate();
+            sprite = wrapped.sprite;
+            target = wrapped.delegate;
         }
         if (!(target instanceof RemixCapturingConsumer consumer)) {
             return;
@@ -69,7 +70,10 @@ public class CuboidMixin {
         // Folded before capture: the tint is an instance property downstream, so a
         // damage or priming flash is a per-instance update, never a new mesh.
         consumer.acceptCuboid(this.polygons,
-                RemixCapturingConsumer.applyEntityOverlay(color, overlay),
+                RemixCapturingConsumer.applyEntityOverlay(
+                        FastColor.ARGB32.color((int) (alpha * 255), (int) (red * 255),
+                                (int) (green * 255), (int) (blue * 255)),
+                        overlay),
                 entry.pose(),
                 sprite);
 

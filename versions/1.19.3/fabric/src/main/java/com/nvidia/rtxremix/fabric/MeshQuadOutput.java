@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.fabric;
 
 import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadView;
 
@@ -38,6 +39,33 @@ public final class MeshQuadOutput implements Consumer<QuadView> {
 
     @Override
     public void accept(QuadView quad) {
-        emitter.copyFrom(quad).emit();
+        if (emitter instanceof FabricRenderContext.CapturingQuadEmitter) {
+            copy(quad, emitter);
+        } else {
+            quad.copyTo(emitter);
+        }
+        emitter.emit();
+    }
+
+    // shortcut: copies sprite layer 0 only; the capture takes one texture per quad.
+    /** Copies {@code source} through the public accessors, for targets Indigo cannot write into. */
+    public static void copy(QuadView source, MutableQuadView target) {
+        for (int v = 0; v < 4; v++) {
+            target.pos(v, source.x(v), source.y(v), source.z(v));
+            target.spriteColor(v, 0, source.spriteColor(v, 0));
+            target.sprite(v, 0, source.spriteU(v, 0), source.spriteV(v, 0));
+            target.lightmap(v, source.lightmap(v));
+            if (target instanceof FabricRenderContext.CapturingQuadEmitter capture) {
+                capture.clearNormal(v);
+            }
+            if (source.hasNormal(v)) {
+                target.normal(v, source.normalX(v), source.normalY(v), source.normalZ(v));
+            }
+        }
+        target.nominalFace(source.nominalFace());
+        target.cullFace(source.cullFace());
+        target.material(source.material());
+        target.colorIndex(source.colorIndex());
+        target.tag(source.tag());
     }
 }

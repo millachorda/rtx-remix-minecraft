@@ -8,13 +8,10 @@ import com.nvidia.rtxremix.minecraft.light.HeldLightState;
 import com.nvidia.rtxremix.minecraft.particle.ParticleTint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -26,6 +23,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.mixin.ParticleManagerAccessor;
+import net.minecraft.client.renderer.LightTexture;
 import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
@@ -35,10 +33,10 @@ import org.joml.Vector3fc;
  * Draws the lit effects of a hand-held item into the Remix capture: its
  * {@link HeldItemFlame} and the {@link HeldItemSmoke} above it.
  *
- * <p>Runs from the item renderer once the item's block-space pose is on the
- * matrix stack, so one hook serves the first-person view model, the local
- * player's hidden shadow model, other players and any mob or armor stand with a
- * torch in hand. The quads go through the same capture provider as the item,
+ * <p>Runs from {@link RemixVertexConsumerProvider} once the item's
+ * quads are written with its block-space pose on the matrix stack, so one hook
+ * serves the first-person view model, the local player's hidden shadow model,
+ * other players and any mob or armor stand with a torch in hand. The quads go through the same capture provider as the item,
  * on an emissive layer over the particle atlas, and the submitter gives that
  * layer the particle pipeline's own material, so a held flame and a placed
  * flame are lit by the same numbers.
@@ -77,20 +75,20 @@ public final class HeldItemEffectsRenderer {
      * active, {@code mode} is a hand, the item carries a lit element, and that
      * element is burning in its holder's hand, see {@link HeldLightState}.
      *
-     * @param matrices  the item renderer's stack, with the item's block-space
-     *                  pose on top; left as found
-     * @param model     the item's baked model, whose display transform for
-     *                  {@code mode} is part of that pose
+     * @param matrices  the item renderer's stack, with the item's block-space pose on
+     *                  top; left as found
+     * @param displayScale the scale of the item model's display transform for
+     *                  {@code mode}, which is part of that pose
      */
     public static void render(ItemStack stack, ItemDisplayContext mode,
-                              PoseStack matrices, MultiBufferSource consumers,
-                              BakedModel model) {
+                              PoseStack matrices, RemixVertexConsumerProvider consumers,
+                              float displayScale) {
         EntityRenderContext context = EntityRenderContext.get();
         if (!context.isRemixPass() || !HeldItemFlame.isHandMode(mode)) return;
         SimpleParticleType flameParticle = HeldItemFlame.particleFor(stack);
         if (flameParticle == null) return;
         // Null outside a hand: an item_display posed with a hand transform reaches
-        // this hook with no HeldItemRenderer above it. Nothing in HeldLightState
+        // this hook with no living holder recorded for its item. Nothing in HeldLightState
         // can put out a prop, so it burns.
         LivingEntity holder = (LivingEntity) context.getHeldItemHolder();
         if (holder != null && !HeldLightState.isLit(holder, stack)) return;
@@ -103,7 +101,7 @@ public final class HeldItemEffectsRenderer {
 
         Quaternionfc facing = client.gameRenderer.getMainCamera().rotation();
         Quaternionfc frame = HeldItemFlame.riseFrame(mode, facing);
-        double ticks = client.level.getGameTime() + client.getTimer().getGameTimeDeltaPartialTick(false);
+        double ticks = client.level.getGameTime() + client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float phase = mode.ordinal();
         float cameraOffset = HeldItemFlame.cameraOffset(mode);
         // Null when the capture does not know where the eye is; the poses then stay at depth 1.
@@ -113,7 +111,6 @@ public final class HeldItemEffectsRenderer {
         // A hand draws its item scaled down (item/generated: 0.68 in first person,
         // 0.55 in third). The flame and smoke are world-sized, so the poses divide
         // that scale back out.
-        float displayScale = model.getTransforms().getTransform(mode).scale.x;
         VertexConsumer buffer = consumers.getBuffer(EFFECT_LAYER);
 
         matrices.pushPose();

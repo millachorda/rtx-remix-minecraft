@@ -34,7 +34,7 @@ abstract class WeightedBakedModelForgeMixin implements ForgeModelComposition {
     @Override
     public boolean rtxremix$hasCustomChildren() {
         for (WeightedEntry.Wrapper<BakedModel> entry : list) {
-            if (ForgeTerrainHooks.requiresExtendedModel(entry.data())) {
+            if (ForgeTerrainHooks.requiresExtendedModel(entry.getData())) {
                 return true;
             }
         }

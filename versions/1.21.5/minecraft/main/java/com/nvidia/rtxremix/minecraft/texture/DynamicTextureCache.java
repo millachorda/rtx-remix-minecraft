@@ -76,6 +76,9 @@ public final class DynamicTextureCache {
      */
     private static final Map<AbstractTexture, ResourceLocation> TEXTURE_IDS =
             Collections.synchronizedMap(new WeakHashMap<>());
+    /** Glyph atlas textures whose mirrors {@link #clearAll} releases; held weakly. */
+    private static final Map<GlyphPageMirror.Owner, Boolean> GLYPH_OWNERS =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static long nextVersion = 1L;
 
     // ---- Called from TextureManagerMixin ----
@@ -97,6 +100,12 @@ public final class DynamicTextureCache {
     /** Registers the mirror of a glyph page under the id {@code FontStorage} gave it. */
     public static void onRegisterGlyphPage(ResourceLocation id, GlyphPageMirror page) {
         GLYPH_PAGES.put(id, page);
+    }
+
+    /** Registers a glyph page by its owning texture, so {@link #clearAll} can drop its mirror. */
+    public static void onRegisterGlyphPage(ResourceLocation id, GlyphPageMirror.Owner owner) {
+        GLYPH_OWNERS.put(owner, Boolean.TRUE);
+        onRegisterGlyphPage(id, owner.rtxremix$glyphPageMirror());
     }
 
     // ---- Called from upload-time mixins ----
@@ -146,6 +155,23 @@ public final class DynamicTextureCache {
         }
     }
 
+    /**
+     * Drops everything: every snapshot, every texture registration, and every glyph page
+     * mirror, for a session in which RTX Remix is disabled and nothing will read them.
+     * Versions keep counting, so nothing captured later is masked by an older snapshot.
+     */
+    public static void clearAll() {
+        CACHE.clear();
+        GLYPH_PAGES.clear();
+        TEXTURE_IDS.clear();
+        synchronized (GLYPH_OWNERS) {
+            for (GlyphPageMirror.Owner owner : GLYPH_OWNERS.keySet()) {
+                owner.rtxremix$releaseGlyphPageMirror();
+            }
+            GLYPH_OWNERS.clear();
+        }
+    }
+
     // ---- Internal helpers ----
 
     /**
@@ -185,10 +211,11 @@ public final class DynamicTextureCache {
     private static Pixels extractPixels(NativeImage image) {
         int w = image.getWidth();
         int h = image.getHeight();
+        int[] pixels = image.getPixelsABGR();
         byte[] out = new byte[w * h * 4];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int abgr = image.getPixelRGBA(x, y);
+                int abgr = pixels[y * w + x];
                 int idx = (y * w + x) * 4;
                 out[idx]     = (byte)  (abgr         & 0xFF);
                 out[idx + 1] = (byte) ((abgr >>  8)  & 0xFF);

@@ -9,6 +9,7 @@ import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.tags.FluidTags;
@@ -54,7 +55,7 @@ public final class WaterRapidParticleSpawner {
             return;
         }
 
-        RandomSource random = world.random;
+        RandomSource random = world.getRandom();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         SpawnBudget budget = currentTickBudget(world);
         if (!budget.hasRemaining()) {

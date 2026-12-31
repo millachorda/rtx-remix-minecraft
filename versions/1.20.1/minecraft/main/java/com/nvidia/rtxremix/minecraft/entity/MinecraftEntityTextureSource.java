@@ -156,7 +156,7 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
         Object platformKey = key.platformKey();
         return platformKey instanceof ResourceLocation
                 ? (ResourceLocation) platformKey
-                : ResourceLocation.fromNamespaceAndPath(key.namespace(), key.path());
+                : new ResourceLocation(key.namespace(), key.path());
     }
 
     private static byte[] abgrToRgba(NativeImage image) {

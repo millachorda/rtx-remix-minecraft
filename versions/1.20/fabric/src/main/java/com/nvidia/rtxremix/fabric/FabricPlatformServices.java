@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.fabric;
@@ -34,7 +34,7 @@ public final class FabricPlatformServices implements MinecraftPlatform.Services 
 
     @Override
     public Path modRoot() {
-        return container().getRootPaths().getFirst();
+        return container().getRootPaths().get(0);
     }
 
     @Override

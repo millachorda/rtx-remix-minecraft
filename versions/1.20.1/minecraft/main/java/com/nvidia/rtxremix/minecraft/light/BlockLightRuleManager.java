@@ -261,7 +261,7 @@ public final class BlockLightRuleManager {
     }
 
     static ResourceLocation id(String namespace, String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, RESOURCE_PATH + "/" + path);
+        return new ResourceLocation(namespace, RESOURCE_PATH + "/" + path);
     }
 
     private static BlockLightKey key(BlockPos pos, ResourceLocation ruleId, int index) {
@@ -350,9 +350,9 @@ public final class BlockLightRuleManager {
             for (JsonElement element : blockArray) {
                 String value = element.getAsString();
                 if (value.startsWith("#")) {
-                    tags.add(TagKey.create(Registries.BLOCK, ResourceLocation.parse(value.substring(1))));
+                    tags.add(TagKey.create(Registries.BLOCK, new ResourceLocation(value.substring(1))));
                 } else {
-                    ResourceLocation blockId = ResourceLocation.parse(value);
+                    ResourceLocation blockId = new ResourceLocation(value);
                     blocks.add(blockId);
                 }
             }

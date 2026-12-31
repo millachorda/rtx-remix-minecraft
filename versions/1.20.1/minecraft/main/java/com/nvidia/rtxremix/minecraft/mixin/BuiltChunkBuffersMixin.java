@@ -36,7 +36,7 @@ import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
  * {@code getBuffer(layer)}; that returns a shared scratch buffer per layer here instead of
  * null, so the upload lands harmlessly in a buffer nothing draws.
  */
-@Mixin(net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.RenderChunk.class)
+@Mixin(ChunkRenderDispatcher.RenderChunk.class)
 public abstract class BuiltChunkBuffersMixin {
 
     /** Per-layer scratch buffers for the toggle window; created on the render thread at first need. */

@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="21.1.265"
+loaderVersion="[1,)"
 license="Apache-2.0"
 
 [[mixins]]
@@ -10,20 +10,21 @@ config="rtx-remix-renderer.neoforge.mixins.json"
 
 [[mods]]
 modId="rtx_remix_renderer"
-version="1.0.0"
+version="${version}"
 displayName="RTX Remix for Minecraft"
-description="RTX Remix integration for Minecraft 1.21"
+description='''Renders Minecraft through NVIDIA RTX Remix path tracing.
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.'''
 
 [[dependencies.rtx_remix_renderer]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.265,)"
+versionRange="${loaderVersionRange}"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.rtx_remix_renderer]]
 modId="minecraft"
 type="required"
-versionRange="[1.21,1.21.1)"
+versionRange="${minecraftVersionRange}"
 ordering="NONE"
 side="BOTH"

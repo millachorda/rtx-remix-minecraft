@@ -14,19 +14,19 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 /** Native options list for one RTX settings category. */
-final class RtxSettingsCategoryScreen extends OptionsSubScreen {
+final class RtxSettingsCategoryScreen extends RtxOptionsSubScreen {
 
     private final RtxSettings settings;
     private final Runnable saveSettings;
     private final SettingCategory category;
+    private Button profileButton;
+    private PerformanceProfile shownProfile;
 
     RtxSettingsCategoryScreen(
             Screen parent,
@@ -75,7 +75,14 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
 
             List<OptionInstance<?>> options = new ArrayList<>();
             for (RtxSetting<?> setting : groupSettings) {
+                if (PerformanceProfile.SETTING_ID.equals(setting.id())) {
+                    addProfileRow();
+                    continue;
+                }
                 options.add(RtxOptionFactory.toOption(setting));
+            }
+            if (options.isEmpty()) {
+                continue;
             }
             if (fullWidthRows(group)) {
                 options.forEach(this.list::addBig);
@@ -85,16 +92,91 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
         }
     }
 
+    /**
+     * The profile row: a full-width button that cycles Auto, Low, Medium, High, Ultra. A click
+     * applies the next profile's bundle once and reopens this page, so every row below shows
+     * the values it set. Custom is never chosen here; it is what a hand edit leaves.
+     */
+    private void addProfileRow() {
+        PerformanceProfiles profiles = settings.performanceProfiles();
+        if (profiles == null) {
+            return;
+        }
+        shownProfile = profiles.selected();
+        profileButton = Button.builder(profileMessage(profiles), button -> cycleProfile(profiles))
+                .tooltip(profileTooltip(profiles))
+                .width(310)
+                .build();
+        this.list.addSmall(profileButton, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void cycleProfile(PerformanceProfiles profiles) {
+        PerformanceProfile next = nextProfile(profiles.selected());
+        // Commit pending slider values first, so they do not land over the new bundle.
+        this.list.applyUnsavedChanges();
+        ((RtxSetting<Integer>) settings.byId(PerformanceProfile.SETTING_ID)).apply(next.ordinal());
+        if (saveSettings != null) {
+            saveSettings.run();
+        }
+        this.minecraft.setScreen(
+                new RtxSettingsCategoryScreen(this.lastScreen, settings, saveSettings, category));
+    }
+
+    static PerformanceProfile nextProfile(PerformanceProfile current) {
+        return switch (current) {
+            case AUTO -> PerformanceProfile.LOW;
+            case LOW -> PerformanceProfile.MEDIUM;
+            case MEDIUM -> PerformanceProfile.HIGH;
+            case HIGH -> PerformanceProfile.ULTRA;
+            case ULTRA, CUSTOM -> PerformanceProfile.AUTO;
+        };
+    }
+
+    private static Component profileMessage(PerformanceProfiles profiles) {
+        PerformanceProfile selected = profiles.selected();
+        Component value = selected == PerformanceProfile.AUTO
+                ? Component.translatable("rtxremix.settings.value.profile.autoResolved",
+                        Component.translatable(profileValueKey(profiles.effective())))
+                : Component.translatable(profileValueKey(selected));
+        return Component.translatable("rtxremix.setting.performance.profile")
+                .append(": ").append(value);
+    }
+
+    static String profileValueKey(PerformanceProfile profile) {
+        return "rtxremix.settings.value.profile." + profile.id();
+    }
+
+    private static Tooltip profileTooltip(PerformanceProfiles profiles) {
+        String gpu = com.nvidia.rtxremix.minecraft.RemixSupport.gpuName();
+        return Tooltip.create(CommonComponents.joinLines(
+                Component.translatable("rtxremix.setting.performance.profile.tip"),
+                Component.translatable("rtxremix.settings.profile.detected",
+                        gpu.isEmpty() ? Component.translatable("rtxremix.settings.profile.unknownGpu")
+                                : Component.literal(gpu),
+                        Component.translatable(profileValueKey(
+                                RtxSettingsFactory.autoProfile())))));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        PerformanceProfiles profiles = settings.performanceProfiles();
+        if (profileButton != null && profiles != null && profiles.selected() != shownProfile) {
+            shownProfile = profiles.selected();
+            profileButton.setMessage(profileMessage(profiles));
+        }
+    }
+
     @Override
     protected void addFooter() {
-        LinearLayout footer = LinearLayout.horizontal().spacing(8);
-        footer.addChild(Button.builder(
-                        Component.translatable("rtxremix.settings.reset"), button -> confirmReset())
-                .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.reset.tip")))
-                .width(98)
-                .build());
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
-        this.layout.addToFooter(footer);
+        this.addFooterButtons(
+                Button.builder(
+                                Component.translatable("rtxremix.settings.reset"), button -> confirmReset())
+                        .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.reset.tip")))
+                        .width(98)
+                        .build(),
+                Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
     }
 
     private void confirmReset() {
@@ -120,7 +202,13 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
     }
 
     private void resetCurrentScreen() {
-        for (SettingGroup group : resettableGroups(category)) {
+        // The profile group last, so the bundle of its default (Auto) is what the
+        // other groups' settings end on.
+        List<SettingGroup> groups = new ArrayList<>(resettableGroups(category));
+        if (groups.remove(SettingGroup.PERFORMANCE_PROFILE)) {
+            groups.add(SettingGroup.PERFORMANCE_PROFILE);
+        }
+        for (SettingGroup group : groups) {
             settings.resetGroup(group);
         }
     }

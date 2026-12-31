@@ -13,7 +13,7 @@ import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import net.minecraft.client.renderer.SectionOcclusionGraph.Node;
+import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;
 
 /**
  * The reached-section set of a visibility walk, as flat arrays reused across walks.
@@ -34,8 +34,8 @@ import net.minecraft.client.renderer.SectionOcclusionGraph.Node;
  * <p>Single writer at a time, as vanilla's set: the visibility thread fills it, then the
  * render thread owns it after publication.
  */
-public final class ReachedChunkSet extends LinkedHashSet<Node> {
-    private Node[] order;
+public final class ReachedChunkSet extends LinkedHashSet<RenderChunkInfo> {
+    private RenderChunkInfo[] order;
     private int count;
     private int[] stamp;
     private long[] originAtIndex;
@@ -43,7 +43,7 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
 
     public ReachedChunkSet(int chunkCount) {
         super(0);
-        order = new Node[Math.max(64, chunkCount / 8)];
+        order = new RenderChunkInfo[Math.max(64, chunkCount / 8)];
         stamp = new int[Math.max(1, chunkCount)];
         originAtIndex = new long[Math.max(1, chunkCount)];
     }
@@ -60,12 +60,12 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
     }
 
     @Override
-    public boolean add(Node info) {
-        int index = info.section.index;
+    public boolean add(RenderChunkInfo info) {
+        int index = info.chunk.index;
         if (index < 0 || index >= stamp.length) {
             throw new IllegalArgumentException("Section index " + index + " outside storage of " + stamp.length);
         }
-        long origin = info.section.getOrigin().asLong();
+        long origin = info.chunk.getOrigin().asLong();
         if (stamp[index] == walk && originAtIndex[index] == origin) {
             return false;
         }
@@ -80,12 +80,12 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
 
     @Override
     public boolean contains(Object o) {
-        if (!(o instanceof Node info)) {
+        if (!(o instanceof RenderChunkInfo info)) {
             return false;
         }
-        int index = info.section.index;
+        int index = info.chunk.index;
         return index >= 0 && index < stamp.length && stamp[index] == walk
-                && originAtIndex[index] == info.section.getOrigin().asLong();
+                && originAtIndex[index] == info.chunk.getOrigin().asLong();
     }
 
     @Override
@@ -99,7 +99,7 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
     }
 
     @Override
-    public Iterator<Node> iterator() {
+    public Iterator<RenderChunkInfo> iterator() {
         return new Iterator<>() {
             private int next;
 
@@ -109,7 +109,7 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
             }
 
             @Override
-            public Node next() {
+            public RenderChunkInfo next() {
                 if (next >= count) {
                     throw new NoSuchElementException();
                 }
@@ -119,14 +119,14 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
     }
 
     @Override
-    public void forEach(Consumer<? super Node> action) {
+    public void forEach(Consumer<? super RenderChunkInfo> action) {
         for (int i = 0; i < count; i++) {
             action.accept(order[i]);
         }
     }
 
     @Override
-    public Spliterator<Node> spliterator() {
+    public Spliterator<RenderChunkInfo> spliterator() {
         return Spliterators.spliterator(order, 0, count, Spliterator.ORDERED | Spliterator.DISTINCT);
     }
 
@@ -148,16 +148,15 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
         return a;
     }
 
-    @Override
-    public Node getFirst() {
+    // The next ones override Java 21's sequenced set, which Java 17 does not declare.
+    public RenderChunkInfo getFirst() {
         if (count == 0) {
             throw new NoSuchElementException();
         }
         return order[0];
     }
 
-    @Override
-    public Node getLast() {
+    public RenderChunkInfo getLast() {
         if (count == 0) {
             throw new NoSuchElementException();
         }
@@ -170,7 +169,7 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
     }
 
     @Override
-    public boolean removeIf(Predicate<? super Node> filter) {
+    public boolean removeIf(Predicate<? super RenderChunkInfo> filter) {
         throw unsupported();
     }
 
@@ -184,28 +183,19 @@ public final class ReachedChunkSet extends LinkedHashSet<Node> {
         throw unsupported();
     }
 
-    @Override
-    public void addFirst(Node info) {
+    public void addFirst(RenderChunkInfo info) {
         throw unsupported();
     }
 
-    @Override
-    public void addLast(Node info) {
+    public void addLast(RenderChunkInfo info) {
         throw unsupported();
     }
 
-    @Override
-    public Node removeFirst() {
+    public RenderChunkInfo removeFirst() {
         throw unsupported();
     }
 
-    @Override
-    public Node removeLast() {
-        throw unsupported();
-    }
-
-    @Override
-    public LinkedHashSet<Node> reversed() {
+    public RenderChunkInfo removeLast() {
         throw unsupported();
     }
 

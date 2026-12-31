@@ -8,16 +8,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.client.Camera;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.GameRenderState;
-import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
-import net.minecraft.client.renderer.state.level.PlayerRenderState;
-import org.spongepowered.asm.mixin.Final;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -25,68 +21,69 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Moves the first-person arm/item draw into Remix while preserving Minecraft's
- * own first-person hand animation and selection logic, brackets the GUI tail
+ * own HeldItemRenderer animation and selection logic, brackets the GUI tail
  * of its render method with a profiling scope, and has input capture follow
  * the Remix menus at the start of each frame.
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
 
-    @Shadow
-    @Final
-    private GameRenderState gameRenderState;
-
     @Redirect(
             method = "renderItemInHand",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;submitHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/level/FirstPersonHandsAndItemsRenderState;)V"
+                    target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V"
             ))
     private void rtxremix$captureFirstPersonModel(
-            FirstPersonHandsAndItemsRenderer handsRenderer,
+            ItemInHandRenderer heldItemRenderer,
             float tickDelta,
             PoseStack matrices,
-            SubmitNodeCollector submitNodeCollector,
-            PlayerRenderState playerState,
-            FirstPersonHandsAndItemsRenderState handsState) {
+            MultiBufferSource.BufferSource vertexConsumers,
+            LocalPlayer player,
+            int light) {
         RemixRenderer renderer = MinecraftRuntime.renderer();
         if (!MinecraftRuntime.shouldCaptureFirstPersonModel()) {
-            handsRenderer.submitHandsWithItems(tickDelta, matrices, submitNodeCollector, playerState, handsState);
+            heldItemRenderer.renderHandsWithItems(tickDelta, matrices, vertexConsumers, player, light);
             return;
         }
 
-        renderer.captureFirstPersonModel(handsRenderer, tickDelta, matrices, playerState, handsState);
+        renderer.captureFirstPersonModel(heldItemRenderer, tickDelta, matrices, player, light);
     }
 
-    /**
-     * After the first-person model and before the screen overlays (fire, water,
-     * portal, and so on), which draw over the composited Remix image.
-     */
     @Inject(
-            method = "render3dHud",
+            method = "renderItemInHand",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;submit(FLnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/level/CameraRenderState;Z)V",
+                    target = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
                     shift = At.Shift.BEFORE
             ))
-    private void rtxremix$submitBeforeScreenOverlays(CallbackInfo ci) {
+    private void rtxremix$submitBeforeScreenOverlays(
+            PoseStack matrices,
+            Camera camera,
+            float tickDelta,
+            CallbackInfo ci) {
         MinecraftRuntime.submitRemixFrameIfReady();
     }
 
     /**
-     * Covers any path where the screen-overlay submit above is not reached.
+     * Covers third person, sleeping, hidden-hand, panorama, and other paths
+     * where HeldItemRenderer or InGameOverlayRenderer is skipped.
      */
     @Inject(method = "renderLevel", at = @At("TAIL"))
-    private void rtxremix$submitAtRenderWorldTail(CallbackInfo ci) {
+    private void rtxremix$submitAtRenderWorldTail(
+            float tickDelta,
+            long finishNanos,
+            PoseStack matrices,
+            CallbackInfo ci) {
         MinecraftRuntime.submitRemixFrameIfReady();
     }
 
     /**
-     * The GUI tail of GameRenderer.render, from vanilla's GUI render to the
-     * method's return: HUD, in-game screen or overlay, toasts, and the final
-     * GUI flush. Like before the frame extraction split, a GUI zone is opened
-     * only on frames that render the world, so menu-only frames have none.
-     * WorldRender.END accounts for the world half of the frame.
+     * The GUI tail of GameRenderer.render, from vanilla's {@code swap("gui")} to
+     * the method's return: HUD, in-game screen or overlay, toasts, and the final
+     * DrawContext flush. Vanilla only reaches that swap while a world is loaded,
+     * so menu-only frames have no GUI zone. WorldRender.END accounts for the
+     * world half of the frame.
      */
     private ProfileScope rtxremix$guiScope;
 
@@ -94,54 +91,37 @@ public abstract class GameRendererMixin {
             method = "render",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V"
+                    target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V"
             ))
-    private void rtxremix$beginGuiScope(CallbackInfo ci) {
+    private void rtxremix$beginGuiScope(
+            float tickDelta,
+            long startTime,
+            boolean tick,
+            CallbackInfo ci) {
         rtxremix$closeGuiScope();
-        if (gameRenderState.shouldRenderLevel && ProfileScope.isJavaScopeEnabled()) {
+        if (ProfileScope.isJavaScopeEnabled()) {
             rtxremix$guiScope = ProfileScope.begin("GameRenderer.render.gui")
                     .plotOnClose("Java.GameRenderer.render.gui.ms");
         }
     }
 
-    /**
-     * Before the frame's render state is extracted, which is where screens
-     * resolve hover state from the cursor, so it already matches input capture.
-     */
-    @Inject(method = "extract", at = @At("HEAD"))
+    /** Before any screen draws, so the frame's hover state already matches input capture. */
+    @Inject(method = "render", at = @At("HEAD"))
     private void rtxremix$followRemixMenuVisibility(
-            DeltaTracker tickCounter,
-            boolean advanceGameTime,
+            float tickDelta,
+            long startTime,
+            boolean tick,
             CallbackInfo ci) {
+        MinecraftRuntime.setFrameTickDelta(tickDelta);
         MinecraftRuntime.followRemixMenuVisibility();
     }
 
-    /**
-     * Opens the world-render frame before the level's render state is
-     * extracted: pending world and resource invalidation is applied, and the
-     * entity capture window opens, because entities are captured where vanilla
-     * extracts them. Vanilla extracts the level exactly on the frames it then
-     * renders, so every opened frame reaches {@code LevelRenderer.render}.
-     */
-    @Inject(
-            method = "extract",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/extract/LevelExtractor;extract(Lnet/minecraft/client/DeltaTracker;Lnet/minecraft/client/Camera;F)V"
-            ))
-    private void rtxremix$beginWorldRenderFrame(
-            DeltaTracker tickCounter,
-            boolean advanceGameTime,
-            CallbackInfo ci) {
-        MinecraftRuntime.beginWorldRenderFrame();
-        RemixRenderer renderer = MinecraftRuntime.renderer();
-        if (renderer != null) {
-            renderer.beginEntityFrame();
-        }
-    }
-
     @Inject(method = "render", at = @At("RETURN"))
-    private void rtxremix$endGuiScope(CallbackInfo ci) {
+    private void rtxremix$endGuiScope(
+            float tickDelta,
+            long startTime,
+            boolean tick,
+            CallbackInfo ci) {
         rtxremix$closeGuiScope();
     }
 

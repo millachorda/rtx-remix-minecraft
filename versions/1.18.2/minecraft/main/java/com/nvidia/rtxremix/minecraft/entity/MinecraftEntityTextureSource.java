@@ -10,7 +10,6 @@ import com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache;
 import com.nvidia.rtxremix.minecraft.texture.MinecraftBlockAtlasSource;
 import com.nvidia.rtxremix.minecraft.texture.LabPBRVariants;
 import com.nvidia.rtxremix.minecraft.texture.NativeImagePixels;
-import com.nvidia.rtxremix.minecraft.texture.ScrolledGlintTextures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -35,15 +34,16 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
             return null;
         }
         ResourceManager resources = client.getResourceManager();
-        Optional<Resource> resource = resources.getResource(minecraftId(textureId));
-        if (resource.isEmpty()) {
+        ResourceLocation location = minecraftId(textureId);
+        if (!resources.hasResource(location)) {
             return null;
         }
 
-        try (NativeImage image = NativeImage.read(resource.get().open())) {
+        try (Resource resource = resources.getResource(location);
+                NativeImage image = NativeImage.read(resource.getInputStream())) {
             EntityTextureKey spriteId = RemixEntitySubmitter.deriveLabPBRSpriteId(textureId);
             return new TextureSnapshot(
-                    argbToRgba(image),
+                    abgrToRgba(image),
                     image.getWidth(),
                     image.getHeight(),
                     loadVariant(resources, spriteId, "_n"),
@@ -56,13 +56,7 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
 
     @Override
     public DynamicTextureSnapshot dynamicTexture(EntityTextureKey textureId) {
-        Identifier id = minecraftId(textureId);
-        // The glint overlay's texture is resampled per frame rather than uploaded by the
-        // game, into one reused snapshot.
-        if (ScrolledGlintTextures.isScrolledId(id)) {
-            return ScrolledGlintTextures.snapshot(id);
-        }
-        DynamicTextureCache.Pixels pixels = DynamicTextureCache.get(id);
+        DynamicTextureCache.Pixels pixels = DynamicTextureCache.get(minecraftId(textureId));
         return pixels == null
                 ? null
                 : new DynamicTextureSnapshot(
@@ -90,15 +84,15 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
         ResourceManager resources = client.getResourceManager();
         List<SpriteSnapshot> sprites = new ArrayList<>();
         try {
-            Map<Identifier, TextureAtlasSprite> atlasSprites = ((SpriteAtlasAccessor) atlas).getSprites();
-            for (Map.Entry<Identifier, TextureAtlasSprite> entry : atlasSprites.entrySet()) {
+            Map<ResourceLocation, TextureAtlasSprite> atlasSprites = ((SpriteAtlasAccessor) atlas).getSprites();
+            for (Map.Entry<ResourceLocation, TextureAtlasSprite> entry : atlasSprites.entrySet()) {
                 TextureAtlasSprite sprite = entry.getValue();
                 EntityTextureKey spriteId = entityTextureKey(entry.getKey());
                 sprites.add(new SpriteSnapshot(
-                        MinecraftBlockAtlasSource.contentX(sprite),
-                        MinecraftBlockAtlasSource.contentY(sprite),
-                        sprite.contents().width(),
-                        sprite.contents().height(),
+                        sprite.getX(),
+                        sprite.getY(),
+                        sprite.getWidth(),
+                        sprite.getHeight(),
                         loadVariant(resources, spriteId, "_n"),
                         loadVariant(resources, spriteId, "_s"),
                         loadVariant(resources, spriteId, "_sss")));
@@ -135,8 +129,6 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
     public void invalidateResources() {
         variants = null;
         endPortalSurfaces.clear();
-        ScrolledGlintTextures.invalidate();
-        GlintUvMapping.clear();
     }
 
     @Override
@@ -157,29 +149,29 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
         return image == null ? null : NativeImagePixels.of(image);
     }
 
-    private static EntityTextureKey entityTextureKey(Identifier id) {
+    private static EntityTextureKey entityTextureKey(ResourceLocation id) {
         return new EntityTextureKey(id.getNamespace(), id.getPath(), id);
     }
 
-    private static Identifier minecraftId(EntityTextureKey key) {
+    private static ResourceLocation minecraftId(EntityTextureKey key) {
         Object platformKey = key.platformKey();
-        return platformKey instanceof Identifier
-                ? (Identifier) platformKey
-                : Identifier.fromNamespaceAndPath(key.namespace(), key.path());
+        return platformKey instanceof ResourceLocation
+                ? (ResourceLocation) platformKey
+                : new ResourceLocation(key.namespace(), key.path());
     }
 
-    private static byte[] argbToRgba(NativeImage image) {
+    private static byte[] abgrToRgba(NativeImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
         byte[] rgba = new byte[width * height * 4];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int argb = image.getPixel(x, y);
+                int abgr = image.getPixelRGBA(x, y);
                 int index = (y * width + x) * 4;
-                rgba[index] = (byte) ((argb >> 16) & 0xFF);
-                rgba[index + 1] = (byte) ((argb >> 8) & 0xFF);
-                rgba[index + 2] = (byte) (argb & 0xFF);
-                rgba[index + 3] = (byte) ((argb >> 24) & 0xFF);
+                rgba[index] = (byte) (abgr & 0xFF);
+                rgba[index + 1] = (byte) ((abgr >> 8) & 0xFF);
+                rgba[index + 2] = (byte) ((abgr >> 16) & 0xFF);
+                rgba[index + 3] = (byte) ((abgr >> 24) & 0xFF);
             }
         }
         return rgba;

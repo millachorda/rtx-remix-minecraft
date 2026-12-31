@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
@@ -66,9 +66,11 @@ public final class MinecraftSettingsButton {
                 }
                 buttonY -= overflow;
             }
-            button.setRectangle(308, 20, width / 2 - 154, buttonY);
+            button.setWidth(308);
+            button.setPosition(width / 2 - 154, buttonY);
         } else {
-            button.setRectangle(200, 20, width / 2 - 100, height - 27);
+            button.setWidth(200);
+            button.setPosition(width / 2 - 100, height - 27);
         }
         widgets.add(button);
     }

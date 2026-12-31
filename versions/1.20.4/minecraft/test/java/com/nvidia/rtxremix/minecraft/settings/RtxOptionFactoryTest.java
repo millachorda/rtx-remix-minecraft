@@ -8,13 +8,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.regex.Pattern;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,7 +55,7 @@ class RtxOptionFactoryTest {
         for (RtxSetting.Kind kind : RtxSetting.Kind.values()) {
             // GameOptions is only written when a widget's value changes.
             String message = toOption(settingOf(kind))
-                    .createButton(null).getMessage().getString();
+                    .createButton(null, 0, 0, 150).getMessage().getString();
 
             assertEquals(1, occurrences(message, LABEL_KEY), kind + " shows \"" + message + "\"");
         }
@@ -134,28 +134,32 @@ class RtxOptionFactoryTest {
                         0.0, 1.0, 0.5, () -> 0.5, value -> { })
                         .deferSliderApply();
 
-        assertFalse(sliderCallbacks(toOption(integerSetting))
-                .applyValueImmediately());
-        assertFalse(sliderCallbacks(toOption(floatSetting))
-                .applyValueImmediately());
+        assertInstanceOf(DeferredOptionSlider.class,
+                toOption(integerSetting).createButton(null, 0, 0, 150));
+        assertInstanceOf(DeferredOptionSlider.class,
+                toOption(floatSetting).createButton(null, 0, 0, 150));
+    }
+
+    @Test
+    void movingADeferredSliderAppliesNothingYet() {
+        double[] live = {0.5};
+        RtxSetting<Double> setting =
+                RtxSetting.ofFloat("t.float", SettingGroup.RENDER_DISTANCE, "k", "k.tip",
+                        0.0, 1.0, 0.5, () -> live[0], value -> live[0] = value)
+                        .deferSliderApply();
+        DeferredOptionSlider<?> slider = (DeferredOptionSlider<?>)
+                toOption(setting).createButton(null, 0, 0, 150);
+
+        slider.onClick(146.0, 10.0);
+
+        assertEquals(0.5, live[0]);
     }
 
     @Test
     void immediateSliderPolicyPreservesTheOriginalCallbacks() {
         var callbacks = OptionInstance.UnitDouble.INSTANCE;
 
-        assertTrue(callbacks.applyValueImmediately());
-        assertSame(callbacks, RtxOptionFactory.sliderApplyPolicy(callbacks, true));
-    }
-
-    private static OptionInstance.SliderableValueSet<?> sliderCallbacks(OptionInstance<?> option) {
-        try {
-            Field callbacksField = OptionInstance.class.getDeclaredField("values");
-            callbacksField.setAccessible(true);
-            return (OptionInstance.SliderableValueSet<?>) callbacksField.get(option);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Could not inspect SimpleOption callbacks", e);
-        }
+        assertSame(callbacks, RtxOptionFactory.sliderApplyPolicy(callbacks, true, null));
     }
 
     @ParameterizedTest

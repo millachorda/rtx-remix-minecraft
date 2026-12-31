@@ -4,7 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.texture;
 
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
 import net.minecraft.resources.ResourceLocation;
@@ -30,7 +30,7 @@ public final class LabPBRSidecarFilter implements SpriteSource {
     public static final LabPBRSidecarFilter INSTANCE = new LabPBRSidecarFilter();
 
     /** Unregistered: the filter is appended in code and never read from or written to an atlas definition. */
-    private static final SpriteSourceType TYPE = new SpriteSourceType(MapCodec.unit(INSTANCE));
+    private static final SpriteSourceType TYPE = new SpriteSourceType(Codec.unit(INSTANCE));
 
     private LabPBRSidecarFilter() {}
 

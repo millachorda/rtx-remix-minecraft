@@ -6,57 +6,46 @@ package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 
 /**
- * Captures block entities where vanilla extracts them, instead of rendering them twice.
+ * Captures block entities where vanilla renders them, instead of rendering them twice.
  *
- * <p>Vanilla extracts a render state for each block entity it will draw and submits the
- * states to the frame's feature renderers later. Each state vanilla extracts is offered
- * to {@code RemixRenderer.renderBlockEntityInPlace}, which submits it through the same
- * renderer to the Remix capture stack and collector and hands the result to the
- * submitter; the state is then withheld from vanilla's frame, so the raster draw never
- * happens. Vanilla's camera-relative matrix stack is not involved: the capture supplies
- * an identity one so the geometry stays block-local. When Remix declines, vanilla keeps
- * the state and renders it as usual.
+ * <p>Vanilla evaluates the block-entity renderer here and writes it to OpenGL. Each
+ * dispatch is offered to {@code RemixRenderer.renderBlockEntityInPlace}, which runs the
+ * same renderer against the Remix capture stack and provider and submits the result;
+ * the OpenGL write never happens. Vanilla's own matrix stack and provider are
+ * deliberately not forwarded: the stack is camera-relative, and the capture supplies an
+ * identity one so the geometry stays block-local. When Remix declines, vanilla renders
+ * as usual.
  *
- * <p>The frustum, render-distance and renderer checks all run inside the wrapped
- * extraction, so only a block entity vanilla would draw reaches capture. A block entity
- * a renderer submits from inside an entity capture, as an item's special model does,
- * arrives through that capture's collector and becomes that owner's parts.
+ * <p>{@code renderEntity}, which held items reach through {@code BuiltinModelItemRenderer},
+ * is not wrapped: a block entity rendered inside an entity capture arrives through that
+ * entity's provider and becomes that entity's parts.
  */
 @Mixin(BlockEntityRenderDispatcher.class)
 public abstract class BlockEntityRenderDispatcherMixin {
 
     @WrapMethod(
-        method = "tryExtractRenderState(Lnet/minecraft/world/level/block/entity/BlockEntity;FLnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;ZLnet/minecraft/client/renderer/culling/Frustum;)Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;"
+        method = "render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"
     )
-    private <E extends BlockEntity, S extends BlockEntityRenderState> @Nullable S rtxremix$captureBlockEntityInPlace(
-            E be, float partialTicks, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress,
-            boolean isGloballyRendered, @Nullable Frustum frustum, Operation<S> original) {
-        S state = original.call(be, partialTicks, breakProgress, isGloballyRendered, frustum);
-        if (state == null) {
-            return null;
-        }
+    private <E extends BlockEntity> void rtxremix$captureBlockEntityInPlace(
+            E be, float tickDelta, PoseStack matrices,
+            MultiBufferSource provider, Operation<Void> original) {
         RemixRenderer renderer = MinecraftRuntime.renderer();
-        BlockEntityRenderDispatcher dispatcher = (BlockEntityRenderDispatcher) (Object) this;
-        CameraRenderState camera = Minecraft.getInstance().gameRenderer.gameRenderState()
-                .levelRenderState.cameraRenderState;
         boolean captured = renderer != null
                 && be.hasLevel()
                 && renderer.renderBlockEntityInPlace(be,
-                        (captureMatrices, captureCollector) ->
-                                dispatcher.submit(state, captureMatrices, captureCollector, camera));
-        return captured ? null : state;
+                        (captureMatrices, captureProvider) ->
+                                original.call(be, tickDelta, captureMatrices, captureProvider));
+        if (!captured) {
+            original.call(be, tickDelta, matrices, provider);
+        }
     }
 }

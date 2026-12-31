@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.texture.AtlasAnimationForwarder;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +27,9 @@ public abstract class SpriteContentsUploadMixin {
             at = @At("HEAD"))
     private void rtxremix$onAnimationUpload(int texX, int texY, int srcX, int srcY,
                                     NativeImage[] mips, CallbackInfo ci) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         // Guard: only forward patches for animated sprites.
         // upload() is also called during initial atlas stitching for ALL sprites.
         if (((SpriteContentsAccessor) (Object) this).getAnimation() == null) return;

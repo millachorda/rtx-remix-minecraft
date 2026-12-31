@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class NeoForgeLoaderResourcesTest {
     private static final Path PROJECT = Path.of("").toAbsolutePath().normalize();
     private static final Path NEOFORGE =
-            PROJECT.resolve("versions/1.21.1/neoforge");
+            PROJECT.resolve("versions/1.21.4/neoforge");
     private static final Path RESOURCES = NEOFORGE.resolve("src/main/resources");
     private static final String SHARED_MIXINS = "rtx-remix-renderer.mixins.json";
     private static final String NEOFORGE_MIXINS =
@@ -92,6 +92,7 @@ class NeoForgeLoaderResourcesTest {
                 Set.of(
                         "ChunkRendererRegionNeoForgeMixin",
                         "SectionBuilderNeoForgeMixin",
+                        "ParticleManagerNeoForgeMixin",
                         "WorldRendererNeoForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);

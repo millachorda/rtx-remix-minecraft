@@ -4,11 +4,10 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
-import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.font.GlyphBitmap;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.blaze3d.font.SheetGlyphInfo;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.texture.GlyphPageMirror;
 import net.minecraft.client.gui.font.FontTexture;
 import org.spongepowered.asm.mixin.Final;
@@ -20,12 +19,11 @@ import org.spongepowered.asm.mixin.injection.At;
  * Gives every glyph atlas page a {@link GlyphPageMirror} and brackets each glyph upload
  * so the upload mixins know which page the pixels are for.
  *
- * <p>{@code add} is the one place a page is written: it calls the glyph's {@code upload}
- * with the page texture and the slot it found. The glyph implementations reach the GPU
- * through two different command-encoder primitives, a CPU write for TrueType, Unihex and
- * built-in glyphs and a staging-buffer copy for bitmap glyphs, which is why the scope is
- * opened here and the pixels are read where they are uploaded
- * ({@code CommandEncoderGlyphUploadMixin}).
+ * <p>{@code getGlyphRenderer} is the one place a page is written: it binds the texture
+ * and calls the glyph's {@code upload} with the slot it found. The glyph implementations
+ * reach GL through two different primitives, {@code NativeImage.uploadInternal} for
+ * bitmap, TrueType and built-in glyphs and {@code GlStateManager._upload} for Unihex,
+ * which is why the scope is opened here and the pixels are read where they are uploaded.
  */
 @Mixin(FontTexture.class)
 public abstract class GlyphAtlasTextureMixin implements GlyphPageMirror.Owner {
@@ -51,17 +49,16 @@ public abstract class GlyphAtlasTextureMixin implements GlyphPageMirror.Owner {
 
     @WrapOperation(
         method = "add",
-        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/GlyphBitmap;upload(IILcom/mojang/renderpearl/api/textures/GpuTexture;)V")
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/SheetGlyphInfo;upload(II)V")
     )
-    private void rtxremix$mirrorGlyphUpload(GlyphBitmap glyph, int x, int y, GpuTexture texture,
-                                           Operation<Void> original) {
+    private void rtxremix$mirrorGlyphUpload(SheetGlyphInfo glyph, int x, int y, Operation<Void> original) {
         if (RemixSupport.isDisabled()) {
-            original.call(glyph, x, y, texture);
+            original.call(glyph, x, y);
             return;
         }
         GlyphPageMirror.beginUpload(rtxremix$glyphPageMirror());
         try {
-            original.call(glyph, x, y, texture);
+            original.call(glyph, x, y);
         } finally {
             GlyphPageMirror.endUpload();
         }

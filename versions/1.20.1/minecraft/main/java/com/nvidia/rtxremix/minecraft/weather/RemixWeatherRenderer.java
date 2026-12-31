@@ -5,10 +5,11 @@
 package com.nvidia.rtxremix.minecraft.weather;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import net.minecraft.client.Camera;
@@ -18,7 +19,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Quaternionf;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -45,9 +45,9 @@ public final class RemixWeatherRenderer {
     private static final float NEAR_PLANE = 0.05f;
     private static final float FAR_PLANE = 1000.0f;
     private static final ResourceLocation RAIN_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
+            new ResourceLocation("textures/environment/rain.png");
     private static final ResourceLocation RAIN_SHADER =
-            ResourceLocation.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "rain_refraction");
+            new ResourceLocation(MinecraftPlatform.RESOURCE_NAMESPACE, "rain_refraction");
 
     private static ShaderInstance rainShader;
 
@@ -137,7 +137,7 @@ public final class RemixWeatherRenderer {
 
     private void renderDeferredDraws(int finalColorTexture) {
         Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        PoseStack modelViewStack = RenderSystem.getModelViewStack();
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -155,8 +155,8 @@ public final class RemixWeatherRenderer {
         float[] shaderColor = RenderSystem.getShaderColor().clone();
 
         RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
-        modelViewStack.pushMatrix();
-        modelViewStack.set(modelView);
+        modelViewStack.pushPose();
+        modelViewStack.last().pose().set(modelView);
         RenderSystem.applyModelViewMatrix();
 
         try {
@@ -195,7 +195,7 @@ public final class RemixWeatherRenderer {
                     blendSourceAlpha,
                     blendDestinationAlpha);
             GL20.glBlendEquationSeparate(blendEquationRgb, blendEquationAlpha);
-            modelViewStack.popMatrix();
+            modelViewStack.popPose();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(savedProjection, VertexSorting.ORTHOGRAPHIC_Z);
             RenderSystem.setShaderColor(

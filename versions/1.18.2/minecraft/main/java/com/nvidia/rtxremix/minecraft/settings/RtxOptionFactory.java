@@ -4,16 +4,19 @@
  */
 package com.nvidia.rtxremix.minecraft.settings;
 
-import com.mojang.serialization.Codec;
 import com.nvidia.rtxremix.minecraft.UnfocusedFramerateLimit;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.OptionInstance;
-import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.util.FormattedCharSequence;
 
 /** Converts an RtxSetting into a vanilla SimpleOption for OptionListWidget. */
 final class RtxOptionFactory {
@@ -63,10 +66,11 @@ final class RtxOptionFactory {
         switch (setting.kind()) {
             case BOOL -> {
                 RtxSetting<Boolean> s = (RtxSetting<Boolean>) setting;
-                return OptionInstance.createBoolean(
+                return new OptionInstance<>(
                         setting.labelKey(),
-                        v -> tooltip(s, v),
+                        client -> v -> tooltip(s, v),
                         buttonValueText(value -> booleanValueText(s.id(), value)),
+                        OptionInstance.BOOLEAN_VALUES,
                         s.get(),
                         s::apply);
             }
@@ -78,16 +82,15 @@ final class RtxOptionFactory {
                 var callbacks =
                         sliderApplyPolicy(
                                 new OptionInstance.IntRange(
-                                        sliderMin, sliderMax, true).xmap(
+                                        sliderMin, sliderMax).xmap(
                                                 value -> intValueFromSlider(s, value),
-                                                value -> sliderValueFromInt(s, value),
-                                                // Not discrete: arrow keys nudge the slider by a
-                                                // pixel, as they did before 26.3 added stepping.
-                                                false),
-                                s.applySliderValueImmediately());
+                                                value -> sliderValueFromInt(s, value)),
+                                s.applySliderValueImmediately(),
+                                value -> new TranslatableComponent(s.labelKey())
+                                        .append(": ").append(intValueText(s.id(), value)));
                 return new OptionInstance<>(
                         setting.labelKey(),
-                        v -> tooltip(s, v),
+                        client -> v -> tooltip(s, v),
                         (optionText, value) -> optionText.copy()
                                 .append(": ").append(intValueText(s.id(), value)),
                         callbacks,
@@ -105,10 +108,12 @@ final class RtxOptionFactory {
                                                 s.id(), progress, min, max),
                                         value -> sliderValueFromFloat(
                                                 s.id(), value, min, max)),
-                                s.applySliderValueImmediately());
+                                s.applySliderValueImmediately(),
+                                value -> new TranslatableComponent(s.labelKey())
+                                        .append(": ").append(floatValueText(s.id(), value)));
                 return new OptionInstance<>(
                         setting.labelKey(),
-                        v -> tooltip(s, v),
+                        client -> v -> tooltip(s, v),
                         (optionText, value) -> optionText.copy()
                                 .append(": ").append(floatValueText(s.id(), value)),
                         callbacks,
@@ -134,7 +139,8 @@ final class RtxOptionFactory {
     }
 
     static <T> OptionInstance.SliderableValueSet<T> sliderApplyPolicy(
-            OptionInstance.SliderableValueSet<T> callbacks, boolean applyImmediately) {
+            OptionInstance.SliderableValueSet<T> callbacks, boolean applyImmediately,
+            Function<T, Component> text) {
         if (applyImmediately) {
             return callbacks;
         }
@@ -155,18 +161,16 @@ final class RtxOptionFactory {
             }
 
             @Override
-            public Codec<T> codec() {
-                return callbacks.codec();
-            }
-
-            @Override
-            public boolean applyValueImmediately() {
-                return false;
+            public Function<OptionInstance<T>, AbstractWidget> createButton(
+                    OptionInstance.TooltipSupplier<T> tooltip, Options options,
+                    int x, int y, int width) {
+                return option -> new DeferredOptionSlider<>(
+                        options, x, y, width, option, this, tooltip, text);
             }
         };
     }
 
-    private static <T> Tooltip tooltip(RtxSetting<T> setting, T value) {
+    private static <T> List<FormattedCharSequence> tooltip(RtxSetting<T> setting, T value) {
         Component defaultValue = switch (setting.kind()) {
             case BOOL -> booleanValueText(
                     setting.id(), (Boolean) setting.defaultValue());
@@ -174,15 +178,15 @@ final class RtxOptionFactory {
             case FLOAT -> floatValueText(
                     setting.id(), (Double) setting.defaultValue());
         };
-        Component defaultLine = Component.translatable("rtxremix.settings.tooltip.default", defaultValue);
+        Component defaultLine = new TranslatableComponent("rtxremix.settings.tooltip.default", defaultValue);
         if (!setting.isDefaultValue(value)) {
             defaultLine = defaultLine.copy()
-                    .append(Component.literal(" "))
-                    .append(Component.translatable("rtxremix.settings.tooltip.overridden")
+                    .append(new TextComponent(" "))
+                    .append(new TranslatableComponent("rtxremix.settings.tooltip.overridden")
                             .withStyle(ChatFormatting.YELLOW));
         }
-        return Tooltip.create(CommonComponents.joinLines(
-                Component.translatable(setting.tooltipKey()), defaultLine));
+        return Tooltips.split(CommonComponents.joinLines(
+                new TranslatableComponent(setting.tooltipKey()), defaultLine));
     }
 
     static int intValueFromSlider(RtxSetting<Integer> setting, int sliderValue) {
@@ -265,17 +269,17 @@ final class RtxOptionFactory {
     private static Component floatValueText(String settingId, double value) {
         String formatted = String.format(Locale.ROOT, "%.2f", value);
         if (!TERRAIN_EMISSION_MULTIPLIER_ID.equals(settingId)) {
-            return Component.literal(formatted);
+            return new TextComponent(formatted);
         }
         if (value <= 0.0) {
-            return Component.translatable("rtxremix.settings.value.off");
+            return new TranslatableComponent("rtxremix.settings.value.off");
         }
-        return Component.translatable("rtxremix.settings.value.multiplier", formatted);
+        return new TranslatableComponent("rtxremix.settings.value.multiplier", formatted);
     }
 
     static Component booleanValueText(String settingId, boolean value) {
         if (PROCEDURAL_CLOUDS_ID.equals(settingId)) {
-            return Component.translatable(value
+            return new TranslatableComponent(value
                     ? "rtxremix.settings.value.procedural"
                     : "rtxremix.settings.value.classic");
         }
@@ -286,21 +290,21 @@ final class RtxOptionFactory {
         if (UNFOCUSED_FRAMERATE_ID.equals(settingId)) {
             // Vanilla's own Max Framerate wording, so the two read alike.
             return value == UnfocusedFramerateLimit.UNLIMITED
-                    ? Component.translatable("options.framerateLimit.max")
-                    : Component.translatable("options.framerate", value);
+                    ? new TranslatableComponent("options.framerateLimit.max")
+                    : new TranslatableComponent("options.framerate", value);
         }
         if (PerformanceProfile.GRAPHICS_PRESET_ID.equals(settingId)
                 && value >= 0 && value < GRAPHICS_PRESET_NAMES.length) {
-            return Component.translatable(GRAPHICS_PRESET_NAMES[value]);
+            return new TranslatableComponent(GRAPHICS_PRESET_NAMES[value]);
         }
         if (PerformanceProfile.DLSS_QUALITY_ID.equals(settingId)
                 && value >= 0 && value < DLSS_QUALITY_NAMES.length) {
-            return Component.translatable(DLSS_QUALITY_NAMES[value]);
+            return new TranslatableComponent(DLSS_QUALITY_NAMES[value]);
         }
         if (value == 0 && sentinelSliderValue(settingId) > 0) {
-            return Component.translatable("rtxremix.settings.value.auto");
+            return new TranslatableComponent("rtxremix.settings.value.auto");
         }
-        return Component.literal(Integer.toString(value));
+        return new TextComponent(Integer.toString(value));
     }
 
     /**

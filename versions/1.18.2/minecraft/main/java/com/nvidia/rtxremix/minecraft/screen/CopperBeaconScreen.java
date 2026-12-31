@@ -10,23 +10,28 @@ import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
+import com.nvidia.rtxremix.minecraft.settings.Tooltips;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Function;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.TooltipAccessor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 
 /** Minecraft-style per-block controls for the Copper Beacon. */
 public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeaconScreenHandler> {
@@ -40,14 +45,16 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
     private static final int RANGE_SLIDER_GAP = 6;
     private static final int RANGE_SLIDER_WIDTH =
             (PANEL_WIDTH - RANGE_SLIDER_GAP) / 2;
-    private static final Identifier SLOT_TEXTURE = Identifier.withDefaultNamespace("container/slot");
+    private static final ResourceLocation SLOT_TEXTURE = new ResourceLocation("textures/gui/container/generic_54.png");
 
     private final Map<CopperBeaconUpdatePayload.Field, Float> pending =
             new EnumMap<>(CopperBeaconUpdatePayload.Field.class);
 
     public CopperBeaconScreen(
             CopperBeaconScreenHandler handler, Inventory inventory, Component title) {
-        super(handler, inventory, title, CopperBeaconScreenHandler.WIDTH, BACKGROUND_HEIGHT);
+        super(handler, inventory, title);
+        imageWidth = CopperBeaconScreenHandler.WIDTH;
+        imageHeight = BACKGROUND_HEIGHT;
         inventoryLabelX = CopperBeaconScreenHandler.PLAYER_INVENTORY_X;
         inventoryLabelY = CopperBeaconScreenHandler.PLAYER_INVENTORY_Y - 12;
         titleLabelX = 8;
@@ -79,21 +86,13 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 beacon.getSaturation(),
                 value -> value / CopperBeaconBlockEntity.MAX_SATURATION,
                 value -> value * CopperBeaconBlockEntity.MAX_SATURATION,
-                value -> Component.literal(String.format(Locale.ROOT, "%.0f%%", value * 100.0)),
+                value -> new TextComponent(String.format(Locale.ROOT, "%.0f%%", value * 100.0)),
                 CopperBeaconUpdatePayload.Field.SATURATION);
 
-        addRenderableWidget(Checkbox.builder(
-                        Component.translatable(
-                                "container.rtx-remix-renderer.copper_beacon.redstone"),
-                        font)
-                .pos(leftPos + 158, topPos + 17)
-                .selected(beacon.isRedstoneControlled())
-                .tooltip(Tooltip.create(Component.translatable(
-                        "container.rtx-remix-renderer.copper_beacon.redstone.tip")))
-                .onValueChange((checkbox, checked) -> queue(
-                        CopperBeaconUpdatePayload.Field.REDSTONE_CONTROLLED,
-                        checked ? 1.0f : 0.0f))
-                .build());
+        Component redstoneLabel = new TranslatableComponent(
+                "container.rtx-remix-renderer.copper_beacon.redstone");
+        addRenderableWidget(new RedstoneCheckbox(
+                redstoneLabel, beacon.isRedstoneControlled()));
 
         addSlider(
                 leftPos + OUTER_MARGIN,
@@ -104,8 +103,8 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 CopperBeaconScreen::intensityToSlider,
                 CopperBeaconScreen::sliderToIntensity,
                 value -> value == 0.0
-                        ? Component.translatable("options.off")
-                        : Component.literal(String.format(Locale.ROOT, "%.2f\u00d7", value)),
+                        ? new TranslatableComponent("options.off")
+                        : new TextComponent(String.format(Locale.ROOT, "%.2f\u00d7", value)),
                 CopperBeaconUpdatePayload.Field.INTENSITY);
         addSlider(
                 leftPos + 134,
@@ -115,7 +114,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 beacon.getConeAngle(),
                 value -> value / CopperBeaconBlockEntity.MAX_CONE_ANGLE,
                 value -> value * CopperBeaconBlockEntity.MAX_CONE_ANGLE,
-                value -> Component.literal(String.format(Locale.ROOT, "%.1f\u00b0", value)),
+                value -> new TextComponent(String.format(Locale.ROOT, "%.1f\u00b0", value)),
                 CopperBeaconUpdatePayload.Field.CONE_ANGLE);
 
         addAxisControls(
@@ -146,20 +145,21 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 value -> CopperBeaconAxisState.MIN_ANGLE
                         + value * (CopperBeaconAxisState.MAX_ANGLE
                                 - CopperBeaconAxisState.MIN_ANGLE),
-                value -> Component.literal(String.format(Locale.ROOT, "%.1f\u00b0", value)),
+                value -> new TextComponent(String.format(Locale.ROOT, "%.1f\u00b0", value)),
                 yaw
                         ? CopperBeaconUpdatePayload.Field.YAW_POSITION
                         : CopperBeaconUpdatePayload.Field.PITCH_POSITION);
 
         addRenderableWidget(CycleButton
-                .builder(CopperBeaconScreen::modeText, state.mode())
+                .<CopperBeaconAnimationMode>builder(CopperBeaconScreen::modeText)
                 .withValues(CopperBeaconAnimationMode.values())
+                .withInitialValue(state.mode())
                 .create(
                         panelX,
                         panelY + 29,
                         PANEL_WIDTH,
                         CONTROL_HEIGHT,
-                        Component.translatable(
+                        new TranslatableComponent(
                                 "container.rtx-remix-renderer.copper_beacon.animation"),
                         (button, mode) -> {
                             queue(
@@ -181,7 +181,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                     state.rotationSpeed(),
                     CopperBeaconScreen::signedSpeedToSlider,
                     CopperBeaconScreen::sliderToSignedSpeed,
-                    value -> Component.literal(String.format(Locale.ROOT, "%.1f\u00b0/s", value)),
+                    value -> new TextComponent(String.format(Locale.ROOT, "%.1f\u00b0/s", value)),
                     yaw
                             ? CopperBeaconUpdatePayload.Field.YAW_ROTATION_SPEED
                             : CopperBeaconUpdatePayload.Field.PITCH_ROTATION_SPEED);
@@ -194,7 +194,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                         state.minimumOffset(),
                         CopperBeaconScreen::angleToSlider,
                         CopperBeaconScreen::sliderToAngle,
-                        value -> Component.literal(String.format(Locale.ROOT, "%.0f\u00b0", value)),
+                        value -> new TextComponent(String.format(Locale.ROOT, "%.0f\u00b0", value)),
                         yaw
                                 ? CopperBeaconUpdatePayload.Field.YAW_MINIMUM_OFFSET
                                 : CopperBeaconUpdatePayload.Field.PITCH_MINIMUM_OFFSET);
@@ -206,7 +206,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                         state.maximumOffset(),
                         CopperBeaconScreen::angleToSlider,
                         CopperBeaconScreen::sliderToAngle,
-                        value -> Component.literal(String.format(Locale.ROOT, "%.0f\u00b0", value)),
+                        value -> new TextComponent(String.format(Locale.ROOT, "%.0f\u00b0", value)),
                         yaw
                                 ? CopperBeaconUpdatePayload.Field.YAW_MAXIMUM_OFFSET
                                 : CopperBeaconUpdatePayload.Field.PITCH_MAXIMUM_OFFSET);
@@ -221,7 +221,7 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                         oscillate ? state.cycleSeconds() : state.patrolSeconds(),
                         CopperBeaconScreen::durationToSlider,
                         CopperBeaconScreen::sliderToDuration,
-                        value -> Component.literal(String.format(Locale.ROOT, "%.2fs", value)),
+                        value -> new TextComponent(String.format(Locale.ROOT, "%.2fs", value)),
                         oscillate
                                 ? (yaw
                                         ? CopperBeaconUpdatePayload.Field.YAW_CYCLE_SECONDS
@@ -252,9 +252,9 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 x,
                 y,
                 width,
-                Component.translatable(labelKey),
-                Component.translatable(labelKey + ".tip"),
-                Math.clamp(toSlider.applyAsDouble(current), 0.0, 1.0),
+                new TranslatableComponent(labelKey),
+                new TranslatableComponent(labelKey + ".tip"),
+                Mth.clamp(toSlider.applyAsDouble(current), 0.0, 1.0),
                 fromSlider,
                 valueText,
                 value -> queue(field, value.floatValue()),
@@ -285,62 +285,72 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
     }
 
     @Override
-    public void extractBackground(
-            GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
-        context.outline(leftPos, topPos, imageWidth, imageHeight, 0xFF8B8B8B);
+    public void render(PoseStack context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
+        super.render(context, mouseX, mouseY, delta);
+        renderTooltip(context, mouseX, mouseY);
+        Tooltips.render(this, context, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(
+            PoseStack context, float delta, int mouseX, int mouseY) {
+        int right = leftPos + imageWidth;
+        int bottom = topPos + imageHeight;
+        fill(context, leftPos, topPos, right, topPos + 1, 0xFF8B8B8B);
+        fill(context, leftPos, bottom - 1, right, bottom, 0xFF8B8B8B);
+        fill(context, leftPos, topPos + 1, leftPos + 1, bottom - 1, 0xFF8B8B8B);
+        fill(context, right - 1, topPos + 1, right, bottom - 1, 0xFF8B8B8B);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        RenderSystem.setShaderTexture(0, SLOT_TEXTURE);
         for (var slot : menu.slots) {
-            context.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
-                    SLOT_TEXTURE,
+            blit(
+                    context,
                     leftPos + slot.x - 1,
                     topPos + slot.y - 1,
+                    7,
+                    17,
                     18,
                     18);
         }
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor context, int mouseX, int mouseY) {
-        context.text(
-                font,
+    protected void renderLabels(PoseStack context, int mouseX, int mouseY) {
+        font.draw(
+                context,
                 title,
                 titleLabelX,
                 titleLabelY,
-                0xFFE0E0E0,
-                false);
-        context.text(
-                font,
+                0xFFE0E0E0);
+        font.draw(
+                context,
                 playerInventoryTitle,
                 inventoryLabelX,
                 inventoryLabelY,
-                0xFFE0E0E0,
-                false);
-        context.text(
-                font,
-                Component.translatable("container.rtx-remix-renderer.copper_beacon.yaw"),
+                0xFFE0E0E0);
+        font.draw(
+                context,
+                new TranslatableComponent("container.rtx-remix-renderer.copper_beacon.yaw"),
                 OUTER_MARGIN,
                 55,
-                0xFFE0E0E0,
-                false);
-        context.text(
-                font,
-                Component.translatable("container.rtx-remix-renderer.copper_beacon.pitch"),
+                0xFFE0E0E0);
+        font.draw(
+                context,
+                new TranslatableComponent("container.rtx-remix-renderer.copper_beacon.pitch"),
                 OUTER_MARGIN + PANEL_WIDTH + PANEL_GAP,
                 55,
-                0xFFE0E0E0,
-                false);
-        context.text(
-                font,
-                Component.translatable("container.rtx-remix-renderer.copper_beacon.dye"),
+                0xFFE0E0E0);
+        font.draw(
+                context,
+                new TranslatableComponent("container.rtx-remix-renderer.copper_beacon.dye"),
                 OUTER_MARGIN,
                 22,
-                0xFFE0E0E0,
-                false);
+                0xFFE0E0E0);
     }
 
     private static Component modeText(CopperBeaconAnimationMode mode) {
-        return Component.translatable(
+        return new TranslatableComponent(
                 "container.rtx-remix-renderer.copper_beacon.mode."
                         + mode.name().toLowerCase(Locale.ROOT));
     }
@@ -411,7 +421,31 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
         void accept(Double value);
     }
 
-    private static final class BeaconSlider extends AbstractSliderButton {
+    private final class RedstoneCheckbox extends Checkbox implements TooltipAccessor {
+        private final List<FormattedCharSequence> tooltip = Tooltips.split(new TranslatableComponent(
+                "container.rtx-remix-renderer.copper_beacon.redstone.tip"));
+
+        private RedstoneCheckbox(Component label, boolean selected) {
+            super(leftPos + 158, topPos + 15, 24 + CopperBeaconScreen.this.font.width(label), 20,
+                    label, selected);
+        }
+
+        @Override
+        public void onPress() {
+            super.onPress();
+            queue(
+                    CopperBeaconUpdatePayload.Field.REDSTONE_CONTROLLED,
+                    selected() ? 1.0f : 0.0f);
+        }
+
+        @Override
+        public List<FormattedCharSequence> getTooltip() {
+            return tooltip;
+        }
+    }
+
+    private static final class BeaconSlider extends AbstractSliderButton implements TooltipAccessor {
+        private final List<FormattedCharSequence> tooltip;
         private final Component label;
         private final DoubleUnaryOperator fromSlider;
         private final Function<Double, Component> valueText;
@@ -429,13 +463,13 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
                 Function<Double, Component> valueText,
                 ValueConsumer consumer,
                 Runnable release) {
-            super(x, y, width, CONTROL_HEIGHT, CommonComponents.EMPTY, value);
+            super(x, y, width, CONTROL_HEIGHT, TextComponent.EMPTY, value);
             this.label = label;
             this.fromSlider = fromSlider;
             this.valueText = valueText;
             this.consumer = consumer;
             this.release = release;
-            setTooltip(Tooltip.create(tooltip));
+            this.tooltip = Tooltips.split(tooltip);
             updateMessage();
         }
 
@@ -446,13 +480,18 @@ public final class CopperBeaconScreen extends AbstractContainerScreen<CopperBeac
         }
 
         @Override
+        public List<FormattedCharSequence> getTooltip() {
+            return tooltip;
+        }
+
+        @Override
         protected void applyValue() {
             consumer.accept(fromSlider.applyAsDouble(value));
         }
 
         @Override
-        public boolean mouseReleased(MouseButtonEvent event) {
-            boolean released = super.mouseReleased(event);
+        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            boolean released = super.mouseReleased(mouseX, mouseY, button);
             release.run();
             return released;
         }

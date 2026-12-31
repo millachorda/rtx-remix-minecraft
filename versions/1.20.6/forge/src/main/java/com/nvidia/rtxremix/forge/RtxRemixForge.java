@@ -7,7 +7,6 @@ package com.nvidia.rtxremix.forge;
 import com.nvidia.rtxremix.minecraft.MinecraftMenus;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.common.Mod;

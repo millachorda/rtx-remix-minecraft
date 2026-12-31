@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.neoforge;
 import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
+import com.nvidia.rtxremix.minecraft.RemixTexturePack;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
@@ -18,31 +19,35 @@ import com.nvidia.rtxremix.minecraft.particle.rapids.RapidMistParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.WaterRapidParticleSpawner;
 import com.nvidia.rtxremix.minecraft.screen.CopperBeaconScreen;
 import com.nvidia.rtxremix.minecraft.settings.MinecraftSettingsButton;
+import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
+import java.io.IOException;
 import java.util.ArrayList;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /** Client-only NeoForge adapter installation. */
 final class NeoForgeClientBootstrap {
     static final MinecraftClientRuntime RUNTIME = new MinecraftClientRuntime();
-    private static final Identifier RELOAD_LISTENER_ID =
-            Identifier.fromNamespaceAndPath(RtxRemixNeoForge.MOD_ID, "client_resources");
 
     private NeoForgeClientBootstrap() {
     }
@@ -60,14 +65,15 @@ final class NeoForgeClientBootstrap {
         modBus.addListener(NeoForgeClientBootstrap::onRegisterLayers);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterRenderers);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterParticles);
+        modBus.addListener(NeoForgeClientBootstrap::onRegisterShaders);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterKeyMappings);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterReloadListeners);
-        modBus.addListener(NeoForgeRemixTexturePack::onAddPackFinders);
+        modBus.addListener(NeoForgeClientBootstrap::onAddPackFinders);
         IEventBus gameBus = NeoForge.EVENT_BUS;
         gameBus.addListener(NeoForgeClientBootstrap::onClientTick);
         gameBus.addListener(NeoForgeClientBootstrap::onLogout);
         gameBus.addListener(NeoForgeClientBootstrap::onLogin);
-        gameBus.addListener(NeoForgeClientBootstrap::onBlockOutlineExtract);
+        gameBus.addListener(NeoForgeClientBootstrap::onBlockHighlight);
         gameBus.addListener(NeoForgeClientBootstrap::onScreenInit);
         gameBus.addListener(NeoForgeClientBootstrap::onRegisterCommands);
         gameBus.addListener(NeoForgeClientBootstrap::onShutdown);
@@ -108,8 +114,21 @@ final class NeoForgeClientBootstrap {
                 RapidFoamParticles.RAPID_MIST, RapidMistParticle.Factory::new);
     }
 
+    private static void onRegisterShaders(RegisterShadersEvent event) {
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            RemixWeatherRenderer.rainShaderId(),
+                            RemixWeatherRenderer.rainShaderFormat()),
+                    RemixWeatherRenderer::setRainShader);
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Failed to register Remix weather shader", e);
+        }
+    }
+
     private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
-        event.registerCategory(MinecraftClientRuntime.KEY_CATEGORY);
         toggleHeldLights = MinecraftClientRuntime.createToggleHeldLightsKey();
         toggleRtx = MinecraftClientRuntime.createToggleRtxKey();
         event.register(toggleHeldLights);
@@ -117,18 +136,25 @@ final class NeoForgeClientBootstrap {
     }
 
     private static void onRegisterReloadListeners(
-            AddClientReloadListenersEvent event) {
-        event.addListener(
-                RELOAD_LISTENER_ID,
-                (ResourceManagerReloadListener) manager ->
-                        RUNTIME.onClientResourcesReload(manager));
+            RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) manager ->
+                RUNTIME.onClientResourcesReload(manager));
+    }
+
+    private static void onAddPackFinders(AddPackFindersEvent event) {
+        if (event.getPackType() == PackType.CLIENT_RESOURCES) {
+            RemixTexturePack.addTo(
+                    event::addRepositorySource,
+                    ModList.get().getModFileById(RtxRemixNeoForge.MOD_ID).getFile()
+                            .findResource(RemixTexturePack.PATH));
+        }
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
         RUNTIME.handleKeyMappings(client, toggleHeldLights, toggleRtx);
         RUNTIME.onClientTick(client);
-        NeoForgeRemixTexturePack.dropIfRemixDisabled(client);
+        RemixTexturePack.dropIfRemixDisabled(client);
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -140,24 +166,19 @@ final class NeoForgeClientBootstrap {
         RUNTIME.onJoin(client);
     }
 
-    /**
-     * Vanilla extracts the targeted block's outline once per frame and draws it
-     * only when the frame renders block outlines; the outline is captured on
-     * exactly those frames, as the highlight render event used to report them.
-     */
-    private static void onBlockOutlineExtract(ExtractBlockOutlineRenderStateEvent event) {
+    private static void onBlockHighlight(RenderHighlightEvent.Block event) {
         Minecraft client = Minecraft.getInstance();
-        if (!client.gameRenderer.shouldRenderBlockOutline()) {
+        if (client.level == null) {
             return;
         }
-        var camera = event.getCamera();
+        var pos = event.getTarget().getBlockPos();
         RUNTIME.captureBlockOutline(
-                event.getLevel(),
-                event.getBlockPos(),
-                event.getBlockState(),
-                camera.entity(),
-                camera,
-                client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                client.level,
+                pos,
+                client.level.getBlockState(pos),
+                event.getCamera().getEntity(),
+                event.getCamera(),
+                event.getPartialTick());
     }
 
     private static void onScreenInit(ScreenEvent.Init.Post event) {
@@ -218,13 +239,15 @@ final class NeoForgeClientBootstrap {
             return;
         }
         var pos = event.getChunk().getPos();
-        RUNTIME.onClientChunkUnload(pos.x(), pos.z());
+        RUNTIME.onClientChunkUnload(pos.x, pos.z);
     }
 
     private static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel().isClientSide()) {
+        if (event.getLevel().isClientSide()
+                || !(event.getChunk()
+                        instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) {
             return;
         }
-        RUNTIME.onServerChunkLoad(event.getLevel().getServer(), event.getChunk());
+        RUNTIME.onServerChunkLoad(event.getLevel().getServer(), chunk);
     }
 }

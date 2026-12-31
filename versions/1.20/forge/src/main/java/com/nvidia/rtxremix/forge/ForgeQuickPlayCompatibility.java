@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.nvidia.rtxremix.forge;
@@ -11,14 +11,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.Util;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraftforge.common.loot.LootModifierManager;
 
 /**
- * Repairs Forge 43's missing initial server reload on vanilla quick play.
+ * Repairs Forge's missing initial server reload on vanilla quick play.
  *
  * <p>When {@code --quickPlaySingleplayer} opens a world during client startup,
  * Forge can finish {@link MinecraftServer#initServer()} without ever creating
@@ -41,7 +40,7 @@ public final class ForgeQuickPlayCompatibility {
             MinecraftRuntime.LOGGER.warn(
                     "Forge Quick Play compatibility is unavailable because "
                             + "Forge's loot-modifier storage did not match the "
-                            + "the supported Forge 43.x structure");
+                            + "supported structure");
             return;
         }
         LootModifierManager existing = readManager(managerField);
@@ -59,8 +58,7 @@ public final class ForgeQuickPlayCompatibility {
                 "Forge loot modifiers were not initialized before server startup; "
                         + "loading the missing loot-modifier resources");
         LootModifierManager manager =
-                new LootModifierManager(
-                        (HolderLookup.Provider) server.registryAccess());
+                new LootModifierManager();
         PreparableReloadListener.PreparationBarrier barrier =
                 new PreparableReloadListener.PreparationBarrier() {
                     @Override

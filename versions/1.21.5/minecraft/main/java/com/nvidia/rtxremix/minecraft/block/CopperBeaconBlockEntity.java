@@ -55,8 +55,8 @@ public final class CopperBeaconBlockEntity extends BlockEntity
     private static final String DYE_KEY = "dye";
 
     public static final BlockEntityType<CopperBeaconBlockEntity> TYPE =
-            BlockEntityType.Builder.of(
-                    CopperBeaconBlockEntity::new, CopperBeaconBlock.INSTANCE).build(null);
+            new BlockEntityType<>(
+                    CopperBeaconBlockEntity::new, Set.of(CopperBeaconBlock.INSTANCE));
 
     private float intensityMultiplier = DEFAULT_INTENSITY_MULTIPLIER;
     private float coneAngle = DEFAULT_CONE_ANGLE;
@@ -404,26 +404,24 @@ public final class CopperBeaconBlockEntity extends BlockEntity
     protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
         super.loadAdditional(nbt, registryLookup);
         intensityMultiplier = finiteClamped(
-                nbt.contains(INTENSITY_KEY)
-                        ? nbt.getFloat(INTENSITY_KEY)
-                        : DEFAULT_INTENSITY_MULTIPLIER,
+                nbt.getFloatOr(INTENSITY_KEY, DEFAULT_INTENSITY_MULTIPLIER),
                 MIN_INTENSITY_MULTIPLIER,
                 MAX_INTENSITY_MULTIPLIER,
                 DEFAULT_INTENSITY_MULTIPLIER);
         coneAngle = finiteClamped(
-                nbt.contains(CONE_ANGLE_KEY) ? nbt.getFloat(CONE_ANGLE_KEY) : DEFAULT_CONE_ANGLE,
+                nbt.getFloatOr(CONE_ANGLE_KEY, DEFAULT_CONE_ANGLE),
                 MIN_CONE_ANGLE,
                 MAX_CONE_ANGLE,
                 DEFAULT_CONE_ANGLE);
         saturation = finiteClamped(
-                nbt.contains(SATURATION_KEY) ? nbt.getFloat(SATURATION_KEY) : DEFAULT_SATURATION,
+                nbt.getFloatOr(SATURATION_KEY, DEFAULT_SATURATION),
                 MIN_SATURATION,
                 MAX_SATURATION,
                 DEFAULT_SATURATION);
-        redstoneControlled = nbt.getBoolean(REDSTONE_CONTROLLED_KEY);
-        frozenTick = nbt.getLong(FROZEN_TICK_KEY);
+        redstoneControlled = nbt.getBooleanOr(REDSTONE_CONTROLLED_KEY, false);
+        frozenTick = nbt.getLongOr(FROZEN_TICK_KEY, 0L);
         if (nbt.contains(YAW_KEY)) {
-            yaw = CopperBeaconAxisState.readNbt(nbt.getCompound(YAW_KEY));
+            yaw = CopperBeaconAxisState.readNbt(nbt.getCompoundOrEmpty(YAW_KEY));
         } else {
             CopperBeaconState.Angles angles = CopperBeaconState.readAngles(nbt);
             yaw = new CopperBeaconAxisState(
@@ -435,7 +433,7 @@ public final class CopperBeaconBlockEntity extends BlockEntity
                     0L);
         }
         if (nbt.contains(PITCH_KEY)) {
-            pitch = CopperBeaconAxisState.readNbt(nbt.getCompound(PITCH_KEY));
+            pitch = CopperBeaconAxisState.readNbt(nbt.getCompoundOrEmpty(PITCH_KEY));
         } else {
             CopperBeaconState.Angles angles = CopperBeaconState.readAngles(nbt);
             pitch = new CopperBeaconAxisState(
@@ -447,7 +445,7 @@ public final class CopperBeaconBlockEntity extends BlockEntity
                     0L);
         }
         dye = nbt.get(DYE_KEY) != null
-                ? ItemStack.parse(registryLookup, nbt.getCompound(DYE_KEY)).orElse(ItemStack.EMPTY)
+                ? ItemStack.parse(registryLookup, nbt.getCompoundOrEmpty(DYE_KEY)).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
     }
 

@@ -12,6 +12,7 @@ import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticles;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -47,8 +48,13 @@ public final class NeoForgeContent {
         event.register(
                 Registries.BLOCK, BEACON_ID, () -> CopperBeaconBlock.INSTANCE);
         event.register(Registries.ITEM, BEACON_ID, () -> {
+            // Items carry their registry key from construction, and a block's
+            // item takes the block's translation key only when asked to.
             beaconItem = new BlockItem(
-                    CopperBeaconBlock.INSTANCE, new Item.Properties());
+                    CopperBeaconBlock.INSTANCE,
+                    new Item.Properties()
+                            .setId(ResourceKey.create(Registries.ITEM, BEACON_ID))
+                            .useBlockDescriptionPrefix());
             return beaconItem;
         });
         event.register(

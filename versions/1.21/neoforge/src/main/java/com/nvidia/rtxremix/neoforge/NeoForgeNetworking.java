@@ -5,50 +5,43 @@
 package com.nvidia.rtxremix.neoforge;
 
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
-import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconUpdatePayload;
-import net.minecraft.network.Connection;
-import net.minecraft.resources.Identifier;
-import net.minecraftforge.network.Channel;
-import net.minecraftforge.network.ChannelBuilder;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.SimpleChannel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** NeoForge transport for shared gameplay payloads. */
 public final class NeoForgeNetworking {
-    private static final int PROTOCOL = 1;
-    private static final Channel.VersionTest COMPATIBLE_REMOTE =
-            Channel.VersionTest.exact(PROTOCOL)
-                    .or(Channel.VersionTest.ACCEPT_MISSING)
-                    .or(Channel.VersionTest.ACCEPT_VANILLA);
-    private static final SimpleChannel CHANNEL = ChannelBuilder.named(
-                    Identifier.fromNamespaceAndPath(
-                            MinecraftPlatform.RESOURCE_NAMESPACE, "main"))
-            .networkProtocolVersion(PROTOCOL)
-            .clientAcceptedVersions(COMPATIBLE_REMOTE)
-            .serverAcceptedVersions(COMPATIBLE_REMOTE)
-            .simpleChannel();
+    private static final String PROTOCOL = "1";
 
     private NeoForgeNetworking() {
     }
 
     public static void register(IEventBus modBus) {
-        CHANNEL.messageBuilder(
-                        CopperBeaconUpdatePayload.class,
-                        NetworkDirection.PLAY_TO_SERVER)
-                .codec(CopperBeaconUpdatePayload.PACKET_CODEC)
-                .consumerMainThread((payload, context) ->
-                        MinecraftNetworking.handleServerPayload(
-                                context.getSender(), payload))
-                .add();
+        modBus.addListener(NeoForgeNetworking::onRegisterPayloadHandlers);
+    }
+
+    private static void onRegisterPayloadHandlers(
+            RegisterPayloadHandlersEvent event) {
+        event.registrar(PROTOCOL)
+                .optional()
+                .playToServer(
+                        CopperBeaconUpdatePayload.ID,
+                        CopperBeaconUpdatePayload.PACKET_CODEC,
+                        (payload, context) ->
+                                MinecraftNetworking.handleServerPayload(
+                                        (ServerPlayer) context.player(), payload));
     }
 
     public static void installClientSender() {
         MinecraftNetworking.installClientSender(payload -> {
-            Connection remote = Minecraft.getInstance().getConnection();
-            if (remote != null && CHANNEL.isRemotePresent(remote)) {
-                CHANNEL.send(payload, PacketDistributor.SERVER.noArg());
+            var listener = Minecraft.getInstance().getConnection();
+            if (listener != null
+                    && NetworkRegistry.hasChannel(listener, payload.type().id())) {
+                PacketDistributor.sendToServer(payload);
             }
         });
     }

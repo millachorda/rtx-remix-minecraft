@@ -80,7 +80,10 @@ public abstract class ModelPartMixin {
             VertexConsumer vertexConsumer,
             int light,
             int overlay,
-            int color) {
+            float red,
+            float green,
+            float blue,
+            float alpha) {
         VertexConsumer target = vertexConsumer instanceof SpriteCoordinateExpander wrapped
                 ? wrapped.delegate
                 : vertexConsumer;
@@ -91,7 +94,7 @@ public abstract class ModelPartMixin {
                 && cuboids instanceof ImmutableList<?>
                 && consumer.isRemixCaptureActive()) {
             Iterator<ModelPart.Cube> iterator =
-                    consumer.acquireSingletonCuboidIterator(cuboids.getFirst());
+                    consumer.acquireSingletonCuboidIterator(cuboids.get(0));
             if (iterator != null) {
                 return iterator;
             }

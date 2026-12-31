@@ -22,7 +22,7 @@ public final class RtxRemixNeoForge {
                 beacon, buffer -> buffer.writeBlockPos(beacon.getBlockPos())));
         NeoForgeContent.register(modBus);
         NeoForgeNetworking.register(modBus);
-        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             NeoForgeClientBootstrap.install(modBus);
         }
     }

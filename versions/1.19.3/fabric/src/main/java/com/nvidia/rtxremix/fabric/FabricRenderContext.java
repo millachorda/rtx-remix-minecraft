@@ -9,8 +9,8 @@ import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
 import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
 import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadView;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
+import net.fabricmc.fabric.impl.client.indigo.renderer.RenderMaterialImpl;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
@@ -21,7 +21,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
@@ -36,11 +35,14 @@ import java.util.function.Predicate;
  * {@link RenderContext} implementation that captures quads emitted by FRAPI
  * models via {@code emitBlockQuads()}. The captured quads are converted to
  * {@link SectionBlockData.BlockQuad} records with full sprite/layer context.
+ *
+ * <p>Thread-local: one instance is reused per worker thread (via ThreadLocal
+ * in {@link BlockQuadEmitter}).
  */
 final class FabricRenderContext implements RenderContext {
 
     private final CapturingQuadEmitter emitter = new CapturingQuadEmitter();
-    private final Consumer<Mesh> meshConsumer = mesh -> mesh.outputTo(getEmitter());
+    private final Consumer<Mesh> meshConsumer = mesh -> MeshQuadOutput.output(mesh, getEmitter());
     private final Deque<QuadTransform> transformStack = new ArrayDeque<>();
     private final List<SectionBlockData.BlockQuad> captured = new ArrayList<>();
 
@@ -78,8 +80,7 @@ final class FabricRenderContext implements RenderContext {
         return meshConsumer;
     }
 
-    @Override
-    public boolean isFaceCulled(@Nullable Direction face) {
+    private boolean isFaceCulled(@Nullable Direction face) {
         if (face == null) return false;
         return cullTest != null && cullTest.test(face);
     }
@@ -94,11 +95,17 @@ final class FabricRenderContext implements RenderContext {
         transformStack.pop();
     }
 
-    @Override
-    public boolean hasTransform() {
+    boolean hasTransform() {
         return !transformStack.isEmpty();
     }
 
+    // BakedModelConsumer (and the bakedModelConsumer() method on RenderContext)
+    // are @Deprecated(forRemoval = true) in Fabric API. Java 9+ tracks
+    // forRemoval separately from regular deprecation, so we need both
+    // suppressions. RenderContext still declares this as an abstract method,
+    // so we have to implement it until Fabric removes it from the interface.
+    // Replacement per the Fabric javadoc is to call FabricBakedModel.emitBlockQuads
+    // directly, which is what BlockQuadEmitter.emitFrapiBlock already does.
     @SuppressWarnings({"deprecation", "removal"})
     @Override
     public BakedModelConsumer bakedModelConsumer() {
@@ -112,10 +119,17 @@ final class FabricRenderContext implements RenderContext {
             public void accept(BakedModel model, @Nullable BlockState state) {
                 if (state == null) state = FabricRenderContext.this.state;
 
+                // Vanilla's per-position model-randomisation seed, matching
+                // BlockQuadEmitter.emitBlock. A constant here would put every
+                // instance of a multi-variant block on the same variant, which
+                // is the bug the seed plumbing exists to fix; this path is
+                // deprecated but still reachable, so it has to agree.
                 long seed = state.getSeed(FabricRenderContext.this.pos);
                 RandomSource random = RandomSource.create(seed);
 
                 for (Direction dir : Direction.values()) {
+                    // Re-seeded per direction, as vanilla does and as the loops
+                    // in BlockQuadEmitter.emitVanillaBlock do.
                     random.setSeed(seed);
                     for (BakedQuad quad : model.getQuads(state, dir, random)) {
                         emitter.fromVanilla(quad, null, dir);
@@ -134,6 +148,8 @@ final class FabricRenderContext implements RenderContext {
     /**
      * Complete {@link QuadEmitter} that stores quad data in flat arrays
      * and captures on {@link #emit()}.
+     *
+     * <p>All setters return {@code QuadEmitter} (covariant with interface).
      */
     final class CapturingQuadEmitter implements QuadEmitter {
 
@@ -196,7 +212,8 @@ final class FabricRenderContext implements RenderContext {
             float nx = fn.x(), ny = fn.y(), nz = fn.z();
 
             int capturedColor = colors[0];
-            int capturedColorIndex = materialVal != null && materialVal.disableColorIndex()
+            // As Indigo decides: a material can opt its quads out of the block tint.
+            int capturedColorIndex = materialVal instanceof RenderMaterialImpl impl && impl.disableColorIndex(0)
                     ? -1 : colorIndexVal;
 
             ResourceLocation spriteId = null;
@@ -265,9 +282,6 @@ final class FabricRenderContext implements RenderContext {
                     pos(2, depth, bottom, right);
                     pos(3, depth, top, right);
                 }
-                default -> {
-                    // Unreachable for all six faces, but keep the switch complete.
-                }
             }
             return this;
         }
@@ -283,13 +297,15 @@ final class FabricRenderContext implements RenderContext {
         }
 
         @Override
-        public QuadEmitter color(int vertexIndex, int color) {
+        public QuadEmitter spriteColor(int vertexIndex, int spriteIndex, int color) {
+            if (spriteIndex != 0) return this;
             colors[vertexIndex] = color;
             return this;
         }
 
         @Override
-        public QuadEmitter uv(int vertexIndex, float u, float v) {
+        public QuadEmitter sprite(int vertexIndex, int spriteIndex, float u, float v) {
+            if (spriteIndex != 0) return this;
             int i = vertexIndex * 2;
             uvData[i] = u; uvData[i + 1] = v;
             return this;
@@ -340,7 +356,8 @@ final class FabricRenderContext implements RenderContext {
         }
 
         @Override
-        public QuadEmitter spriteBake(TextureAtlasSprite sprite, int bakeFlags) {
+        public QuadEmitter spriteBake(int spriteIndex, TextureAtlasSprite sprite, int bakeFlags) {
+            if (spriteIndex != 0) return this;
             this.bakedSprite = sprite;
 
             float sprMinU = sprite.getU0();
@@ -360,13 +377,12 @@ final class FabricRenderContext implements RenderContext {
                     float rawU, rawV;
                     float px = posData[v * 3], py = posData[v * 3 + 1], pz = posData[v * 3 + 2];
                     switch (face) {
-                        case UP:
-                        case DOWN: { rawU = px; rawV = pz; break; }
-                        case NORTH: { rawU = 1 - px; rawV = 1 - py; break; }
-                        case SOUTH: { rawU = px; rawV = 1 - py; break; }
-                        case EAST: { rawU = 1 - pz; rawV = 1 - py; break; }
-                        case WEST: { rawU = pz; rawV = 1 - py; break; }
-                        default: { rawU = 0; rawV = 0; break; }
+                        case UP, DOWN -> { rawU = px; rawV = pz; }
+                        case NORTH    -> { rawU = 1 - px; rawV = 1 - py; }
+                        case SOUTH    -> { rawU = px; rawV = 1 - py; }
+                        case EAST     -> { rawU = 1 - pz; rawV = 1 - py; }
+                        case WEST     -> { rawU = pz; rawV = 1 - py; }
+                        default       -> { rawU = 0; rawV = 0; }
                     }
                     if (normalized) { rawU *= 16f; rawV *= 16f; }
                     uvData[v * 2] = rawU;
@@ -384,10 +400,9 @@ final class FabricRenderContext implements RenderContext {
                     float u = uvData[v * 2], vv = uvData[v * 2 + 1];
                     float du = u - 0.5f, dv = vv - 0.5f;
                     switch (rotation) {
-                        case MutableQuadView.BAKE_ROTATE_90:  { uvData[v * 2] = 0.5f + dv; uvData[v * 2 + 1] = 0.5f - du; break; }
-                        case MutableQuadView.BAKE_ROTATE_180: { uvData[v * 2] = 0.5f - du; uvData[v * 2 + 1] = 0.5f - dv; break; }
-                        case MutableQuadView.BAKE_ROTATE_270: { uvData[v * 2] = 0.5f - dv; uvData[v * 2 + 1] = 0.5f + du; break; }
-                        default: break;
+                        case MutableQuadView.BAKE_ROTATE_90  -> { uvData[v * 2] = 0.5f + dv; uvData[v * 2 + 1] = 0.5f - du; }
+                        case MutableQuadView.BAKE_ROTATE_180 -> { uvData[v * 2] = 0.5f - du; uvData[v * 2 + 1] = 0.5f - dv; }
+                        case MutableQuadView.BAKE_ROTATE_270 -> { uvData[v * 2] = 0.5f - dv; uvData[v * 2 + 1] = 0.5f + du; }
                     }
                 }
             }
@@ -404,14 +419,14 @@ final class FabricRenderContext implements RenderContext {
         }
 
         @Override
-        public QuadEmitter fromVanilla(int[] quadData, int startIndex) {
+        public QuadEmitter fromVanilla(int[] quadData, int startIndex, boolean isItem) {
             for (int v = 0; v < 4; v++) {
                 int off = startIndex + v * 8;
                 pos(v, Float.intBitsToFloat(quadData[off]),
                        Float.intBitsToFloat(quadData[off + 1]),
                        Float.intBitsToFloat(quadData[off + 2]));
-                color(v, quadData[off + 3]);
-                uv(v, Float.intBitsToFloat(quadData[off + 4]),
+                spriteColor(v, 0, quadData[off + 3]);
+                sprite(v, 0, Float.intBitsToFloat(quadData[off + 4]),
                       Float.intBitsToFloat(quadData[off + 5]));
                 lightmap(v, quadData[off + 6]);
                 int packed = quadData[off + 7];
@@ -440,8 +455,8 @@ final class FabricRenderContext implements RenderContext {
                 pos(v, Float.intBitsToFloat(vd[off]),
                        Float.intBitsToFloat(vd[off + 1]),
                        Float.intBitsToFloat(vd[off + 2]));
-                color(v, vd[off + 3]);
-                uv(v, Float.intBitsToFloat(vd[off + 4]),
+                spriteColor(v, 0, vd[off + 3]);
+                sprite(v, 0, Float.intBitsToFloat(vd[off + 4]),
                       Float.intBitsToFloat(vd[off + 5]));
                 lightmap(v, vd[off + 6]);
                 int packed = vd[off + 7];
@@ -455,27 +470,14 @@ final class FabricRenderContext implements RenderContext {
             return this;
         }
 
+        void clearNormal(int vertexIndex) {
+            normSet[vertexIndex] = false;
+            Arrays.fill(normData, vertexIndex * 3, vertexIndex * 3 + 3, 0);
+        }
+
         @Override
-        public QuadEmitter copyFrom(QuadView source) {
-            for (int v = 0; v < 4; v++) {
-                pos(v, source.x(v), source.y(v), source.z(v));
-                color(v, source.color(v));
-                uv(v, source.u(v), source.v(v));
-                lightmap(v, source.lightmap(v));
-                if (source.hasNormal(v)) {
-                    normal(v, source.normalX(v), source.normalY(v), source.normalZ(v));
-                } else {
-                    normSet[v] = false;
-                    int i = v * 3;
-                    normData[i] = 0; normData[i + 1] = 0; normData[i + 2] = 0;
-                }
-            }
-            cullFace(source.cullFace());
-            nominalFace(source.nominalFace());
-            material(source.material());
-            colorIndex(source.colorIndex());
-            tag(source.tag());
-            return this;
+        public void copyTo(MutableQuadView target) {
+            MeshQuadOutput.copy(this, target);
         }
 
         // --- QuadView getters ---
@@ -497,17 +499,10 @@ final class FabricRenderContext implements RenderContext {
             return target;
         }
 
-        @Override public int color(int vertexIndex) { return colors[vertexIndex]; }
+        @Override public int spriteColor(int vertexIndex, int spriteIndex) { return colors[vertexIndex]; }
 
-        @Override public float u(int vertexIndex) { return uvData[vertexIndex * 2]; }
-        @Override public float v(int vertexIndex) { return uvData[vertexIndex * 2 + 1]; }
-
-        @Override
-        public Vector2f copyUv(int vertexIndex, @Nullable Vector2f target) {
-            if (target == null) target = new Vector2f();
-            target.set(uvData[vertexIndex * 2], uvData[vertexIndex * 2 + 1]);
-            return target;
-        }
+        @Override public float spriteU(int vertexIndex, int spriteIndex) { return uvData[vertexIndex * 2]; }
+        @Override public float spriteV(int vertexIndex, int spriteIndex) { return uvData[vertexIndex * 2 + 1]; }
 
         @Override public int lightmap(int vertexIndex) { return lightmaps[vertexIndex]; }
         @Override public boolean hasNormal(int vertexIndex) { return normSet[vertexIndex]; }
@@ -569,7 +564,7 @@ final class FabricRenderContext implements RenderContext {
         @Override public int tag() { return tagVal; }
 
         @Override
-        public void toVanilla(int[] target, int targetIndex) {
+        public void toVanilla(int spriteIndex, int[] target, int targetIndex, boolean isItem) {
             for (int v = 0; v < 4; v++) {
                 int off = targetIndex + v * 8;
                 target[off]     = Float.floatToRawIntBits(posData[v * 3]);

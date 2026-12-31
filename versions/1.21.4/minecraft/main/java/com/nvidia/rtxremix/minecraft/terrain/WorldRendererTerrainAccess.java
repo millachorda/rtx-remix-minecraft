@@ -43,4 +43,12 @@ public interface WorldRendererTerrainAccess {
      * as already captured.
      */
     void rtxremix$onNeighbourColumnInvalidated(int cx, int cz);
+
+    /**
+     * Flags a column that just loaded, and only those neighbour slots whose capture still
+     * needs its content.
+     *
+     * @return false if vanilla must flag its whole neighbourhood instead
+     */
+    boolean rtxremix$flagLoadedColumn(int cx, int cz, int minSectionY, int maxSectionY);
 }

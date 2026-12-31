@@ -1,6 +1,6 @@
 {
-    "pack": {
-        "pack_format": 327,
-        "description": "RTX Remix for Minecraft"
-    }
+  "pack": {
+    "description": "RTX Remix for Minecraft resources",
+    "pack_format": 13
+  }
 }

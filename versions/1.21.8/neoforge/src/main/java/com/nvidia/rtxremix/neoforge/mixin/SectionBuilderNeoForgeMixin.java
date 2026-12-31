@@ -9,17 +9,17 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBuildCapture;
 import java.util.List;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.chunk.RenderChunkRegion;
+import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,26 +28,47 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Adapts NeoForge's extended section-compiler entry point to the canonical
- * section-capture lifecycle.
+ * Intercepts chunk section builds to capture block/fluid mesh data for
+ * RTX Remix <b>inline</b>, piggybacking on MC's own block loop instead of
+ * running a separate pass. This is the terrain capture path on NeoForge: its
+ * five-argument {@code compile} overload holds the loop, and the vanilla
+ * four-argument one only delegates to it.
+ *
+ * <ul>
+ *   <li>{@code RenderSectionRegion.getBlockState} redirect: reads every block
+ *       of the loop, air included, and captures its opacity bitmap, face
+ *       masks, and light entries, and emits the block's model quads directly
+ *       to the Remix interleaved buffer.</li>
+ *   <li>{@code getRenderShape} redirect: reports every block invisible while
+ *       capturing, so vanilla skips its layer buffers and
+ *       {@code renderBatched} for geometry that is never drawn.</li>
+ *   <li>{@code CustomFluidRenderer.renderFluid} redirect: keeps a loader's
+ *       fluid renderer out of a capture build, as 1.21.1 did.</li>
+ *   <li>{@code renderLiquid} redirect: emits fluid quads directly,
+ *       skipping vanilla vertex generation.</li>
+ *   <li>RETURN inject: finalises the section mesh data and enqueues it
+ *       for the render thread.</li>
+ * </ul>
  */
 @Mixin(SectionCompiler.class)
 public class SectionBuilderNeoForgeMixin {
     private static final String rtxremix$COMPILE_METHOD =
             "compile(Lnet/minecraft/core/SectionPos;"
-                    + "Lnet/minecraft/client/renderer/chunk/RenderChunkRegion;"
+                    + "Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;"
                     + "Lcom/mojang/blaze3d/vertex/VertexSorting;"
                     + "Lnet/minecraft/client/renderer/SectionBufferBuilderPack;"
                     + "Ljava/util/List;)"
                     + "Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;";
 
     @Shadow
+    @Final
     private BlockRenderDispatcher blockRenderer;
 
+    // HEAD: init per-section emission state with the compiler's own models
     @Inject(method = rtxremix$COMPILE_METHOD, at = @At("HEAD"))
     private void rtxremix$onBuildHead(
             SectionPos sectionPos,
-            RenderChunkRegion renderRegion,
+            RenderSectionRegion renderRegion,
             VertexSorting vertexSorter,
             SectionBufferBuilderPack allocatorStorage,
             List<AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers,
@@ -55,18 +76,22 @@ public class SectionBuilderNeoForgeMixin {
         SectionBuildCapture.begin(sectionPos, renderRegion, this.blockRenderer);
     }
 
+    // getBlockState: capture opacity / face masks / lights / quads. The loop's
+    // first region read, made for every position.
     @Redirect(
             method = rtxremix$COMPILE_METHOD,
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/block/state/BlockState;"
-                            + "isSolidRender(Lnet/minecraft/world/level/BlockGetter;"
-                            + "Lnet/minecraft/core/BlockPos;)Z"))
-    private boolean rtxremix$captureBlock(
-            BlockState state, BlockGetter world, BlockPos pos) {
-        return SectionBuildCapture.captureBlock(state, world, pos);
+                    target = "Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;"
+                            + "getBlockState(Lnet/minecraft/core/BlockPos;)"
+                            + "Lnet/minecraft/world/level/block/state/BlockState;"))
+    private BlockState rtxremix$captureBlock(RenderSectionRegion region, BlockPos pos) {
+        return SectionBuildCapture.captureBlock(region, pos);
     }
 
+    // While capturing, the block's quads were already emitted above, so vanilla's
+    // raster path for it (layer buffer, renderBatched) is dead work. Reporting the
+    // block invisible makes vanilla skip all of it.
     @Redirect(
             method = rtxremix$COMPILE_METHOD,
             at = @At(
@@ -77,6 +102,7 @@ public class SectionBuilderNeoForgeMixin {
         return SectionBuildCapture.renderShapeForVanilla(state);
     }
 
+    // renderLiquid: emit fluid quads for Remix, skip vanilla vertices
     @Redirect(
             method = rtxremix$COMPILE_METHOD,
             at = @At(
@@ -98,10 +124,11 @@ public class SectionBuilderNeoForgeMixin {
                 blockRenderer, pos, world, consumer, blockState, fluidState);
     }
 
+    // RETURN: finalise mesh data and enqueue
     @Inject(method = rtxremix$COMPILE_METHOD, at = @At("RETURN"))
     private void rtxremix$onBuildReturn(
             SectionPos sectionPos,
-            RenderChunkRegion renderRegion,
+            RenderSectionRegion renderRegion,
             VertexSorting vertexSorter,
             SectionBufferBuilderPack allocatorStorage,
             List<AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers,

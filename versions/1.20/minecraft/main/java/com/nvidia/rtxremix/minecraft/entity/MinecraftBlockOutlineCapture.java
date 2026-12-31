@@ -47,9 +47,9 @@ public final class MinecraftBlockOutlineCapture {
             return;
         }
 
-        double cameraX = camera.position().x;
-        double cameraY = camera.position().y;
-        double cameraZ = camera.position().z;
+        double cameraX = camera.getPosition().x;
+        double cameraY = camera.getPosition().y;
+        double cameraZ = camera.getPosition().z;
         double offsetX = blockPos.getX() - cameraX;
         double offsetY = blockPos.getY() - cameraY;
         double offsetZ = blockPos.getZ() - cameraZ;
@@ -75,9 +75,7 @@ public final class MinecraftBlockOutlineCapture {
             return;
         }
 
-        // The camera resolves the frame's world FOV, setting and effects included, when
-        // it updates for the frame, at the same partial tick the outline is drawn at.
-        double fovDegrees = camera.getFov();
+        double fovDegrees = client.gameRenderer.getFov(camera, tickDelta, true);
         fovDegrees = Math.max(MIN_FOV_DEGREES, Math.min(MAX_FOV_DEGREES, fovDegrees));
         double lineWidthPixels = OUTLINE_WIDTH_PIXELS * Math.max(
                 1.0, framebufferWidth / REFERENCE_FRAMEBUFFER_WIDTH_PIXELS);

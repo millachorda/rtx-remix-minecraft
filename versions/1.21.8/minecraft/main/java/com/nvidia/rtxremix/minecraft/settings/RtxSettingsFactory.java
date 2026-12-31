@@ -9,6 +9,7 @@ import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
+import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.sky.SkyLightRenderer;
@@ -70,6 +71,19 @@ public final class RtxSettingsFactory {
         RemixEntityPass entities = renderer.getEntityPass();
         PostProcessingSettings postProcessing = renderer.getPostProcessingSettings();
 
+        // --- Performance profile (first row; applies a bundle of the settings below) ---
+        PerformanceProfiles profiles = new PerformanceProfiles(RtxSettingsFactory::autoProfile);
+        list.add(profiles.setting());
+        RemixAPI presetRemix = renderer.getRemixApi();
+        // Remix's own quality tier; 0 = Ultra ... 3 = Low, drawn Low to Ultra on the slider.
+        remixInt(PerformanceProfile.GRAPHICS_PRESET_ID, SettingGroup.PERFORMANCE_PROFILE,
+                "rtxremix.setting.quality.graphicsPreset",
+                "rtx.graphicsPreset", PerformanceProfile.REMIX_PRESET_ULTRA,
+                PerformanceProfile.REMIX_PRESET_LOW,
+                presetRemix::getConfigVariableResolved, presetRemix::setConfigVariable)
+                .map(RtxSetting::deferSliderApply)
+                .ifPresent(list::add);
+
         // --- Render distances (live-bound to managers) ---
         list.add(RtxSetting.ofBool("dist.autoFade", SettingGroup.RENDER_DISTANCE,
                 "rtxremix.setting.dist.autoFade", "rtxremix.setting.dist.autoFade.tip",
@@ -94,6 +108,31 @@ public final class RtxSettingsFactory {
                 "rtxremix.setting.light.reach", "rtxremix.setting.light.reach.tip",
                 ChunkManager.MIN_LIGHT_REACH_BLOCKS, ChunkManager.MAX_LIGHT_REACH_BLOCKS,
                 chunks.getLightReach(), chunks::getLightReach, chunks::setLightReach));
+
+        // --- Terrain detail (scene size the path tracer pays for) ---
+        list.add(RtxSetting.ofBool("terrain.occlusionCull", SettingGroup.TERRAIN_DETAIL,
+                "rtxremix.setting.terrain.occlusionCull",
+                "rtxremix.setting.terrain.occlusionCull.tip",
+                chunks.isOcclusionCullEnabled(), chunks::isOcclusionCullEnabled,
+                chunks::setOcclusionCullEnabled));
+        list.add(RtxSetting.ofBool("terrain.farLod", SettingGroup.TERRAIN_DETAIL,
+                "rtxremix.setting.terrain.farLod",
+                "rtxremix.setting.terrain.farLod.tip",
+                chunks.isFarTerrainLodEnabled(), chunks::isFarTerrainLodEnabled,
+                chunks::setFarTerrainLodEnabled));
+        list.add(RtxSetting.ofInt("terrain.fullDetailDistance", SettingGroup.TERRAIN_DETAIL,
+                "rtxremix.setting.terrain.fullDetailDistance",
+                "rtxremix.setting.terrain.fullDetailDistance.tip",
+                FarTerrainZone.MIN_FULL_DETAIL_CHUNKS, FarTerrainZone.MAX_FULL_DETAIL_CHUNKS,
+                chunks.getFullDetailDistance(),
+                chunks::getFullDetailDistance, chunks::setFullDetailDistance));
+        // 0 is off; any other value below the render distance acts as the render distance.
+        list.add(RtxSetting.ofInt("terrain.extendedHorizon", SettingGroup.TERRAIN_DETAIL,
+                "rtxremix.setting.terrain.extendedHorizon",
+                "rtxremix.setting.terrain.extendedHorizon.tip",
+                0, ChunkManager.MAX_EXTENDED_HORIZON_CHUNKS,
+                chunks.getExtendedHorizonDistance(),
+                chunks::getExtendedHorizonDistance, chunks::setExtendedHorizonDistance));
 
         // --- Framerate ---
         list.add(unfocusedFramerate());
@@ -196,6 +235,35 @@ public final class RtxSettingsFactory {
                     control::set));
         }
 
+        // --- DLSS and frame generation (runtime options; hidden when the runtime lacks them) ---
+        // NVIDIA only: on an experimental AMD or Intel GPU these rows are not offered, and
+        // the runtime was started with them off.
+        RemixAPI upscalingRemix = renderer.getRemixApi();
+        if (!com.nvidia.rtxremix.minecraft.RemixSupport.isExperimentalTier()) {
+            remixInt(PerformanceProfile.DLSS_QUALITY_ID, SettingGroup.UPSCALING,
+                    "rtxremix.setting.dlss.quality",
+                    "rtx.qualityDLSS", PerformanceProfile.DLSS_ULTRA_PERFORMANCE,
+                    PerformanceProfile.DLSS_QUALITY,
+                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    .map(RtxSetting::deferSliderApply)
+                    .ifPresent(list::add);
+            remixBool("dlss.frameGeneration", SettingGroup.UPSCALING,
+                    "rtxremix.setting.dlss.frameGeneration",
+                    "rtx.dlfg.enable",
+                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    .ifPresent(list::add);
+            remixInt("dlss.generatedFrames", SettingGroup.UPSCALING,
+                    "rtxremix.setting.dlss.generatedFrames",
+                    "rtx.dlfg.maxInterpolatedFrames", 1, 5,
+                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    .ifPresent(list::add);
+            remixInt("dlss.reflex", SettingGroup.UPSCALING,
+                    "rtxremix.setting.dlss.reflex",
+                    "rtx.reflexMode", 0, 2,
+                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    .ifPresent(list::add);
+        }
+
         // --- Materials ---
         BlockTextureManager textures = renderer.getTextureManager();
         list.add(RtxSetting.ofFloat(
@@ -234,7 +302,16 @@ public final class RtxSettingsFactory {
                 "rtxremix.setting.post.highLightAdaptation", -5.0, 10.0,
                 postProcessing::getHighLightAdaptation, postProcessing::setHighLightAdaptation));
 
-        return new RtxSettings(list);
+        RtxSettings settings = new RtxSettings(list);
+        settings.attach(profiles);
+        return settings;
+    }
+
+    /** The tier the Auto profile stands for on the GPU Remix runs on. */
+    public static PerformanceProfile autoProfile() {
+        return PerformanceProfile.autoFor(com.nvidia.rtxremix.minecraft.RemixSupport.gpuName(),
+                com.nvidia.rtxremix.minecraft.RemixSupport.gpuMemoryBytes(),
+                com.nvidia.rtxremix.minecraft.RemixSupport.tier());
     }
 
     static RtxSetting<Integer> unfocusedFramerate() {
@@ -273,6 +350,30 @@ public final class RtxSettingsFactory {
                 v -> {
                     value[0] = v;
                     configWriter.accept(option, Boolean.toString(v));
+                }));
+    }
+
+    /**
+     * An integer runtime option in {@code [min, max]}, read and written through
+     * the runtime's config variables. Empty, like {@link #remixBool}, when the
+     * loaded runtime cannot resolve the option.
+     */
+    static Optional<RtxSetting<Integer>> remixInt(String id, SettingGroup group, String labelKey,
+            String option, int min, int max, Function<String, String> configReader,
+            BiConsumer<String, String> configWriter) {
+        int[] value = new int[1];
+        try {
+            value[0] = Math.max(min, Math.min(max, Integer.parseInt(configReader.apply(option).trim())));
+        } catch (RemixException | NumberFormatException e) {
+            LOGGER.warn("Remix option {} is unavailable in this runtime, so the {} setting is hidden",
+                    option, id, e);
+            return Optional.empty();
+        }
+        return Optional.of(RtxSetting.ofInt(id, group, labelKey, labelKey + ".tip", min, max, value[0],
+                () -> value[0],
+                v -> {
+                    value[0] = v;
+                    configWriter.accept(option, Integer.toString(v));
                 }));
     }
 

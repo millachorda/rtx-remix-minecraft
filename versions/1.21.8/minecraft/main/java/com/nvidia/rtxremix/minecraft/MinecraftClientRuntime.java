@@ -6,6 +6,9 @@ package com.nvidia.rtxremix.minecraft;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nvidia.rtxremix.ErrorCode;
+import com.nvidia.rtxremix.RemixAPI;
+import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
+import com.nvidia.rtxremix.core.GpuSupport;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.camera.CameraController;
 import com.nvidia.rtxremix.minecraft.input.RemixInputGate;
@@ -17,9 +20,12 @@ import com.nvidia.rtxremix.minecraft.logic.MarkerBlockScanner;
 import com.nvidia.rtxremix.minecraft.logic.ZoneDefinition;
 import com.nvidia.rtxremix.minecraft.logic.ZonePersistentState;
 import com.nvidia.rtxremix.minecraft.logic.ZoneRegistry;
+import com.nvidia.rtxremix.minecraft.particle.WaterSplashBurst;
 import com.nvidia.rtxremix.minecraft.profiling.TracyGCListener;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import com.nvidia.rtxremix.minecraft.sky.SkyRenderer;
+import com.nvidia.rtxremix.minecraft.settings.PerformanceProfile;
+import com.nvidia.rtxremix.minecraft.settings.PerformanceProfiles;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettings;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsFactory;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsStore;
@@ -32,13 +38,16 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToIntBiFunction;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -48,7 +57,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.LevelResource;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Canonical client runtime. Loaders translate their events into these methods;
@@ -57,6 +65,15 @@ import org.lwjgl.glfw.GLFW;
 public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
     private static final long CAMERA_TIME_STEP_TICKS = 10L;
     private static final long CAMERA_TIME_FAST_STEP_TICKS = 250L;
+
+    private static final SystemToast.SystemToastId DISABLED_TOAST =
+            new SystemToast.SystemToastId(15000L);
+    private static final SystemToast.SystemToastId EXPERIMENTAL_TOAST =
+            new SystemToast.SystemToastId(15000L);
+    /** Client ticks between requesting TAA-U and reading back whether it took. */
+    private static final int UPSCALER_CHECK_DELAY_TICKS = 40;
+
+    private int upscalerCheckTicks;
 
     private final RemixInputGate inputGate = MinecraftRuntime.inputGate();
     private final ToIntBiFunction<String, byte[]> configReader =
@@ -87,6 +104,15 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         MinecraftRuntime.LOGGER.info(
                 "RTX Remix Renderer v{} initializing...",
                 platform.modVersion());
+        // Normally decided by the Mixin plugin already; this covers a launch
+        // where the plugin did not run first.
+        RemixSupport.decideBeforeLaunch();
+        if (RemixSupport.isDisabled()) {
+            // Nothing native is unpacked or loaded on a machine that cannot use it.
+            remixAvailable = false;
+            return;
+        }
+        applyLowProfileMemoryBudgets(platform.configDirectory().resolve("rtxremix.json"));
         nativeExtractionSucceeded = NativeExtractor.extractIfNeeded();
         TracyGCListener.install();
         MinecraftRuntime.LOGGER.info(NeighbourReflagFilter.effectiveStateLine());
@@ -114,7 +140,10 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             return;
         }
         setupFinished = true;
-        if (remixAvailable) {
+        if (RemixSupport.isDisabled()) {
+            MinecraftRuntime.LOGGER.warn(
+                    "RTX Remix Renderer mod setup complete, with RTX Remix disabled");
+        } else if (remixAvailable) {
             MinecraftRuntime.LOGGER.info("RTX Remix Renderer mod setup complete");
         } else {
             MinecraftRuntime.LOGGER.warn(
@@ -129,18 +158,44 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             return;
         }
         clientStarted = true;
+        if (RemixSupport.isDisabled()) {
+            disableForSession(null, null);
+            return;
+        }
         if (!remixAvailable) {
+            disableForSession(RemixSupport.Reason.RUNTIME_MISSING,
+                    RemixRenderer.runtimeDll(MinecraftPlatform.services().gameDirectory()).toString());
+            return;
+        }
+        if (!RemixSupport.isGlContextSupported()) {
+            // The window is not on an OpenGL context Remix was checked against,
+            // for instance because vanilla chose its Vulkan backend.
+            disableForSession(RemixSupport.Reason.RUNTIME_FAILED,
+                    "Minecraft is not running on a checked OpenGL context");
             return;
         }
         RemixRenderer renderer = null;
         try {
             renderer = new RemixRenderer();
             renderer.initialize();
+            if (RemixSupport.isExperimentalTier()) {
+                selectExperimentalUpscaler(renderer.getRemixApi());
+            }
             settings = RtxSettingsFactory.build(renderer);
             Path configPath = MinecraftPlatform.services()
                     .configDirectory().resolve("rtxremix.json");
             settingsStore = new RtxSettingsStore(configPath);
-            settingsStore.load(settings);
+            PerformanceProfiles profiles = settings.performanceProfiles();
+            if (profiles != null) {
+                profiles.beginLoad();
+            }
+            try {
+                settingsStore.load(settings);
+            } finally {
+                if (profiles != null) {
+                    profiles.endLoad();
+                }
+            }
             applyLaunchPreset(renderer);
             MinecraftRuntime.publishRenderer(renderer);
             MinecraftRuntime.LOGGER.info("RTX Remix renderer created successfully");
@@ -151,17 +206,32 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             retainFailedRenderer(renderer);
             MinecraftRuntime.LOGGER.error(
                     "Failed to initialize RTX Remix renderer", e);
-            remixAvailable = false;
-            if (e.getErrorCode()
-                    == ErrorCode.HRESULT_DRIVER_VERSION_BELOW_MINIMUM) {
-                client.stop();
-            }
+            // The game keeps running as vanilla rather than stopping.
+            disableForSession(
+                    e.getErrorCode() == ErrorCode.HRESULT_DRIVER_VERSION_BELOW_MINIMUM
+                            ? RemixSupport.Reason.DRIVER_TOO_OLD
+                            : RemixSupport.Reason.RUNTIME_FAILED,
+                    String.valueOf(e.getMessage()));
         } catch (Exception e) {
             retainFailedRenderer(renderer);
             MinecraftRuntime.LOGGER.error(
                     "Failed to initialize RTX Remix renderer", e);
-            remixAvailable = false;
+            disableForSession(RemixSupport.Reason.RUNTIME_FAILED, e.toString());
         }
+    }
+
+    /**
+     * Turns Remix off for the rest of the session and drops what the capture hooks
+     * gathered before the decision, so nothing more is captured or kept.
+     */
+    private void disableForSession(RemixSupport.Reason reason, String detail) {
+        if (reason != null) {
+            RemixSupport.disable(reason, detail);
+        }
+        remixAvailable = false;
+        AtlasAnimationForwarder.pause();
+        com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache.clearAll();
+        com.nvidia.rtxremix.minecraft.sky.MinecraftStarField.clear();
     }
 
     private void retainFailedRenderer(RemixRenderer renderer) {
@@ -189,6 +259,112 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         return remixAvailable;
     }
 
+    /**
+     * On an experimental GPU, Remix was started with XeSS requested; options resolve during
+     * startup, so the resolved value shows whether the runtime took it. If not, TAA-U is
+     * requested by each documented spelling in turn, and checked once frames have resolved
+     * it; if that fails too, the runtime's default stays.
+     */
+    private void selectExperimentalUpscaler(RemixAPI api) {
+        String resolved = readOption(api, ExperimentalGpuConfig.UPSCALER_OPTION);
+        if (ExperimentalGpuConfig.interpret(resolved) == ExperimentalGpuConfig.Upscaler.XESS) {
+            MinecraftRuntime.LOGGER.info("Experimental GPU: upscaler set to XeSS ({} = {})",
+                    ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
+            return;
+        }
+        MinecraftRuntime.LOGGER.warn("Experimental GPU: XeSS was not taken ({} = {}); trying TAA-U",
+                ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
+        for (String candidate : ExperimentalGpuConfig.TAAU_CANDIDATES) {
+            try {
+                api.setConfigVariable(ExperimentalGpuConfig.UPSCALER_OPTION, candidate);
+                upscalerCheckTicks = UPSCALER_CHECK_DELAY_TICKS;
+                MinecraftRuntime.LOGGER.info("Experimental GPU: requested {} = {}",
+                        ExperimentalGpuConfig.UPSCALER_OPTION, candidate);
+                return;
+            } catch (RuntimeException e) {
+                MinecraftRuntime.LOGGER.warn("Experimental GPU: {} = {} rejected: {}",
+                        ExperimentalGpuConfig.UPSCALER_OPTION, candidate, e.toString());
+            }
+        }
+        MinecraftRuntime.LOGGER.warn("Experimental GPU: neither XeSS nor TAA-U could be selected; "
+                + "the runtime's default upscaler stays ({})", resolved);
+    }
+
+    /** Logs, once the runtime has resolved a few frames, whether the TAA-U request took. */
+    private void verifyExperimentalUpscaler() {
+        if (upscalerCheckTicks <= 0 || --upscalerCheckTicks > 0) {
+            return;
+        }
+        RemixRenderer renderer = renderer();
+        if (renderer == null || !renderer.isInitialized()) {
+            return;
+        }
+        String resolved = readOption(renderer.getRemixApi(), ExperimentalGpuConfig.UPSCALER_OPTION);
+        if (ExperimentalGpuConfig.interpret(resolved) == ExperimentalGpuConfig.Upscaler.TAAU) {
+            MinecraftRuntime.LOGGER.info("Experimental GPU: upscaler set to TAA-U ({} = {})",
+                    ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
+        } else {
+            MinecraftRuntime.LOGGER.warn("Experimental GPU: TAA-U was not taken; "
+                    + "the runtime's upscaler stays ({} = {})", ExperimentalGpuConfig.UPSCALER_OPTION, resolved);
+        }
+    }
+
+    private static String readOption(RemixAPI api, String key) {
+        try {
+            return api.getConfigVariableResolved(key);
+        } catch (RuntimeException e) {
+            return "unreadable: " + e.getMessage();
+        }
+    }
+
+    /** Tells the player once that Remix runs in experimental AMD or Intel mode. */
+    private static void notifyExperimentalOnce(Minecraft client) {
+        if (client == null || client.gui == null || client.getOverlay() != null
+                || !RemixSupport.takeExperimentalNotification()) {
+            return;
+        }
+        String vendor = RemixSupport.tier() == GpuSupport.Tier.EXPERIMENTAL_AMD ? "AMD" : "Intel";
+        SystemToast.addOrUpdate(
+                client.getToastManager(),
+                EXPERIMENTAL_TOAST,
+                Component.translatable("rtxremix.experimental.title"),
+                Component.translatable("rtxremix.experimental.message", vendor));
+    }
+
+    /** Whether RTX Remix is off for this session and the game runs as vanilla. */
+    public boolean isRemixDisabled() {
+        return RemixSupport.isDisabled();
+    }
+
+    /**
+     * Tells the player once, with a toast that does not block, that RTX Remix is off
+     * and why. Waits for the loading overlay to finish so the toast is seen.
+     */
+    private static void notifyDisabledOnce(Minecraft client) {
+        if (client == null || client.gui == null || client.getOverlay() != null) {
+            return;
+        }
+        if (!RemixSupport.takePendingNotification()) {
+            return;
+        }
+        RemixSupport.Disabled disabled = RemixSupport.disabled();
+        String detail = disabled.detail();
+        // The full detail, an exception message perhaps, is in the log.
+        if (detail.length() > 80) {
+            detail = detail.substring(0, 77) + "...";
+        }
+        Component reason = detail.isEmpty()
+                ? Component.translatable(disabled.reason().translationKey() + ".short")
+                : Component.translatable(disabled.reason().translationKey(), detail);
+        MinecraftRuntime.LOGGER.info(
+                "Showing the player why RTX Remix is disabled: {}", reason.getString());
+        SystemToast.addOrUpdate(
+                client.getToastManager(),
+                DISABLED_TOAST,
+                Component.translatable("rtxremix.disabled.title"),
+                reason);
+    }
+
     public void saveSettings() {
         if (settings != null && settingsStore != null) {
             settingsStore.save(settings);
@@ -196,6 +372,13 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
     }
 
     public void onClientTick(Minecraft client) {
+        if (RemixSupport.isDisabled()) {
+            notifyDisabledOnce(client);
+            return;
+        }
+        notifyExperimentalOnce(client);
+        verifyExperimentalUpscaler();
+        WaterSplashBurst.tick(client);
         try (ProfileScope ignored =
                 ProfileScope.begin("ClientTick.END.benchmark")) {
             RemixRenderer renderer = renderer();
@@ -206,26 +389,39 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         }
     }
 
+    /** The translation key of the bindings' category. */
+    public static final String KEY_CATEGORY = "key.category.rtx_remix_renderer.rtxremix";
+
     public static KeyMapping createToggleHeldLightsKey() {
         return new KeyMapping(
                 "key.rtxremix.toggleHeldLights",
                 InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_G,
-                "category.rtxremix");
+                InputConstants.KEY_G,
+                KEY_CATEGORY);
     }
 
     public static KeyMapping createToggleRtxKey() {
         return new KeyMapping(
                 "key.rtxremix.toggleRtx",
                 InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_F8,
-                "category.rtxremix");
+                InputConstants.KEY_F8,
+                KEY_CATEGORY);
     }
 
     public void handleKeyMappings(
             Minecraft client,
             KeyMapping toggleHeldLights,
             KeyMapping toggleRtx) {
+        if (RemixSupport.isDisabled()) {
+            // Drain the presses so they do not queue up, and leave everything vanilla.
+            while (toggleHeldLights != null && toggleHeldLights.consumeClick()) {
+                // discard
+            }
+            while (toggleRtx != null && toggleRtx.consumeClick()) {
+                // discard
+            }
+            return;
+        }
         if (toggleHeldLights != null) {
             try (ProfileScope ignored =
                     ProfileScope.begin("ClientTick.END.heldLightsKeybind")) {
@@ -261,13 +457,17 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         MinecraftRuntime.setRtxEnabled(enabled);
         if (client.player != null) {
             client.player.displayClientMessage(
-                    Component.literal(
-                            "RTX Rendering: " + (enabled ? "ON" : "OFF")),
-                    true);
+                    Component.translatable(
+                            "rtxremix.command.rtx.toggle",
+                            Component.translatable(
+                                    enabled ? "rtxremix.command.on" : "rtxremix.command.off")), true);
         }
     }
 
     public void onClientResourcesReload(ResourceManager manager) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager.reload(manager);
         RemixRenderer renderer = renderer();
         if (renderer != null) {
@@ -276,6 +476,9 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
     }
 
     public void onClientChunkUnload(int chunkX, int chunkZ) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         RemixRenderer renderer = renderer();
         if (renderer != null && renderer.getChunkManager() != null) {
             renderer.getChunkManager().onChunkUnloaded(chunkX, chunkZ);
@@ -337,6 +540,9 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
 
     public void onDisconnect() {
         pendingJoin = false;
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         releaseMenuCapture();
         RemixRenderer renderer = renderer();
         if (renderer == null) {
@@ -362,6 +568,9 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
     }
 
     public void onJoin(Minecraft client) {
+        if (RemixSupport.isDisabled()) {
+            return;
+        }
         pendingJoin = true;
         releaseMenuCapture();
         RemixRenderer renderer = renderer();
@@ -593,12 +802,12 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
 
     @Override
     public boolean handleCameraTimeShortcut(int key, int action, int mods) {
-        if (action != GLFW.GLFW_PRESS && action != GLFW.GLFW_REPEAT) {
+        if (action != InputConstants.PRESS && action != InputConstants.REPEAT) {
             return false;
         }
         int direction = switch (key) {
-            case GLFW.GLFW_KEY_EQUAL -> 1;
-            case GLFW.GLFW_KEY_MINUS -> -1;
+            case InputConstants.KEY_EQUALS -> 1;
+            case InputConstants.KEY_MINUS -> -1;
             default -> 0;
         };
         RemixRenderer renderer = renderer();
@@ -611,7 +820,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         if (controller == null || !controller.isRecording()) {
             return false;
         }
-        long step = (mods & GLFW.GLFW_MOD_CONTROL) != 0
+        long step = (mods & InputConstants.MOD_CONTROL) != 0
                 ? CAMERA_TIME_FAST_STEP_TICKS
                 : CAMERA_TIME_STEP_TICKS;
         Long time = controller.adjustTimeOfDay(direction * step);
@@ -659,15 +868,47 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
     private static void sendCameraMessage(Minecraft client, String message) {
         if (client != null && client.player != null) {
             client.player.displayClientMessage(
-                    Component.literal("[Camera] " + message), false);
+                    Component.translatable("rtxremix.camera.overlay", message), false);
         }
     }
 
     private static void sendCameraActionBar(Minecraft client, String message) {
         if (client != null && client.player != null) {
             client.player.displayClientMessage(
-                    Component.literal("[Camera] " + message), true);
+                    Component.translatable("rtxremix.camera.overlay", message), true);
         }
+    }
+
+    /**
+     * Lowers the mod's own memory budgets when the saved performance profile is Low (or Auto
+     * resolving to Low, or Custom on Remix's Low preset). The budgets are the existing
+     * {@code rtxremix.*} tunables, read once when their classes load, so this runs at
+     * bootstrap, before any of them, and a launch that sets one keeps its own value. A profile
+     * chosen in the menu takes effect here at the next launch.
+     */
+    private static void applyLowProfileMemoryBudgets(Path settingsFile) {
+        PerformanceProfile saved = PerformanceProfile.fromOrdinal(RtxSettingsStore
+                .peekInt(settingsFile, PerformanceProfile.SETTING_ID)
+                .orElse(PerformanceProfile.AUTO.ordinal()));
+        boolean low = switch (saved) {
+            case AUTO -> RtxSettingsFactory.autoProfile() == PerformanceProfile.LOW;
+            case LOW -> true;
+            case CUSTOM -> RtxSettingsStore.peekInt(settingsFile, PerformanceProfile.GRAPHICS_PRESET_ID)
+                    .orElse(-1) == PerformanceProfile.REMIX_PRESET_LOW;
+            default -> false;
+        };
+        if (!low) {
+            return;
+        }
+        List<String> applied = new ArrayList<>();
+        for (Map.Entry<String, String> budget : PerformanceProfile.LOW_MEMORY_PROPERTIES.entrySet()) {
+            if (System.getProperty(budget.getKey()) == null) {
+                System.setProperty(budget.getKey(), budget.getValue());
+                applied.add(budget.getKey() + "=" + budget.getValue());
+            }
+        }
+        MinecraftRuntime.LOGGER.info("Low performance profile ({}): reduced memory budgets {}",
+                saved.id(), applied.isEmpty() ? "(all set by the launch)" : String.join(", ", applied));
     }
 
     private static void applyLaunchPreset(RemixRenderer renderer) {

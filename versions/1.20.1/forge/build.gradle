@@ -36,7 +36,6 @@ sourceSets.each {
 }
 
 def forgeVersion = loaderState.loader.version
-// 1.20.1 pins: Forge 47.2.0, MixinExtras 0.4.1
 def isSingleArchJar = archProperty != null
 logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
         (isSingleArchJar ? ' (single-arch JAR mode)' : ' (fat JAR)'))
@@ -79,7 +78,6 @@ dependencies {
         jarJar.ranged(it, '[0.4.1,0.5)')
     }
     compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
-    annotationProcessor 'org.spongepowered:mixin:0.8.7'
     annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
     annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
     testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
@@ -107,17 +105,14 @@ jar {
     }
 }
 
-processResources {
-    // The supported Forge target ships Mojmap-named game classes. MixinGradle still emits an
-    // SRG refmap for reobfuscation, which would turn source selectors such as
-    // runTick and flameParticle into names that do not exist at runtime.
-    // Forge's early display owns its GL 4.6 context; the Fabric-only window
-    // creation hook lives in Fabric's mixin set.
-    filesMatching('rtx-remix-renderer*.mixins.json') {
-        filter { line ->
-            line.contains('"refmap"') ? null : line
-        }
+// Forge runs these versions under SRG names: the runnable JAR is reobfuscated in place, and
+// the refmap MixinGradle emits ships with it.
+reobf {
+    jarJar {
     }
+}
+packageJarTask.configure {
+    dependsOn 'reobfJarJar'
 }
 
 tasks.named('jarJar') {
@@ -165,35 +160,14 @@ verifyPackageJarTask.configure {
                 'rtx-remix-renderer.vanilla-section.mixins.json',
                 'rtx-remix-renderer.forge.mixins.json'
             ].each { name ->
-                def entry = zip.getEntry(name)
-                if (entry == null) {
+                if (!entries.contains(name)) {
                     throw new GradleException("Forge package is missing ${name}")
                 }
-                String config = zip.getInputStream(entry).getText('UTF-8')
-                if (config.contains('"refmap"')) {
-                    throw new GradleException("${name} must not select ForgeGradle's SRG refmap")
-                }
-                if (config.contains('"WindowMixin"')) {
-                    throw new GradleException("${name} must not apply WindowMixin under Forge's early display")
-                }
             }
-
-            [
-                'com/nvidia/rtxremix/minecraft/mixin/MinecraftClientMixin.class': 'runTick',
-                'com/nvidia/rtxremix/minecraft/mixin/BiomeMixin.class': 'specialEffects',
-                'com/nvidia/rtxremix/minecraft/mixin/TorchBlockAccessor.class': 'flameParticle'
-            ].each { className, mojmapSelector ->
-                def entry = zip.getEntry(className)
-                if (entry == null) {
-                    throw new GradleException("Forge package is missing ${className}")
-                }
-                String constantPool = new String(zip.getInputStream(entry).bytes,
-                        java.nio.charset.StandardCharsets.ISO_8859_1)
-                if (!constantPool.contains(mojmapSelector)) {
-                    throw new GradleException(
-                            "${className} lost Mojmap selector '${mojmapSelector}'; " +
-                            'the production artifact appears reobfuscated')
-                }
+            def refmap = zip.getEntry('rtx-remix-renderer-refmap.json')
+            if (refmap == null || !(zip.getInputStream(refmap).getText('UTF-8')
+                    =~ /"runTick": "[^"]*m_\d+_/)) {
+                throw new GradleException('The mixin refmap must map runTick to its SRG name')
             }
         } finally {
             zip.close()
@@ -205,5 +179,5 @@ tasks.named('build') {
     // The development installer selects JarJar's runnable `-all.jar`; keep it
     // part of the conventional build lifecycle so a launch cannot reuse a
     // stale artifact that predates the current classes.
-    dependsOn 'jarJar'
+    dependsOn 'reobfJarJar'
 }

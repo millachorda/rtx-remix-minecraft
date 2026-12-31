@@ -76,6 +76,9 @@ public final class DynamicTextureCache {
      */
     private static final Map<AbstractTexture, ResourceLocation> TEXTURE_IDS =
             Collections.synchronizedMap(new WeakHashMap<>());
+    /** Glyph atlas textures whose mirrors {@link #clearAll} releases; held weakly. */
+    private static final Map<GlyphPageMirror.Owner, Boolean> GLYPH_OWNERS =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static long nextVersion = 1L;
 
     // ---- Called from TextureManagerMixin ----
@@ -97,6 +100,12 @@ public final class DynamicTextureCache {
     /** Registers the mirror of a glyph page under the id {@code FontStorage} gave it. */
     public static void onRegisterGlyphPage(ResourceLocation id, GlyphPageMirror page) {
         GLYPH_PAGES.put(id, page);
+    }
+
+    /** Registers a glyph page by its owning texture, so {@link #clearAll} can drop its mirror. */
+    public static void onRegisterGlyphPage(ResourceLocation id, GlyphPageMirror.Owner owner) {
+        GLYPH_OWNERS.put(owner, Boolean.TRUE);
+        onRegisterGlyphPage(id, owner.rtxremix$glyphPageMirror());
     }
 
     // ---- Called from upload-time mixins ----
@@ -143,6 +152,23 @@ public final class DynamicTextureCache {
         Set<ResourceLocation> liveIds = liveTextureIds();
         synchronized (CACHE) {
             CACHE.keySet().retainAll(liveIds);
+        }
+    }
+
+    /**
+     * Drops everything: every snapshot, every texture registration, and every glyph page
+     * mirror, for a session in which RTX Remix is disabled and nothing will read them.
+     * Versions keep counting, so nothing captured later is masked by an older snapshot.
+     */
+    public static void clearAll() {
+        CACHE.clear();
+        GLYPH_PAGES.clear();
+        TEXTURE_IDS.clear();
+        synchronized (GLYPH_OWNERS) {
+            for (GlyphPageMirror.Owner owner : GLYPH_OWNERS.keySet()) {
+                owner.rtxremix$releaseGlyphPageMirror();
+            }
+            GLYPH_OWNERS.clear();
         }
     }
 

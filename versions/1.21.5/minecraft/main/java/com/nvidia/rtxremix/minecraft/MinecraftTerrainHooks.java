@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
+import net.minecraft.world.level.block.Block;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBlockData;
 import java.util.List;
 import java.util.Objects;
@@ -11,7 +12,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -53,14 +54,14 @@ public final class MinecraftTerrainHooks {
 
     public interface Hooks {
         /** Returns whether this model needs the loader's extended model path. */
-        boolean isCustomBlockModel(BakedModel model);
+        boolean isCustomBlockModel(BlockStateModel model);
 
         /**
          * Returns custom-model quads, or {@code null} when the model should use
          * vanilla's baked-quad path.
          */
         default List<SectionBlockData.BlockQuad> emitCustomBlock(
-                BakedModel model,
+                BlockStateModel model,
                 BlockAndTintGetter world,
                 BlockState state,
                 BlockPos pos,
@@ -74,7 +75,7 @@ public final class MinecraftTerrainHooks {
          * Returns true when the model was handled.
          */
         default boolean emitCustomBlockDirect(
-                BakedModel model,
+                BlockStateModel model,
                 BlockAndTintGetter world,
                 BlockState state,
                 BlockPos pos,
@@ -82,6 +83,19 @@ public final class MinecraftTerrainHooks {
                 Predicate<Direction> cullTest,
                 BlockQuadOutput output) {
             return false;
+        }
+
+        /**
+         * Whether the block at {@code pos} draws its {@code side} against
+         * {@code neighbor}, as the loader's block renderer decides it.
+         */
+        default boolean shouldRenderFace(
+                BlockAndTintGetter world,
+                BlockPos pos,
+                BlockState state,
+                BlockState neighbor,
+                Direction side) {
+            return Block.shouldRenderFace(state, neighbor, side);
         }
 
         /**
@@ -107,13 +121,13 @@ public final class MinecraftTerrainHooks {
         hooks = Objects.requireNonNull(value, "value");
     }
 
-    public static boolean isCustomBlockModel(BakedModel model) {
+    public static boolean isCustomBlockModel(BlockStateModel model) {
         Hooks value = hooks;
         return value != null && value.isCustomBlockModel(model);
     }
 
     public static List<SectionBlockData.BlockQuad> emitCustomBlock(
-            BakedModel model,
+            BlockStateModel model,
             BlockAndTintGetter world,
             BlockState state,
             BlockPos pos,
@@ -126,7 +140,7 @@ public final class MinecraftTerrainHooks {
     }
 
     public static boolean emitCustomBlockDirect(
-            BakedModel model,
+            BlockStateModel model,
             BlockAndTintGetter world,
             BlockState state,
             BlockPos pos,
@@ -137,6 +151,18 @@ public final class MinecraftTerrainHooks {
         return value != null
                 && value.emitCustomBlockDirect(
                         model, world, state, pos, random, cullTest, output);
+    }
+
+    public static boolean shouldRenderFace(
+            BlockAndTintGetter world,
+            BlockPos pos,
+            BlockState state,
+            BlockState neighbor,
+            Direction side) {
+        Hooks value = hooks;
+        return value == null
+                ? Block.shouldRenderFace(state, neighbor, side)
+                : value.shouldRenderFace(world, pos, state, neighbor, side);
     }
 
     public static boolean fluidVisuals(

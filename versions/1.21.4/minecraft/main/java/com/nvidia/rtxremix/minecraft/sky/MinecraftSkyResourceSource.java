@@ -56,12 +56,12 @@ public final class MinecraftSkyResourceSource implements SkyResourceSource {
             byte[] rgba = new byte[width * height * 4];
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
-                    int abgr = image.getPixelRGBA(x, y);
+                    int argb = image.getPixel(x, y);
                     int index = (y * width + x) * 4;
-                    rgba[index] = (byte) (abgr & 0xFF);
-                    rgba[index + 1] = (byte) ((abgr >>> 8) & 0xFF);
-                    rgba[index + 2] = (byte) ((abgr >>> 16) & 0xFF);
-                    rgba[index + 3] = (byte) ((abgr >>> 24) & 0xFF);
+                    rgba[index] = (byte) ((argb >>> 16) & 0xFF);
+                    rgba[index + 1] = (byte) ((argb >>> 8) & 0xFF);
+                    rgba[index + 2] = (byte) (argb & 0xFF);
+                    rgba[index + 3] = (byte) ((argb >>> 24) & 0xFF);
                 }
             }
             return new Image(rgba, width, height);

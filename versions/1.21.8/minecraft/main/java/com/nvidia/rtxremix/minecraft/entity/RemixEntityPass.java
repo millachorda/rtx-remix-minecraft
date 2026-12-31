@@ -5,9 +5,10 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
-import com.nvidia.rtxremix.minecraft.mixin.EntityRenderDispatcherAccessor;
+import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nvidia.rtxremix.minecraft.ClientViewDistance;
+import com.nvidia.rtxremix.minecraft.mixin.EntityRenderDispatcherAccessor;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import org.slf4j.Logger;
@@ -22,15 +23,14 @@ import java.util.function.IntPredicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.LightTexture;
 
 /**
  * Captures entity geometry for Remix and hands it to the submission layer.
@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Entities reach this class two ways. Those vanilla already draws are captured in place:
  * {@code WorldRendererMixin} routes each one to {@code RemixRenderer.renderEntityInPlace},
  * which calls {@link #captureAndSubmit}, so the model is evaluated once rather than once for
- * OpenGL and again here. A path tracer also needs entities the camera cannot see, for shadows
+ * the raster frame and again here. A path tracer also needs entities the camera cannot see, for shadows
  * and reflections, so {@link #finishFrame} then sweeps the world for entities vanilla skipped
  * and submits them closest-first under a {@code MAX_ENTITIES} budget.
  *
@@ -113,13 +113,14 @@ public class RemixEntityPass {
     /** One captured cuboid part, kept so a pose can be replayed without the model. */
     private static final class SnapshotPart {
         ModelPart.Polygon[] sides;
-        TextureAtlasSprite sprite;
+        UvMapping sprite;
         int tint;
         int bone;
     }
 
     private static final class SnapshotLayer {
         RenderType renderLayer;
+        RenderLayerUtils.GlintLayer glint;
         int layerIndex;
         SnapshotPart[] parts = new SnapshotPart[0];
         int partCount;
@@ -257,6 +258,12 @@ public class RemixEntityPass {
                                      boolean snapshotPose) {
         if (!capturedIds.add(entity.getId())) {
             return false;
+        }
+        // The far-terrain zone has no entities, except one whose light is
+        // already in the scene and must keep its housing.
+        if (FarTerrainZone.isBeyondFullDetail(entity.getX(), entity.getZ())
+                && !lightOwners.test(entity.getId())) {
+            return true;
         }
         long captureStart = System.nanoTime();
         // Remix traces shadows from the scene lights, so vanilla's blob shadow
@@ -593,12 +600,21 @@ public class RemixEntityPass {
             snapshot = new PoseSnapshot();
             poseSnapshots.put(entity.getId(), snapshot);
         }
-        snapshot.resizeLayers(layers.size());
+        // A glint overlay appended for a surface layer is not recorded: replaying the
+        // surface layer appends it again.
+        int recordedLayers = 0;
+        for (int i = 0; i < layers.size(); i++) {
+            if (!layers.get(i).isAppendedGlintOverlay()) recordedLayers++;
+        }
+        snapshot.resizeLayers(recordedLayers);
+        int recorded = 0;
         for (int i = 0; i < layers.size(); i++) {
             RemixVertexConsumerProvider.CapturedLayer layer = layers.get(i);
+            if (layer.isAppendedGlintOverlay()) continue;
             RemixCapturingConsumer consumer = layer.consumer();
-            SnapshotLayer snapLayer = snapshot.layers[i];
+            SnapshotLayer snapLayer = snapshot.layers[recorded++];
             snapLayer.renderLayer = layer.renderLayer();
+            snapLayer.glint = layer.requestedGlint();
             snapLayer.layerIndex = layer.layerIndex();
             int partCount = consumer.getPartCount();
             snapLayer.resize(partCount);
@@ -634,7 +650,7 @@ public class RemixEntityPass {
         replayProvider.beginEntity();
         for (int i = 0; i < snapshot.layerCount; i++) {
             SnapshotLayer layer = snapshot.layers[i];
-            VertexConsumer buffer = replayProvider.getBuffer(layer.renderLayer);
+            VertexConsumer buffer = replayProvider.getBuffer(layer.renderLayer, layer.glint);
             if (!(buffer instanceof RemixCapturingConsumer consumer)) {
                 replayProvider.endEntity();
                 return false;
@@ -696,7 +712,7 @@ public class RemixEntityPass {
      * instance transform instead, so it is applied exactly once.
      */
     private EntityCaptureResult renderOneEntity(Entity entity,
-                                                 EntityRenderDispatcher dispatcher,
+                                                  EntityRenderDispatcher dispatcher,
                                                  float tickDelta,
                                                  boolean firstPersonLocalPlayer) {
         Vec3 entityPos = entity.getPosition(tickDelta);
@@ -710,10 +726,10 @@ public class RemixEntityPass {
 
         sharedMatrices.pushPose();
         try {
-            dispatcher.render(entity, 0.0, 0.0, 0.0, yaw, tickDelta, sharedMatrices, provider, light);
+            dispatcher.render(entity, 0.0, 0.0, 0.0, tickDelta, sharedMatrices, provider, light);
         } finally {
             // Both reset even if a renderer threw mid-traversal, which skips the
-            // dispatcher's RETURN hook: the identity root returns every pooled
+            // dispatcher's RETURN hook: the identity root pops every pushed
             // entry, and a capture left open would make the next one look nested
             // and keep its bone numbering. The bone count stays readable for the
             // snapshot below.

@@ -4,6 +4,8 @@
  */
 package com.nvidia.rtxremix.neoforge.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBuildCapture;
@@ -15,7 +17,6 @@ import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -59,22 +60,25 @@ public class SectionBuilderNeoForgeMixin {
             method = rtxremix$COMPILE_METHOD,
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/block/state/BlockState;"
-                            + "isSolidRender(Lnet/minecraft/world/level/BlockGetter;"
-                            + "Lnet/minecraft/core/BlockPos;)Z"))
-    private boolean rtxremix$captureBlock(
-            BlockState state, BlockGetter world, BlockPos pos) {
-        return SectionBuildCapture.captureBlock(state, world, pos);
+                    target = "Lnet/minecraft/client/renderer/chunk/RenderChunkRegion;"
+                            + "getBlockState(Lnet/minecraft/core/BlockPos;)"
+                            + "Lnet/minecraft/world/level/block/state/BlockState;"))
+    private BlockState rtxremix$captureBlock(RenderChunkRegion region, BlockPos pos) {
+        return SectionBuildCapture.captureBlock(region, pos);
     }
 
-    @Redirect(
+    // While capturing, the block's quads were already emitted above, so vanilla's raster
+    // path for it (layer buffer, matrix stack, renderBatched) is dead work. Reporting the
+    // block invisible makes vanilla skip all of it. A wrap rather than a redirect, because
+    // Fabric's Indigo redirects this same call to draw the block itself.
+    @WrapOperation(
             method = rtxremix$COMPILE_METHOD,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/level/block/state/BlockState;"
                             + "getRenderShape()Lnet/minecraft/world/level/block/RenderShape;"))
-    private RenderShape rtxremix$renderTypeForVanilla(BlockState state) {
-        return SectionBuildCapture.renderShapeForVanilla(state);
+    private RenderShape rtxremix$renderTypeForVanilla(BlockState state, Operation<RenderShape> original) {
+        return SectionBuildCapture.isCapturing() ? RenderShape.INVISIBLE : original.call(state);
     }
 
     @Redirect(

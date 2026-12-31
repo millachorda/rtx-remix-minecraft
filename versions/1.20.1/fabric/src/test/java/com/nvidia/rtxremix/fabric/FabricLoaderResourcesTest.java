@@ -9,9 +9,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.nvidia.rtxremix.minecraft.LoaderArchitectureContract;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FabricLoaderResourcesTest {
     private static final Path ROOT = Path.of("").toAbsolutePath().normalize();
-    private static final Path FABRIC = ROOT.resolve("versions/1.21.1/fabric");
+    private static final Path FABRIC = ROOT.resolve("versions/1.20.1/fabric");
     private static final Path RESOURCES = FABRIC.resolve("src/main/resources");
 
     @Test
@@ -117,19 +118,11 @@ class FabricLoaderResourcesTest {
     }
 
     @Test
-    void copperBeaconMixinCarriesTheErasedFabricPayloadEntryPoint() throws Exception {
+    void copperBeaconMixinWritesTheFabricMenuPayload() throws Exception {
         Class<?> mixin = Class.forName(
                 "com.nvidia.rtxremix.fabric.mixin.CopperBeaconBlockEntityFabricMixin");
-        boolean found = false;
-        for (Method method : mixin.getDeclaredMethods()) {
-            if (method.getName().equals("getScreenOpeningData")
-                    && method.getReturnType() == Object.class) {
-                found = true;
-                break;
-            }
-        }
-        assertTrue(found,
-                "Fabric calls the erased Object-returning interface descriptor");
+        assertNotNull(mixin.getDeclaredMethod(
+                "writeScreenOpeningData", ServerPlayer.class, FriendlyByteBuf.class));
     }
 
     private static Set<String> strings(JsonArray values) {
@@ -141,7 +134,7 @@ class FabricLoaderResourcesTest {
     private static void assertStrictMixinDefaults(JsonObject config) {
         assertTrue(config.get("required").getAsBoolean());
         assertEquals("0.8", config.get("minVersion").getAsString());
-        assertEquals("JAVA_21", config.get("compatibilityLevel").getAsString());
+        assertEquals("JAVA_17", config.get("compatibilityLevel").getAsString());
         assertEquals(
                 "rtx-remix-renderer-refmap.json",
                 config.get("refmap").getAsString());

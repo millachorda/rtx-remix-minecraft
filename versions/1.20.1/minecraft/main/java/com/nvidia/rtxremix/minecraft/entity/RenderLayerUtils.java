@@ -4,7 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
-import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -33,7 +33,7 @@ final class RenderLayerUtils {
      * pools by one, so they share this.
      */
     static final ResourceLocation UNTEXTURED_LAYER_ID =
-            ResourceLocation.fromNamespaceAndPath("rtxremix", "untextured_entity_layer");
+            new ResourceLocation("rtxremix", "untextured_entity_layer");
 
     private RenderLayerUtils() {}
 
@@ -124,7 +124,7 @@ final class RenderLayerUtils {
         // capturableTexture declined must not re-enter capture through here.
         return extractTexture(layer).isEmpty()
                 && topology(layer).filter(t -> t == EntityTopology.TRIANGLE_STRIP).isPresent()
-                && layer.format().getElements().contains(VertexFormatElement.COLOR);
+                && layer.format().getElements().contains(DefaultVertexFormat.ELEMENT_COLOR);
     }
 
     /**

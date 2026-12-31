@@ -4,13 +4,14 @@
  */
 package com.nvidia.rtxremix.neoforge;
 
-import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
-import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
-import com.nvidia.rtxremix.minecraft.RtxClientCommands;
+import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
+import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
 import com.nvidia.rtxremix.minecraft.entity.CopperBeaconBlockEntityRenderer;
+import com.nvidia.rtxremix.minecraft.RemixTexturePack;
+import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamDotParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticle;
 import com.nvidia.rtxremix.minecraft.particle.rapids.RapidFoamParticles;
@@ -21,25 +22,29 @@ import com.nvidia.rtxremix.minecraft.settings.MinecraftSettingsButton;
 import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
 import java.io.IOException;
 import java.util.ArrayList;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.GameShuttingDownEvent;
-import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.event.GameShuttingDownEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Client-only NeoForge adapter installation. */
 final class NeoForgeClientBootstrap {
@@ -55,30 +60,35 @@ final class NeoForgeClientBootstrap {
         MinecraftTerrainHooks.install(new NeoForgeTerrainHooks());
         MinecraftParticleHooks.install(
                 WaterRapidParticleSpawner::spawnRandomDisplayParticles);
-        NeoForgeNetworking.installClientSender();
+        NeoForgeNetworking.installClientSender(() -> {
+            var listener = Minecraft.getInstance().getConnection();
+            return listener != null ? listener.getConnection() : null;
+        });
         RUNTIME.bootstrap();
-        modBus.addListener(NeoForgeClientBootstrap::onRegisterMenuScreens);
+        modBus.addListener(NeoForgeClientBootstrap::onClientSetup);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterLayers);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterRenderers);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterParticles);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterShaders);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterKeyMappings);
         modBus.addListener(NeoForgeClientBootstrap::onRegisterReloadListeners);
-        IEventBus gameBus = NeoForge.EVENT_BUS;
-        gameBus.addListener(NeoForgeClientBootstrap::onClientTick);
-        gameBus.addListener(NeoForgeClientBootstrap::onLogout);
-        gameBus.addListener(NeoForgeClientBootstrap::onLogin);
-        gameBus.addListener(NeoForgeClientBootstrap::onBlockHighlight);
-        gameBus.addListener(NeoForgeClientBootstrap::onScreenInit);
-        gameBus.addListener(NeoForgeClientBootstrap::onRegisterCommands);
-        gameBus.addListener(NeoForgeClientBootstrap::onShutdown);
-        gameBus.addListener(NeoForgeClientBootstrap::onChunkUnload);
-        gameBus.addListener(NeoForgeClientBootstrap::onChunkLoad);
+        modBus.addListener(NeoForgeClientBootstrap::onAddPackFinders);
+        IEventBus forgeBus = MinecraftForge.EVENT_BUS;
+        forgeBus.addListener(NeoForgeClientBootstrap::onClientTick);
+        forgeBus.addListener(NeoForgeClientBootstrap::onLogout);
+        forgeBus.addListener(NeoForgeClientBootstrap::onLogin);
+        forgeBus.addListener(NeoForgeClientBootstrap::onBlockHighlight);
+        forgeBus.addListener(NeoForgeClientBootstrap::onScreenInit);
+        forgeBus.addListener(NeoForgeClientBootstrap::onRegisterCommands);
+        forgeBus.addListener(NeoForgeClientBootstrap::onShutdown);
+        forgeBus.addListener(NeoForgeClientBootstrap::onChunkUnload);
+        forgeBus.addListener(NeoForgeClientBootstrap::onChunkLoad);
         RUNTIME.finishSetup();
     }
 
-    private static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
-        event.register(CopperBeaconScreenHandler.TYPE, CopperBeaconScreen::new);
+    private static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> MenuScreens.register(
+                CopperBeaconScreenHandler.TYPE, CopperBeaconScreen::new));
     }
 
     private static void onRegisterLayers(
@@ -98,8 +108,7 @@ final class NeoForgeClientBootstrap {
                 CopperBeaconBlockEntityRenderer::new);
     }
 
-    private static void onRegisterParticles(
-            RegisterParticleProvidersEvent event) {
+    private static void onRegisterParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(
                 RapidFoamParticles.RAPID_FOAM, RapidFoamParticle.Factory::new);
         event.registerSpriteSet(
@@ -118,8 +127,7 @@ final class NeoForgeClientBootstrap {
                             RemixWeatherRenderer.rainShaderFormat()),
                     RemixWeatherRenderer::setRainShader);
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Failed to register Remix weather shader", e);
+            throw new IllegalStateException("Failed to register Remix weather shader", e);
         }
     }
 
@@ -132,14 +140,28 @@ final class NeoForgeClientBootstrap {
 
     private static void onRegisterReloadListeners(
             RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager ->
-                RUNTIME.onClientResourcesReload(manager));
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
+            RUNTIME.onClientResourcesReload(manager);
+        });
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private static void onAddPackFinders(AddPackFindersEvent event) {
+        if (event.getPackType() == PackType.CLIENT_RESOURCES) {
+            RemixTexturePack.addTo(
+                    event::addRepositorySource,
+                    ModList.get().getModFileById(RtxRemixNeoForge.MOD_ID).getFile()
+                            .findResource(RemixTexturePack.PATH));
+        }
+    }
+
+    private static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft client = Minecraft.getInstance();
         RUNTIME.handleKeyMappings(client, toggleHeldLights, toggleRtx);
         RUNTIME.onClientTick(client);
+        RemixTexturePack.dropIfRemixDisabled(client);
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -163,12 +185,11 @@ final class NeoForgeClientBootstrap {
                 client.level.getBlockState(pos),
                 event.getCamera().getEntity(),
                 event.getCamera(),
-                event.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                event.getPartialTick());
     }
 
     private static void onScreenInit(ScreenEvent.Init.Post event) {
-        var widgets =
-                new ArrayList<net.minecraft.client.gui.components.AbstractWidget>();
+        var widgets = new ArrayList<net.minecraft.client.gui.components.AbstractWidget>();
         for (var listener : event.getListenersList()) {
             if (listener
                     instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
@@ -192,6 +213,10 @@ final class NeoForgeClientBootstrap {
     }
 
     private static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        if (RUNTIME.isRemixDisabled()) {
+            // The /rtx commands drive a renderer this session does not have.
+            return;
+        }
         new RtxClientCommands<>(
                 RUNTIME,
                 new RtxClientCommands.SourceAdapter<

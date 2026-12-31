@@ -12,17 +12,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 /** Native options list for one RTX settings category. */
-final class RtxSettingsCategoryScreen extends OptionsSubScreen {
+final class RtxSettingsCategoryScreen extends RtxOptionsSubScreen {
 
     private final RtxSettings settings;
     private final Runnable saveSettings;
@@ -53,14 +50,14 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
             }
             if (opensSubscreen(group)) {
                 this.list.addSmall(
-                        new StringWidget(
+                        new LabelWidget(
                                 150,
                                 20,
                                 Component.translatable(group.labelKey()).withStyle(ChatFormatting.BOLD),
                                 this.font),
                         Button.builder(
                                         Component.translatable("rtxremix.settings.configure"),
-                                        button -> this.minecraft.gui.setScreen(
+                                        button -> this.minecraft.setScreen(
                                                 new RtxBlockLightsScreen(
                                                         this, settings, saveSettings)))
                                 .width(150)
@@ -68,7 +65,7 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
                 continue;
             }
 
-            StringWidget header = new StringWidget(
+            LabelWidget header = new LabelWidget(
                     310,
                     20,
                     Component.translatable(group.labelKey()).withStyle(ChatFormatting.BOLD),
@@ -109,7 +106,7 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
                 .tooltip(profileTooltip(profiles))
                 .width(310)
                 .build();
-        this.list.addBig(profileButton);
+        this.list.addSmall(profileButton, null);
     }
 
     @SuppressWarnings("unchecked")
@@ -121,7 +118,7 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
         if (saveSettings != null) {
             saveSettings.run();
         }
-        this.minecraft.gui.setScreen(
+        this.minecraft.setScreen(
                 new RtxSettingsCategoryScreen(this.lastScreen, settings, saveSettings, category));
     }
 
@@ -172,18 +169,17 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
 
     @Override
     protected void addFooter() {
-        LinearLayout footer = LinearLayout.horizontal().spacing(8);
-        footer.addChild(Button.builder(
-                        Component.translatable("rtxremix.settings.reset"), button -> confirmReset())
-                .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.reset.tip")))
-                .width(98)
-                .build());
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
-        this.layout.addToFooter(footer);
+        this.addFooterButtons(
+                Button.builder(
+                                Component.translatable("rtxremix.settings.reset"), button -> confirmReset())
+                        .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.reset.tip")))
+                        .width(98)
+                        .build(),
+                Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
     }
 
     private void confirmReset() {
-        this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+        this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed) {
                 resetCurrentScreen();
                 if (saveSettings != null) {
@@ -192,11 +188,11 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
                 if (commitTerrainEmission()) {
                     MinecraftRuntime.rebuildTerrainForMaterialSettings();
                 }
-                this.minecraft.gui.setScreen(
+                this.minecraft.setScreen(
                         new RtxSettingsCategoryScreen(
                                 this.lastScreen, settings, saveSettings, category));
             } else {
-                this.minecraft.gui.setScreen(this);
+                this.minecraft.setScreen(this);
             }
         }, Component.translatable("rtxremix.settings.reset.confirm.title",
                         Component.translatable(category.labelKey())),
@@ -252,6 +248,6 @@ final class RtxSettingsCategoryScreen extends OptionsSubScreen {
         if (commitTerrainEmission()) {
             MinecraftRuntime.rebuildTerrainForMaterialSettings();
         }
-        this.minecraft.gui.setScreen(this.lastScreen);
+        this.minecraft.setScreen(this.lastScreen);
     }
 }

@@ -6,8 +6,8 @@ package com.nvidia.rtxremix.minecraft.entity;
 
 import com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache;
 import com.nvidia.rtxremix.minecraft.texture.GlyphPageMirror;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.MaterialColor;
 import com.nvidia.rtxremix.InstanceCategoryBit;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +54,7 @@ class RemixEntitySubmitterCoverageCutoutTest {
 
     @Test
     void glyphPagesCutAtHalfCoverage() {
-        Identifier page = Identifier.fromNamespaceAndPath("minecraft", "default/7");
+        ResourceLocation page = new ResourceLocation("minecraft", "default/7");
         DynamicTextureCache.onRegisterGlyphPage(page, new GlyphPageMirror(false));
 
         assertEquals(128, RemixEntitySubmitter.cutoutAlphaReferenceValue(
@@ -64,7 +64,7 @@ class RemixEntitySubmitterCoverageCutoutTest {
     @Test
     void vanillaMapPaletteHasBinaryAlpha() {
         for (int color = 0; color <= 255; color++) {
-            int alpha = MapColor.getColorFromPackedId(color) >>> 24;
+            int alpha = MaterialColor.getColorFromPackedId(color) >>> 24;
             assertTrue(alpha == 0 || alpha == 255, "map color " + color + " has alpha " + alpha);
         }
     }

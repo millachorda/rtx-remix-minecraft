@@ -415,7 +415,7 @@ function Get-PackagedVersionRoot {
     # A release workflow selects one version at a time while staging the full
     # multi-version manifest. Identify that direct-layout target from the
     # version-qualified package name; never guess from a bare loader folder.
-    $versionPattern = "*-mc$VersionId-*.jar"
+    $versionPattern = "RTX-Remix-$VersionId-*.jar"
     $hasVersionedJar = @($directLoaderDirectories | Where-Object {
         @(Get-ChildItem -LiteralPath $_ -File -Filter $versionPattern -ErrorAction SilentlyContinue).Count -gt 0
     }).Count -gt 0

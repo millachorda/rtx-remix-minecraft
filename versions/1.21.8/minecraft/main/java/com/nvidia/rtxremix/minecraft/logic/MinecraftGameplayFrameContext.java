@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
 
-/** Reusable Minecraft 1.21 view of gameplay-driven conf inputs. */
+/** Reusable Minecraft 1.21.8 view of gameplay-driven conf inputs. */
 public final class MinecraftGameplayFrameContext
         implements ConfLayerDriver.FrameContext {
     private boolean underwater;
@@ -38,7 +38,7 @@ public final class MinecraftGameplayFrameContext
         this.underwater = underwater;
         this.viewDistanceStrength = viewDistanceStrength;
         overworld = Level.OVERWORLD.equals(world.dimension());
-        timeOfDay = world.getDayTime();
+        timeOfDay = WorldTimeOfDay.get(world);
         biomePath = world.getBiome(BlockPos.containing(cameraPosition)).unwrapKey()
                 .filter(key -> "minecraft".equals(
                         key.location().getNamespace()))

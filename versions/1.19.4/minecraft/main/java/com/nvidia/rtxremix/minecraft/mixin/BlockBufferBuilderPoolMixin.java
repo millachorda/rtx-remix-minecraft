@@ -4,23 +4,26 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.nvidia.rtxremix.minecraft.RemixSupport;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionBuildConcurrency;
-import net.minecraft.client.renderer.SectionBufferBuilderPool;
+import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * Caps the section-builder buffer pool, and with it the number of chunk
- * sections that build concurrently. Vanilla passes the logical CPU count;
+ * sections that build concurrently. Vanilla sizes it by memory and logical CPU count;
  * {@link SectionBuildConcurrency} decides how many of those to allocate.
  */
-@Mixin(SectionBufferBuilderPool.class)
+@Mixin(ChunkRenderDispatcher.class)
 public abstract class BlockBufferBuilderPoolMixin {
 
-    @ModifyVariable(method = "allocate", at = @At("HEAD"), argsOnly = true)
-    private static int rtxremix$capSectionBuilders(int max) {
+    @ModifyExpressionValue(
+            // Both constructors: Forge moves the vanilla body into a second one.
+            method = "<init>*",
+            at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 1))
+    private int rtxremix$capSectionBuilders(int max) {
         if (RemixSupport.isDisabled()) {
             return max;
         }

@@ -36,6 +36,10 @@ public final class GlyphPageMirror {
     /** Implemented by the glyph atlas texture, so the page is reachable from the texture object. */
     public interface Owner {
         GlyphPageMirror rtxremix$glyphPageMirror();
+
+        /** Drops the page's mirror, for a session where RTX Remix is disabled. */
+        default void rtxremix$releaseGlyphPageMirror() {
+        }
     }
 
     /**

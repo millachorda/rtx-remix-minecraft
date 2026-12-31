@@ -20,7 +20,6 @@ import com.nvidia.rtxremix.minecraft.logic.MarkerBlockScanner;
 import com.nvidia.rtxremix.minecraft.logic.ZoneDefinition;
 import com.nvidia.rtxremix.minecraft.logic.ZonePersistentState;
 import com.nvidia.rtxremix.minecraft.logic.ZoneRegistry;
-import com.nvidia.rtxremix.minecraft.particle.WaterSplashBurst;
 import com.nvidia.rtxremix.minecraft.profiling.TracyGCListener;
 import com.nvidia.rtxremix.minecraft.profiling.ProfileScope;
 import com.nvidia.rtxremix.minecraft.sky.SkyRenderer;
@@ -51,13 +50,13 @@ import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.LevelResource;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Canonical client runtime. Loaders translate their events into these methods;
@@ -169,8 +168,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             return;
         }
         if (!RemixSupport.isGlContextSupported()) {
-            // The window is not on an OpenGL context Remix was checked against,
-            // for instance because vanilla chose its Vulkan backend.
+            // The window's OpenGL context was never checked, so nothing says it can share frames.
             disableForSession(RemixSupport.Reason.RUNTIME_FAILED,
                     "Minecraft is not running on a checked OpenGL context");
             return;
@@ -232,8 +230,6 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         remixAvailable = false;
         AtlasAnimationForwarder.pause();
         com.nvidia.rtxremix.minecraft.texture.DynamicTextureCache.clearAll();
-        com.nvidia.rtxremix.minecraft.texture.GlyphStagingImages.clear();
-        com.nvidia.rtxremix.minecraft.sky.MinecraftStarField.clear();
     }
 
     private void retainFailedRenderer(RemixRenderer renderer) {
@@ -321,13 +317,13 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
 
     /** Tells the player once that Remix runs in experimental AMD or Intel mode. */
     private static void notifyExperimentalOnce(Minecraft client) {
-        if (client == null || client.gui == null || client.gui.overlay() != null
+        if (client == null || client.getOverlay() != null
                 || !RemixSupport.takeExperimentalNotification()) {
             return;
         }
         String vendor = RemixSupport.tier() == GpuSupport.Tier.EXPERIMENTAL_AMD ? "AMD" : "Intel";
         SystemToast.addOrUpdate(
-                client.gui.toastManager(),
+                client.getToasts(),
                 EXPERIMENTAL_TOAST,
                 Component.translatable("rtxremix.experimental.title"),
                 Component.translatable("rtxremix.experimental.message", vendor));
@@ -343,7 +339,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
      * and why. Waits for the loading overlay to finish so the toast is seen.
      */
     private static void notifyDisabledOnce(Minecraft client) {
-        if (client == null || client.gui == null || client.gui.overlay() != null) {
+        if (client == null || client.getOverlay() != null) {
             return;
         }
         if (!RemixSupport.takePendingNotification()) {
@@ -361,7 +357,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         MinecraftRuntime.LOGGER.info(
                 "Showing the player why RTX Remix is disabled: {}", reason.getString());
         SystemToast.addOrUpdate(
-                client.gui.toastManager(),
+                client.getToasts(),
                 DISABLED_TOAST,
                 Component.translatable("rtxremix.disabled.title"),
                 reason);
@@ -380,7 +376,6 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         }
         notifyExperimentalOnce(client);
         verifyExperimentalUpscaler();
-        WaterSplashBurst.tick(client);
         try (ProfileScope ignored =
                 ProfileScope.begin("ClientTick.END.benchmark")) {
             RemixRenderer renderer = renderer();
@@ -391,28 +386,20 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         }
     }
 
-    /**
-     * The mod's key-binding category. Its label is the translation key
-     * {@code key.category.rtx_remix_renderer.rtxremix}; the loader registers it
-     * before the bindings in it.
-     */
-    public static final KeyMapping.Category KEY_CATEGORY = new KeyMapping.Category(
-            Identifier.fromNamespaceAndPath("rtx_remix_renderer", "rtxremix"));
-
     public static KeyMapping createToggleHeldLightsKey() {
         return new KeyMapping(
                 "key.rtxremix.toggleHeldLights",
-                InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_G,
-                KEY_CATEGORY);
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_G,
+                "category.rtxremix");
     }
 
     public static KeyMapping createToggleRtxKey() {
         return new KeyMapping(
                 "key.rtxremix.toggleRtx",
-                InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_F8,
-                KEY_CATEGORY);
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_F8,
+                "category.rtxremix");
     }
 
     public void handleKeyMappings(
@@ -463,11 +450,10 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         boolean enabled = !MinecraftRuntime.isRtxEnabled();
         MinecraftRuntime.setRtxEnabled(enabled);
         if (client.player != null) {
-            client.player.sendOverlayMessage(
-                    Component.translatable(
-                            "rtxremix.command.rtx.toggle",
-                            Component.translatable(
-                                    enabled ? "rtxremix.command.on" : "rtxremix.command.off")));
+            client.player.displayClientMessage(
+                    Component.literal(
+                            "RTX Rendering: " + (enabled ? "ON" : "OFF")),
+                    true);
         }
     }
 
@@ -668,7 +654,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
                 LongSet built = enabled
                         ? MinecraftRuntime.builtSections(client)
                         : LongSets.emptySet();
-                client.levelExtractor.allChanged();
+                client.levelRenderer.allChanged();
                 if (enabled) {
                     MinecraftRuntime.recaptureTerrainForRemix(client, built);
                 }
@@ -766,11 +752,6 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         if (renderer == null || !renderer.isInitialized()) {
             return;
         }
-        if (!MinecraftRuntime.isHostSurfaceAcquired()) {
-            // Minimized: Minecraft will not present this frame, so a submitted Remix
-            // frame would stay unpresented and the next submit would fail.
-            return;
-        }
         try (ProfileScope callbackScope = ProfileScope.begin("WorldRender.END")) {
             int remixTexture;
             try {
@@ -814,12 +795,12 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
 
     @Override
     public boolean handleCameraTimeShortcut(int key, int action, int mods) {
-        if (action != InputConstants.PRESS && action != InputConstants.REPEAT) {
+        if (action != GLFW.GLFW_PRESS && action != GLFW.GLFW_REPEAT) {
             return false;
         }
         int direction = switch (key) {
-            case InputConstants.KEY_EQUALS -> 1;
-            case InputConstants.KEY_MINUS -> -1;
+            case GLFW.GLFW_KEY_EQUAL -> 1;
+            case GLFW.GLFW_KEY_MINUS -> -1;
             default -> 0;
         };
         RemixRenderer renderer = renderer();
@@ -832,7 +813,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         if (controller == null || !controller.isRecording()) {
             return false;
         }
-        long step = (mods & InputConstants.MOD_CONTROL) != 0
+        long step = (mods & GLFW.GLFW_MOD_CONTROL) != 0
                 ? CAMERA_TIME_FAST_STEP_TICKS
                 : CAMERA_TIME_STEP_TICKS;
         Long time = controller.adjustTimeOfDay(direction * step);
@@ -872,22 +853,22 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
 
     private static void relockCursorUnlessScreenOpen() {
         Minecraft client = Minecraft.getInstance();
-        if (client.gui.screen() == null) {
+        if (client.screen == null) {
             client.mouseHandler.grabMouse();
         }
     }
 
     private static void sendCameraMessage(Minecraft client, String message) {
         if (client != null && client.player != null) {
-            client.player.sendSystemMessage(
-                    Component.translatable("rtxremix.camera.overlay", message));
+            client.player.displayClientMessage(
+                    Component.literal("[Camera] " + message), false);
         }
     }
 
     private static void sendCameraActionBar(Minecraft client, String message) {
         if (client != null && client.player != null) {
-            client.player.sendOverlayMessage(
-                    Component.translatable("rtxremix.camera.overlay", message));
+            client.player.displayClientMessage(
+                    Component.literal("[Camera] " + message), true);
         }
     }
 

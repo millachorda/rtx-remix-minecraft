@@ -11,21 +11,20 @@ import net.minecraft.resources.ResourceLocation;
 /** One validated control edit from an open Copper Beacon screen. */
 public record CopperBeaconUpdatePayload(int syncId, Field field, float value) {
 
-    public static final ResourceLocation ID =
-            ResourceLocation.fromNamespaceAndPath(
-                    MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon_update");
+    public static final ResourceLocation ID = new ResourceLocation(
+            MinecraftPlatform.RESOURCE_NAMESPACE, "copper_beacon_update");
 
-    public static void encode(FriendlyByteBuf buffer, CopperBeaconUpdatePayload payload) {
-        buffer.writeVarInt(payload.syncId);
-        buffer.writeVarInt(payload.field.ordinal());
-        buffer.writeFloat(payload.value);
-    }
-
-    public static CopperBeaconUpdatePayload decode(FriendlyByteBuf buffer) {
+    public static CopperBeaconUpdatePayload read(FriendlyByteBuf buffer) {
         return new CopperBeaconUpdatePayload(
                 buffer.readVarInt(),
                 Field.byId(buffer.readVarInt()),
                 buffer.readFloat());
+    }
+
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeVarInt(syncId);
+        buffer.writeVarInt(field.ordinal());
+        buffer.writeFloat(value);
     }
 
     public enum Field {

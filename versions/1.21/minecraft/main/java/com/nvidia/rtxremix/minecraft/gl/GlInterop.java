@@ -4,8 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.gl;
 
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.nvidia.rtxremix.InteropInfo;
 import com.nvidia.rtxremix.RemixBridge;
 import com.nvidia.rtxremix.TextureFormat;
@@ -52,8 +51,6 @@ public final class GlInterop {
     private long lastWaitedVkDoneSemaphoreValue = -1;
     private int[] barrierTextures = new int[0];
     private int[] barrierLayouts = new int[0];
-    private int sourceFbo;
-    private int sourceFboTexture;
     /** The CPU fallback, or null while GL syncs through timeline semaphores. */
     private VulkanTimelineSync cpuSync;
 
@@ -200,35 +197,13 @@ public final class GlInterop {
      * frame Remix has not written, for example while it compiles shaders.
      * {@link TextureOverlay} and the rain shader leave such a frame undrawn;
      * drawing it would composite the previous host frame into the next one.
-     *
-     * <p>The host frame is Minecraft's main render target color texture. The
-     * render backend owns that texture's framebuffers, so the interop reads it
-     * through a framebuffer of its own that only ever names it as a read source.
      */
-    public void copyFromTexture(int sourceTexture) {
+    public void copyFromFramebuffer(int sourceFbo) {
         drainStaleGlErrors();
-        if (!colorImage.available() || sourceTexture <= 0) {
+        if (!colorImage.available()) {
             return;
         }
-        if (sourceFbo == 0) {
-            sourceFbo = glCreateFramebuffers();
-            sourceFboTexture = 0;
-        }
-        // Attach every frame. When the window resizes, Minecraft deletes its main
-        // target and the driver can hand the new texture the same name; an
-        // attachment cached by name would keep reading the deleted, orphaned
-        // texture, freezing the host frame at the last image before the resize.
-        glNamedFramebufferTexture(sourceFbo, GL_COLOR_ATTACHMENT0, sourceTexture, 0);
-        if (sourceFboTexture == 0) {
-            glNamedFramebufferReadBuffer(sourceFbo, GL_COLOR_ATTACHMENT0);
-        }
-        checkGlError("glNamedFramebufferTexture(source)");
-        sourceFboTexture = sourceTexture;
         int destinationFbo = colorImage.framebuffer();
-        // A blit and a clear both honor the scissor test. GlStateManager keeps
-        // the backend's cached scissor state valid; the backend's own present
-        // blit runs with it disabled too.
-        GlStateManager._disableScissorTest();
         glBlitNamedFramebuffer(
                 sourceFbo,
                 destinationFbo,
@@ -245,22 +220,12 @@ public final class GlInterop {
         checkGlError("glBlitNamedFramebuffer");
 
         // A blit ignores the color mask and a clear honors it, so the mask
-        // limits the clear to alpha. GlStateManager keeps the backend's cached
-        // mask valid; all channels enabled is the state the backend presents in.
-        GlStateManager._colorMask(ColorTargetState.WRITE_ALPHA);
+        // limits the clear to alpha. RenderSystem keeps vanilla's cached mask
+        // valid; all channels enabled is the state vanilla presents in.
+        RenderSystem.colorMask(false, false, false, true);
         glClearNamedFramebufferfv(destinationFbo, GL_COLOR, 0, TRANSPARENT);
-        GlStateManager._colorMask(ColorTargetState.WRITE_ALL);
+        RenderSystem.colorMask(true, true, true, true);
         checkGlError("glClearNamedFramebufferfv");
-    }
-
-    /** Width of the shared color image, or zero while Remix shares none. */
-    public int getColorWidth() {
-        return colorImage.available() ? colorImage.width : 0;
-    }
-
-    /** Height of the shared color image, or zero while Remix shares none. */
-    public int getColorHeight() {
-        return colorImage.available() ? colorImage.height : 0;
     }
 
     public int getTexture() {
@@ -284,11 +249,6 @@ public final class GlInterop {
     }
 
     public void destroy() {
-        if (sourceFbo != 0) {
-            glDeleteFramebuffers(sourceFbo);
-            sourceFbo = 0;
-            sourceFboTexture = 0;
-        }
         colorImage.destroy();
         depthImage.destroy();
         if (vkDoneSemaphore != 0) {
