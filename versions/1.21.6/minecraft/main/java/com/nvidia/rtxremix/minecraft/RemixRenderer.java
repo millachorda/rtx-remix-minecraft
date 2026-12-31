@@ -43,6 +43,7 @@ import com.nvidia.rtxremix.minecraft.particle.RemixParticleRenderer;
 import com.nvidia.rtxremix.minecraft.particle.MinecraftParticleCapture;
 import com.nvidia.rtxremix.minecraft.weather.RemixWeatherRenderer;
 import com.nvidia.rtxremix.minecraft.camera.CameraController;
+import com.nvidia.rtxremix.minecraft.camera.CameraEffects;
 import com.nvidia.rtxremix.minecraft.logic.ConfLayerDriver;
 import com.nvidia.rtxremix.minecraft.logic.MinecraftGameplayFrameContext;
 import com.nvidia.rtxremix.minecraft.logic.ZoneRegistry;
@@ -138,6 +139,7 @@ public class RemixRenderer {
     // Drives the minecraft-logic conf option-layers per frame; acquired during
     // initialize(), so it is null only before the renderer comes up.
     private ConfLayerDriver confLayerDriver;
+    private final CameraEffects cameraEffects = new CameraEffects();
     private final MinecraftGameplayFrameContext gameplayFrameContext =
             new MinecraftGameplayFrameContext();
     private LightManager lightManager;
@@ -1458,6 +1460,10 @@ public class RemixRenderer {
             }
     
             remixApi.setCameraMediumMaterial(materialHandle);
+            if (world != null && skyLightRenderer != null) {
+                cameraEffects.update(remixApi, client, world, camera, cameraPos, tickDelta,
+                        skyLightRenderer.state(), confLayerDriver, chunkManager);
+            }
             // Conf layers own the volumetric profile and the view-distance
             // fade. A driver left inactive by a failed reload drives nothing
             // until the next successful /rtx conf reload.

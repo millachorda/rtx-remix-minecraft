@@ -10,6 +10,7 @@
   ],
   "client": [
     "BakedQuadMixin",
+    "BeaconRendererMixin",
     "BillboardParticleAccessor",
     "BiomeMixin",
     "BitmapFontImageMixin",
@@ -61,6 +62,7 @@
     "RenderTypeFeatureRendererMixin",
     "RenderableChunksMixin",
     "RenderedChunkMixin",
+    "ScreenEffectRendererMixin",
     "SkyRendererMixin",
     "SpriteAnimatedTextureAccessor",
     "SpriteAtlasAccessor",
@@ -72,6 +74,7 @@
     "TextureAtlasSpriteAccessor",
     "TextureAtlasSpriteMixin",
     "TextureManagerMixin",
+    "TheEndGatewayRendererMixin",
     "ThreadExecutorMixin",
     "TorchBlockAccessor",
     "UnfocusedFramerateMixin",

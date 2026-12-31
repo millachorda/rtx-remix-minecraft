@@ -27,7 +27,7 @@ class FarColumnDetailTest {
     }
 
     @Test
-    void canopyIsDroppedOnlyWhereTheWholeColumnIsPastTheFadeStart() {
+    void canopyIsDroppedOnlyWhereTheWholeColumnIsPastTheFadeEnd() {
         float fadeStart = 0.7f * 64 * 16; // 716.8 blocks
         assertEquals(FarColumnDetail.ALL, FarColumnDetail.flags(45, 0, fadeStart, NONE), "44 chunks: 704 blocks");
         assertEquals(FarColumnDetail.RIPPLED_WATER, FarColumnDetail.flags(46, 0, fadeStart, NONE),

@@ -4,8 +4,12 @@
  */
 package com.nvidia.rtxremix.minecraft.settings;
 
+import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
+
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +29,7 @@ public final class PerformanceProfiles {
     private static final Logger LOGGER = LoggerFactory.getLogger(PerformanceProfiles.class);
 
     private final Supplier<PerformanceProfile> autoResolver;
+    private final BooleanSupplier otherHorizon;
     private PerformanceProfile selected = PerformanceProfile.AUTO;
     private PerformanceProfile loggedAuto;
     private RtxSettings settings;
@@ -33,7 +38,23 @@ public final class PerformanceProfiles {
 
     /** @param autoResolver the tier {@link PerformanceProfile#AUTO} stands for on this machine */
     public PerformanceProfiles(Supplier<PerformanceProfile> autoResolver) {
+        this(autoResolver, ChunkManager::otherModDrawsHorizon);
+    }
+
+    PerformanceProfiles(Supplier<PerformanceProfile> autoResolver, BooleanSupplier otherHorizon) {
         this.autoResolver = Objects.requireNonNull(autoResolver, "autoResolver");
+        this.otherHorizon = Objects.requireNonNull(otherHorizon, "otherHorizon");
+    }
+
+    /** A tier's bundle here: no extended horizon beside a mod that draws its own. */
+    private Map<String, Object> bundleOf(PerformanceProfile tier) {
+        Map<String, Object> bundle = tier.bundle();
+        if (!bundle.containsKey(PerformanceProfile.EXTENDED_HORIZON_ID) || !otherHorizon.getAsBoolean()) {
+            return bundle;
+        }
+        Map<String, Object> adjusted = new LinkedHashMap<>(bundle);
+        adjusted.put(PerformanceProfile.EXTENDED_HORIZON_ID, 0);
+        return adjusted;
     }
 
     /** The persisted, menu-facing setting; Auto by default. */
@@ -101,7 +122,7 @@ public final class PerformanceProfiles {
         }
         applying = true;
         try {
-            for (Map.Entry<String, Object> entry : tier.bundle().entrySet()) {
+            for (Map.Entry<String, Object> entry : bundleOf(tier).entrySet()) {
                 RtxSetting<?> setting = settings.byId(entry.getKey());
                 if (setting != null) {
                     applyIfDifferent(setting, entry.getValue());
@@ -125,7 +146,7 @@ public final class PerformanceProfiles {
         if (applying || suspended || selected == PerformanceProfile.CUSTOM || settings == null) {
             return;
         }
-        Object expected = effective().bundle().get(id);
+        Object expected = bundleOf(effective()).get(id);
         if (expected == null) {
             return;
         }

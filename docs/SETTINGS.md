@@ -27,13 +27,22 @@ matter where you stand. Brighter lights reach further. Auto view fade never
 overrides a stronger situational profile, so a map that authors its own fade
 keeps it.
 
+Wind in Plants moves leaves, grass, flowers, crops and vines around you: within
+about 24 blocks on Low, 48 on High. It blows harder in rain and thunder, and
+never underground or under a roof.
+
+If Distant Horizons is installed, Extended Horizon starts at 0, because both draw
+the land past the render distance. Turn it back on if you prefer it.
+
 The background frame cap only lowers Minecraft's own Max Framerate;
 Unlimited leaves that setting in charge. A running benchmark is never capped,
 since it measures the renderer.
 
 ## Lighting
 
-This page shapes the sky's light and appearance, clouds, and block lights.
+This page shapes the sky's light and appearance, clouds, block lights, and
+held lights.
+Sun Glare sets how much looking at the sun dazzles you, from 0 (off) to 100.
 Clouds still follow Minecraft's own cloud option: Off removes them regardless
 of the selected style, while Fast and Fancy draw the same geometry here.
 
@@ -49,6 +58,12 @@ The table commits changed rows together when you leave and rebuilds the loaded
 terrain once, rather than rebuilding every block light at each drag position.
 It has its own Reset: the Lighting page's Reset does not reach into it, but
 Reset All on the landing page does.
+
+**Underwater Torches**, under Held Lights, decides what water does to a torch
+or soul torch in a hand. Off, the default, puts the flame, its glow and its
+light out while the holder's eyes are under water, and they return on
+surfacing; a lantern stays lit. On keeps torches burning. It applies to every
+holder you can see, and `/rtx heldlights underwater` flips the same setting.
 
 ## Image & Exposure
 

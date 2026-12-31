@@ -207,7 +207,11 @@ class PerformanceProfileTest {
         final RtxSetting<Integer> sky;
 
         Fixture(PerformanceProfile auto, boolean withDlss) {
-            profiles = new PerformanceProfiles(() -> auto);
+            this(auto, withDlss, false);
+        }
+
+        Fixture(PerformanceProfile auto, boolean withDlss, boolean otherHorizon) {
+            profiles = new PerformanceProfiles(() -> auto, () -> otherHorizon);
             List<RtxSetting<?>> list = new ArrayList<>();
             list.add(profiles.setting());
             intSetting(list, PerformanceProfile.GRAPHICS_PRESET_ID, SettingGroup.PERFORMANCE_PROFILE, 0, 3, 1);
@@ -316,6 +320,17 @@ class PerformanceProfileTest {
         int writes = f.totalWrites();
         f.<Integer>setting(PerformanceProfile.FULL_DETAIL_ID).apply(21);
         assertEquals(writes + 1, f.totalWrites(), "Custom applies no bundle");
+    }
+
+    @Test
+    void besideAnotherHorizonModTheExtendedHorizonStaysOffUntilThePlayerTurnsItOn() {
+        Fixture f = new Fixture(PerformanceProfile.HIGH, true, true);
+        f.profiles.select(PerformanceProfile.AUTO);
+        assertEquals(0, f.live.get(PerformanceProfile.EXTENDED_HORIZON_ID));
+        assertEquals(12, f.live.get(PerformanceProfile.FULL_DETAIL_ID), "the rest of the tier applies");
+        f.<Integer>setting(PerformanceProfile.EXTENDED_HORIZON_ID).apply(48);
+        assertEquals(48, f.live.get(PerformanceProfile.EXTENDED_HORIZON_ID));
+        assertEquals(PerformanceProfile.CUSTOM, f.profiles.selected(), "so nothing turns it off again");
     }
 
     @Test

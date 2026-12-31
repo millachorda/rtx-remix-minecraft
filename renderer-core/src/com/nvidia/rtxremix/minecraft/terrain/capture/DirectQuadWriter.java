@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
 import com.nvidia.rtxremix.core.terrain.TerrainCategory;
+import com.nvidia.rtxremix.core.terrain.TerrainMaterialSet;
 import com.nvidia.rtxremix.core.terrain.TerrainProfile;
 import com.nvidia.rtxremix.core.terrain.TerrainRenderLayer;
 import com.nvidia.rtxremix.core.terrain.TerrainTexturePolicy;
@@ -50,6 +51,16 @@ public final class DirectQuadWriter {
     public static final int VERTEX_FLAGS_OFFSET = 44;
     /** Block flag: the quad belongs to foliage or a trunk, not to the ground (leaves, logs, wart and mushroom blocks). */
     public static final int FLAG_CANOPY = 1;
+    /** Block flag: wind moves the block ({@link com.nvidia.rtxremix.minecraft.terrain.WindSway}); alone, as a leaf block. */
+    public static final int FLAG_SWAY = 2;
+    /** Block flag: the block is a plant held at its lower face, or its upper one with {@link #FLAG_SWAY_HANGS}. */
+    public static final int FLAG_SWAY_ROOTED = 4;
+    public static final int FLAG_SWAY_HANGS = 8;
+    /** Block flag: the half of a two-block plant away from its root. */
+    public static final int FLAG_SWAY_FAR_HALF = 16;
+    /** Block flag, instead of {@link #FLAG_SWAY_ROOTED}: a vine, which moves whole and only a little. */
+    public static final int FLAG_SWAY_FAINT = 32;
+    private static final int SWAY_BLOCK_Y_SHIFT = 8;
     private static final float DECAL_NORMAL_DOT_EPSILON = 0.999f;
     private static final float DECAL_PLANE_DISTANCE_EPSILON = 1.0E-3f;
     private static final float DECAL_OVERLAP_EPSILON = 1.0E-4f;
@@ -246,6 +257,18 @@ public final class DirectQuadWriter {
         blockFlags = flags;
     }
 
+    /** The {@link #setBlockFlags} bits that say which layer of its section a swaying block is in. */
+    public static int swayBlockY(int blockY) {
+        return (blockY & 15) << SWAY_BLOCK_Y_SHIFT;
+    }
+
+    /** The height of the swaying block a vertex at {@code vertexY} belongs to, in the vertex's own space. */
+    public static float swayBlockY(int flags, float vertexY) {
+        int layer = flags >> SWAY_BLOCK_Y_SHIFT & 15;
+        // The section is the one whose layer lies nearest: quads reach a little past their block.
+        return Math.round((vertexY - 0.5f - layer) / 16f) * 16f + layer;
+    }
+
     /** Releases all bucket buffers so GC can reclaim the memory. */
     public void releaseBuffers() {
         for (BucketBuffer bb : bucketOrder) {
@@ -314,6 +337,21 @@ public final class DirectQuadWriter {
                                 : HardcodedVertex.packHalf2x16(su1, sv1);
 
         bb.writeQuad(positions, 0, uvs, 0, nx, ny, nz, color, boundsMin, boundsMax, 0);
+    }
+
+    /**
+     * Writes a water quad that stays still, such as a cauldron's water level,
+     * to its own bucket so it takes the water material without open water's
+     * animated wave normals.
+     */
+    public void writeStillWaterQuad(float[] positions, float[] uvs,
+                                    float nx, float ny, float nz,
+                                    int color, String renderLayer) {
+        int cat = isBlendedLayer(renderLayer) ? TerrainCategory.TRANSLUCENT
+                                              : TerrainCategory.SOLID;
+        BucketBuffer bb = getBucket(cat, TerrainMaterialSet.STILL_WATER_BUCKET);
+        bb.writeQuad(positions, 0, uvs, 0, nx, ny, nz, color,
+                HardcodedVertex.packHalf2x16(0, 0), HardcodedVertex.packHalf2x16(1, 1), 0);
     }
 
     /**

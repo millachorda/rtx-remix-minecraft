@@ -257,7 +257,7 @@ class LodColumnBuilderTest {
     }
 
     @Test
-    void treeBecomesAThinCanopyOverFlatGround() {
+    void treeBecomesACrownStandingOnTheGround() {
         Set<String> buckets = new LinkedHashSet<>();
         LodColumnBuilder.Result result = new LodColumnBuilder().build(0, 0, tree(), null, 1,
                 key -> {
@@ -268,13 +268,60 @@ class LodColumnBuilderTest {
             for (int cell = 0; cell < 256; cell++) {
                 assertEquals(68, result.heights()[cell], "neighbours mesh against the ground at " + cell);
             }
-            assertEquals(10 + 10, result.triangles(),
-                    "flat ground (one top, four border skirts) plus one canopy box (one top, four short skirts)");
+            assertEquals(10 + 10 + 8, result.triangles(),
+                    "flat ground (one top, four border skirts), one canopy box (one top, four short skirts),"
+                            + " and the four walls of the body under it");
             assertTrue(buckets.contains("leaves"));
             assertFalse(buckets.contains("log"), "trunk side faces never become skirts");
         } finally {
             dispose(result);
         }
+    }
+
+    @Test
+    void everyTreeReachesTheGroundUnderItsOverhang() {
+        for (int downsample : new int[] {1, 2, 4}) {
+            LodColumnBuilder.Layers layers = new LodColumnBuilder.Layers();
+            LodColumnBuilder.sample(0, 0, tree(), layers);
+            LodColumnBuilder.QuadCollector collector =
+                    LodColumnBuilder.collect(0, 0, layers, null, downsample);
+            float lowest = Float.MAX_VALUE;
+            float westWall = Float.MAX_VALUE;
+            for (LodColumnBuilder.Group g : collector.groups) {
+                if (!g.bucket.equals("leaves")) continue;
+                for (int v = 0; v < g.vertexCount; v++) {
+                    float y = g.floats[v * 8 + 1];
+                    lowest = Math.min(lowest, y);
+                    if (y < 70f) westWall = Math.min(westWall, g.floats[v * 8]);
+                }
+            }
+            assertEquals(68f, lowest, "no gap over the ground at " + downsample);
+            if (downsample == 1) assertEquals(6f, westWall, "narrower than the crown, which starts at 5");
+        }
+    }
+
+    @Test
+    void theBodyIsTheInsideOfAWoodAndTheTipOfAThinTree() {
+        LodColumnBuilder.Layer canopy = new LodColumnBuilder.Layer();
+        // A wood over the west half, a two-block-wide shrub, and a lone leaf.
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 8; x++) leaf(canopy, x, z, 80f);
+        }
+        leaf(canopy, 12, 4, 75f);
+        leaf(canopy, 13, 4, 74f);
+        leaf(canopy, 12, 12, 70f);
+        boolean[] body = LodColumnBuilder.canopyBody(canopy);
+        assertTrue(body[0], "the wood goes on past the column's border");
+        assertTrue(body[8 * 16 + 6]);
+        assertFalse(body[8 * 16 + 7], "its own edge overhangs");
+        assertFalse(body[8 * 16 + 8]);
+        assertTrue(body[4 * 16 + 12]);
+        assertFalse(body[4 * 16 + 13]);
+        assertTrue(body[12 * 16 + 12]);
+    }
+
+    private static void leaf(LodColumnBuilder.Layer canopy, int x, int z, float top) {
+        canopy.set(z * 16 + x, top, "leaves", TerrainCategory.CUTOUT, LEAVES, 0, 0, 0f, 0f, 1f, 1f);
     }
 
     @Test
@@ -295,7 +342,7 @@ class LodColumnBuilderTest {
     }
 
     @Test
-    void columnPastTheFadeStartDropsItsCanopyAndKeepsTheGroundUnderIt() {
+    void columnPastTheFadeEndDropsItsCanopyAndKeepsTheGroundUnderIt() {
         Set<String> buckets = new LinkedHashSet<>();
         LodColumnBuilder.Layers layers = new LodColumnBuilder.Layers();
         LodColumnBuilder.sample(0, 0, tree(), layers);

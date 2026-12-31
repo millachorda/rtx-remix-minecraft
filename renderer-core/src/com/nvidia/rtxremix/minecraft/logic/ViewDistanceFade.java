@@ -21,6 +21,9 @@ public final class ViewDistanceFade {
     private static final float FADE_MIN_RATIO = 0.7f;
     private static final float FADE_MAX_RATIO = 0.8f;
 
+    /** Where the fade ends, as a multiple of where it starts. */
+    public static final float END_OVER_START = FADE_MAX_RATIO / FADE_MIN_RATIO;
+
     // Keep these endpoints aligned with packaging/rtx.conf and
     // confs/view_distance.conf respectively.
     static final float RESTORE_FADE_MIN = computeFadeMin(MAX_RENDER_DISTANCE_CHUNKS);

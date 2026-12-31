@@ -9,13 +9,11 @@ package com.nvidia.rtxremix.core.terrain.lod;
  * the camera, as bit flags a mesh is built with and re-built on when they
  * change.
  *
- * <p>{@link #CANOPY}: the thin tree layer is dropped once the whole column
- * lies past the distance fade's start. The fade blends each primary hit
- * toward the sky by its own distance, so a raised canopy in the fade band is
- * seen against ground further out and further faded, and its dark leaves read
- * as grey blobs floating in the haze; without it the column's ground (filled
- * in under the trees) fades like any other ground. Dropping it also saves the
- * canopy's triangles where they could not be seen clearly anyway.
+ * <p>{@link #CANOPY}: the tree layer is dropped once the whole column lies past
+ * the distance fade's end, where nothing of the column can be seen, which saves
+ * its triangles. Inside the fade band trees stay and fade with the ground they
+ * stand on, being just as far away; the mesh carries them down to that ground,
+ * so no paler ground from further out shows between the two.
  *
  * <p>{@link #RIPPLED_WATER}: water keeps the animated normal-map material.
  * Only when {@code -Drtxremix.flatFarWater=true} opts in does water past
@@ -82,7 +80,7 @@ public final class FarColumnDetail {
 
     /**
      * The detail flags of the column {@code (dx, dz)} chunks from the camera's
-     * chunk. {@code canopyCutoffBlocks} is the fade start; infinite or NaN
+     * chunk. {@code canopyCutoffBlocks} is the fade end; infinite or NaN
      * keeps the canopy. {@code flatWaterBlocks} likewise for rippled water.
      */
     public static int flags(int dxChunks, int dzChunks, float canopyCutoffBlocks, float flatWaterBlocks) {

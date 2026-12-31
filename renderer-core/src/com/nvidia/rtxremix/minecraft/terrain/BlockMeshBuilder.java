@@ -21,8 +21,11 @@ import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.function.Function;
 
 /**
@@ -61,18 +64,29 @@ public final class BlockMeshBuilder {
         private final int category;
         private final RemixMesh mesh;
         private final int band;
+        private final int cluster;
 
         public MeshPage(int category, RemixMesh mesh) {
             this(category, mesh, NO_BAND);
         }
 
         public MeshPage(int category, RemixMesh mesh, int band) {
+            this(category, mesh, band, WindSway.STILL);
+        }
+
+        MeshPage(int category, RemixMesh mesh, int band, int cluster) {
             if (category < 0 || category >= TerrainCategory.COUNT) {
                 throw new IllegalArgumentException("Invalid terrain mesh category " + category);
             }
             this.category = category;
             this.mesh = Objects.requireNonNull(mesh, "mesh");
             this.band = band;
+            this.cluster = cluster;
+        }
+
+        /** The {@link WindSway} cluster the page is, or {@link WindSway#STILL}. */
+        int cluster() {
+            return cluster;
         }
 
         public int category() {
@@ -125,9 +139,20 @@ public final class BlockMeshBuilder {
                                       int categoryMask,
                                       TerrainMaterialSet materials,
                                       int bandSections) {
+        return buildColumnMesh(chunkX, chunkZ, sections, categoryMask, materials, bandSections, false);
+    }
+
+    /** As above; with {@code wind}, the quads it moves go to pages of their own, one per cluster. */
+    MeshPage[] buildColumnMesh(int chunkX,
+                               int chunkZ,
+                               List<TerrainSectionSnapshot> sections,
+                               int categoryMask,
+                               TerrainMaterialSet materials,
+                               int bandSections,
+                               boolean wind) {
         Objects.requireNonNull(materials, "materials");
         return buildColumnMesh(chunkX, chunkZ, sections, categoryMask,
-                materials::materialForBucket, bandSections);
+                materials::materialForBucket, bandSections, wind);
     }
 
     MeshPage[] buildColumnMesh(int chunkX,
@@ -149,6 +174,17 @@ public final class BlockMeshBuilder {
                                int categoryMask,
                                Function<String, RemixMaterial> materialResolver,
                                int bandSections) {
+        return buildColumnMesh(chunkX, chunkZ, sections, categoryMask, materialResolver,
+                bandSections, false);
+    }
+
+    MeshPage[] buildColumnMesh(int chunkX,
+                               int chunkZ,
+                               List<TerrainSectionSnapshot> sections,
+                               int categoryMask,
+                               Function<String, RemixMaterial> materialResolver,
+                               int bandSections,
+                               boolean wind) {
         Objects.requireNonNull(sections, "sections");
         Objects.requireNonNull(materialResolver, "materialResolver");
         validateCategoryMask(categoryMask);
@@ -162,6 +198,9 @@ public final class BlockMeshBuilder {
             int columnWorldZ = chunkZ * 16;
             SurfaceBucket[] buckets = new SurfaceBucket[INITIAL_BUCKETS];
             int bucketCount = 0;
+            // shortcut: only a cutout rebuild reads this, so plants under a roof built
+            // later stop at the column's next one; dirty cutout with solid if it shows.
+            float[] roofs = wind ? WindSway.roofs(sections) : null;
 
             for (TerrainSectionSnapshot snapshot : sections) {
                 if (snapshot.xOff() != columnWorldX || snapshot.zOff() != columnWorldZ) {
@@ -181,43 +220,53 @@ public final class BlockMeshBuilder {
                     if (cat < 0 || cat >= catCount || !categorySelected(categoryMask, cat)) continue;
 
                     String bucketKey = surf.bucketKey();
-                    int bucketIndex = findBucket(buckets, bucketCount, cat, bucketKey, band);
-                    SurfaceBucket bucket;
-                    if (bucketIndex >= 0) {
-                        bucket = buckets[bucketIndex];
-                    } else {
-                        if (bucketCount == buckets.length) {
-                            buckets = Arrays.copyOf(buckets, buckets.length * 2);
+                    Map<Integer, SectionMeshData.Surface> pieces = wind && cat == TerrainCategory.CUTOUT
+                            ? splitByCluster(surf, snapshot.yOff(), roofs)
+                            : Map.of(WindSway.STILL, surf);
+                    for (Map.Entry<Integer, SectionMeshData.Surface> piece : pieces.entrySet()) {
+                        int cluster = piece.getKey();
+                        int bucketIndex = findBucket(buckets, bucketCount, cat, bucketKey, band, cluster);
+                        SurfaceBucket bucket;
+                        if (bucketIndex >= 0) {
+                            bucket = buckets[bucketIndex];
+                        } else {
+                            if (bucketCount == buckets.length) {
+                                buckets = Arrays.copyOf(buckets, buckets.length * 2);
+                            }
+                            bucket = new SurfaceBucket(cat, bucketKey, band, cluster);
+                            buckets[bucketCount++] = bucket;
                         }
-                        bucket = new SurfaceBucket(cat, bucketKey, band);
-                        buckets[bucketCount++] = bucket;
+                        bucket.add(piece.getValue(),
+                                snapshot.xOff() - columnWorldX,
+                                snapshot.yOff(),
+                                snapshot.zOff() - columnWorldZ);
                     }
-                    bucket.add(surf,
-                            snapshot.xOff() - columnWorldX,
-                            snapshot.yOff(),
-                            snapshot.zOff() - columnWorldZ);
                 }
             }
 
             int[] bands = distinctBands(buckets, bucketCount);
+            int[] clusters = distinctClusters(buckets, bucketCount);
             for (int c = 0; c < catCount; c++) {
                 if (!categorySelected(categoryMask, c)) continue;
                 for (int band : bands) {
-                    accumulator = new PageAccumulator(c, band, pages, maxPageBytes);
-                    for (int i = 0; i < bucketCount; i++) {
-                        SurfaceBucket bucket = buckets[i];
-                        if (bucket.category != c || bucket.band != band || bucket.count == 0) {
-                            continue;
+                    for (int cluster : clusters) {
+                        accumulator = new PageAccumulator(c, band, cluster, pages, maxPageBytes);
+                        for (int i = 0; i < bucketCount; i++) {
+                            SurfaceBucket bucket = buckets[i];
+                            if (bucket.category != c || bucket.band != band || bucket.cluster != cluster
+                                    || bucket.count == 0) {
+                                continue;
+                            }
+
+                            RemixMaterial mat = materialResolver.apply(bucket.key);
+                            if (mat == null) continue;
+
+                            requireCanonicalQuadIndices(bucket);
+                            appendCanonicalPages(bucket, mat, accumulator);
                         }
-
-                        RemixMaterial mat = materialResolver.apply(bucket.key);
-                        if (mat == null) continue;
-
-                        requireCanonicalQuadIndices(bucket);
-                        appendCanonicalPages(bucket, mat, accumulator);
+                        accumulator.flush();
+                        accumulator = null;
                     }
-                    accumulator.flush();
-                    accumulator = null;
                 }
             }
             buildScope.installCount(pages.size());
@@ -231,20 +280,60 @@ public final class BlockMeshBuilder {
         }
     }
 
+    /** The surface's quads by {@link WindSway} cluster, in order. */
+    private static Map<Integer, SectionMeshData.Surface> splitByCluster(
+            SectionMeshData.Surface surface, int yOff, float[] roofs) {
+        ByteBuffer in = surface.vertexBuffer().duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        int quadBytes = VERTS_PER_QUAD * STRIDE;
+        int[] clusters = new int[surface.vertexCount() / VERTS_PER_QUAD];
+        Map<Integer, Integer> counts = new TreeMap<>();
+        for (int q = 0; q < clusters.length; q++) {
+            clusters[q] = WindSway.cluster(in, q * quadBytes, yOff, roofs);
+            counts.merge(clusters[q], 1, Integer::sum);
+        }
+        Map<Integer, SectionMeshData.Surface> pieces = new TreeMap<>();
+        if (counts.size() == 1) {
+            pieces.put(clusters[0], surface);
+            return pieces;
+        }
+        Map<Integer, ByteBuffer> buffers = new HashMap<>();
+        counts.forEach((cluster, quads) -> buffers.put(cluster,
+                ByteBuffer.allocate(quads * quadBytes).order(ByteOrder.LITTLE_ENDIAN)));
+        for (int q = 0; q < clusters.length; q++) {
+            in.limit((q + 1) * quadBytes).position(q * quadBytes);
+            buffers.get(clusters[q]).put(in);
+            in.clear();
+        }
+        buffers.forEach((cluster, out) -> {
+            out.flip();
+            int quads = out.limit() / quadBytes;
+            pieces.put(cluster, new SectionMeshData.Surface(surface.category(), surface.bucketKey(), out,
+                    quads * VERTS_PER_QUAD, quads * INDICES_PER_QUAD, surface.canonicalQuadIndices()));
+        });
+        return pieces;
+    }
+
+    private static int[] distinctClusters(SurfaceBucket[] buckets, int bucketCount) {
+        return Arrays.stream(buckets, 0, bucketCount).mapToInt(bucket -> bucket.cluster)
+                .distinct().sorted().toArray();
+    }
+
     // --- internals ---
 
     private static final class SurfaceBucket {
         final int category;
         final String key;
         final int band;
+        final int cluster;
         SurfaceRef[] surfaces = new SurfaceRef[4];
         int count;
         int totalVerts;
 
-        SurfaceBucket(int category, String key, int band) {
+        SurfaceBucket(int category, String key, int band, int cluster) {
             this.category = category;
             this.key = key;
             this.band = band;
+            this.cluster = cluster;
         }
 
         void add(SectionMeshData.Surface surface, int xOff, int yOff, int zOff) {
@@ -261,14 +350,16 @@ public final class BlockMeshBuilder {
     private static final class PageAccumulator {
         private final int category;
         private final int band;
+        private final int cluster;
         private final List<MeshPage> output;
         private final long maxPageBytes;
         private final List<RemixMeshSurface> surfaces = new ArrayList<>();
         private long bytes;
 
-        PageAccumulator(int category, int band, List<MeshPage> output, long maxPageBytes) {
+        PageAccumulator(int category, int band, int cluster, List<MeshPage> output, long maxPageBytes) {
             this.category = category;
             this.band = band;
+            this.cluster = cluster;
             this.output = output;
             this.maxPageBytes = maxPageBytes;
         }
@@ -301,7 +392,7 @@ public final class BlockMeshBuilder {
             RemixMesh mesh = null;
             try {
                 mesh = new RemixMesh(surfaces.toArray(new RemixMeshSurface[0]));
-                output.add(new MeshPage(category, mesh, band));
+                output.add(new MeshPage(category, mesh, band, cluster));
             } catch (RuntimeException | Error failure) {
                 if (mesh != null) {
                     mesh.disposeData();
@@ -472,10 +563,10 @@ public final class BlockMeshBuilder {
     }
 
     private static int findBucket(SurfaceBucket[] buckets, int bucketCount, int category,
-                                  String key, int band) {
+                                  String key, int band, int cluster) {
         for (int i = 0; i < bucketCount; i++) {
             SurfaceBucket bucket = buckets[i];
-            if (bucket.category == category && bucket.band == band
+            if (bucket.category == category && bucket.band == band && bucket.cluster == cluster
                     && Objects.equals(bucket.key, key)) {
                 return i;
             }

@@ -51,6 +51,13 @@ final class RtxOptionFactory {
         "rtxremix.settings.value.preset.medium",
         "rtxremix.settings.value.preset.low",
     };
+    static final String WIND_ID = "terrain.wind";
+    /** Value names by {@code WindSway} mode. */
+    static final String[] WIND_NAMES = {
+        "options.off",
+        "rtxremix.settings.value.preset.low",
+        "rtxremix.settings.value.preset.high",
+    };
     /** Value names by Remix's {@code rtx.qualityDLSS} value. */
     static final String[] DLSS_QUALITY_NAMES = {
         "rtxremix.settings.value.dlss.ultraPerformance",
@@ -300,6 +307,9 @@ final class RtxOptionFactory {
         if (PerformanceProfile.DLSS_QUALITY_ID.equals(settingId)
                 && value >= 0 && value < DLSS_QUALITY_NAMES.length) {
             return new TranslatableComponent(DLSS_QUALITY_NAMES[value]);
+        }
+        if (WIND_ID.equals(settingId) && value >= 0 && value < WIND_NAMES.length) {
+            return new TranslatableComponent(WIND_NAMES[value]);
         }
         if (value == 0 && sentinelSliderValue(settingId) > 0) {
             return new TranslatableComponent("rtxremix.settings.value.auto");

@@ -72,6 +72,21 @@ public final class HeldItemEffectsRenderer {
     private HeldItemEffectsRenderer() {}
 
     /**
+     * Whether {@code stack} is being rendered in a hand with its lit element
+     * out, see {@link HeldLightState}. The item's own texture must then not glow
+     * either: a torch's head is emissive, and stayed bright under water after
+     * the flame and the light had gone.
+     *
+     * <p>False for an item with no flame to put out, and outside a hand, where
+     * {@link #render} lets a prop burn.
+     */
+    public static boolean isDoused(ItemStack stack) {
+        if (HeldItemFlame.particleFor(stack) == null) return false;
+        LivingEntity holder = (LivingEntity) EntityRenderContext.get().getHeldItemHolder();
+        return holder != null && !HeldLightState.isLit(holder, stack);
+    }
+
+    /**
      * Emits the flame and smoke quads for {@code stack} if the Remix capture is
      * active, {@code mode} is a hand, the item carries a lit element, and that
      * element is burning in its holder's hand, see {@link HeldLightState}.
@@ -102,7 +117,8 @@ public final class HeldItemEffectsRenderer {
 
         Quaternionfc facing = client.gameRenderer.getMainCamera().rotation();
         Quaternionfc frame = HeldItemFlame.riseFrame(mode, facing);
-        double ticks = client.level.getGameTime() + client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double ticks = HeldItemFlame.worldTicks(
+                client.level.getGameTime(), client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         float phase = mode.ordinal();
         float cameraOffset = HeldItemFlame.cameraOffset(mode);
         // Null when the capture does not know where the eye is; the poses then stay at depth 1.
@@ -126,8 +142,9 @@ public final class HeldItemEffectsRenderer {
         // A freshly spawned particle of the type shows the provider's first sprite.
         emitQuad(buffer, entry, flameSprites.get(0, 1), WHITE, OPAQUE);
 
-        // Every slot is emitted, dormant ones included, so part ordinals stay
-        // fixed: the retained instance behind each quad keeps its identity.
+        // Every slot is emitted, dormant ones included, and no two slots share
+        // a pose, so part ordinals stay fixed: the retained instance behind
+        // each quad keeps its identity.
         if (HeldItemSmoke.showsFor(mode, MinecraftRuntime.isFirstPersonSmokeEnabled())) {
             HeldItemSmoke.evaluate(ticks, phase, scratchPuffs);
             for (HeldItemSmoke.Puff puff : scratchPuffs) {

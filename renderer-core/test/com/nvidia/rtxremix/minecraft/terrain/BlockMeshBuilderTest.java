@@ -10,6 +10,7 @@ import com.nvidia.rtxremix.core.terrain.TerrainSectionSnapshot;
 import com.nvidia.rtxremix.minecraft.asset.RemixMaterial;
 import com.nvidia.rtxremix.minecraft.asset.RemixMesh;
 import com.nvidia.rtxremix.minecraft.asset.RemixMeshSurface;
+import com.nvidia.rtxremix.minecraft.terrain.capture.DirectQuadWriter;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionMeshData;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BlockMeshBuilderTest {
@@ -105,6 +107,32 @@ class BlockMeshBuilderTest {
             assertEquals(QUAD_BYTES, pages[1].estimatedNativeBytes());
         } finally {
             dispose(pages);
+        }
+    }
+
+    @Test
+    void windTakesOnlyTheSwayingCutoutQuadsOutIntoClusters() {
+        SectionMeshData.Surface cutout = canonicalSurface(ChunkManager.CAT_CUTOUT, "cutout", 3);
+        for (int v = 4; v < 8; v++) {
+            cutout.vertexBuffer().putInt(v * HardcodedVertex.STRIDE + DirectQuadWriter.VERTEX_FLAGS_OFFSET,
+                    DirectQuadWriter.FLAG_SWAY);
+        }
+        SectionMeshData data = meshData(canonicalSurface(ChunkManager.CAT_SOLID, "solid", 1), cutout);
+        BlockMeshBuilder builder = new BlockMeshBuilder(8L * QUAD_BYTES);
+        BlockMeshBuilder.MeshPage[] still = builder.buildColumnMesh(0, 0,
+                List.of(snapshot(0, 0, 0, data)), BlockMeshBuilder.ALL_CATEGORY_MASK,
+                key -> testMaterial(), 0, false);
+        BlockMeshBuilder.MeshPage[] windy = builder.buildColumnMesh(0, 0,
+                List.of(snapshot(0, 0, 0, data)), BlockMeshBuilder.ALL_CATEGORY_MASK,
+                key -> testMaterial(), 0, true);
+        try {
+            assertArrayEquals(new long[] {QUAD_BYTES, 3L * QUAD_BYTES}, pageBytes(still));
+            assertArrayEquals(new long[] {QUAD_BYTES, 2L * QUAD_BYTES, QUAD_BYTES}, pageBytes(windy));
+            assertEquals(WindSway.STILL, windy[1].cluster());
+            assertNotEquals(WindSway.STILL, windy[2].cluster());
+        } finally {
+            dispose(still);
+            dispose(windy);
         }
     }
 

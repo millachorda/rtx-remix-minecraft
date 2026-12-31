@@ -185,7 +185,7 @@ final class HorizonTerrain {
     private int cameraCz = Integer.MIN_VALUE;
     private int unloadSamplesThisFrame;
     private int shownColumns;
-    /** Distance fade start in blocks, past which columns drop their canopy; infinite keeps it. */
+    /** Distance fade end in blocks, past which columns drop their canopy; infinite keeps it. */
     private float canopyCutoffBlocks = Float.POSITIVE_INFINITY;
     private boolean detailChanged;
     private int[] missingPerRing = new int[0];
@@ -217,7 +217,7 @@ final class HorizonTerrain {
     }
 
     /**
-     * Sets the distance fade's start in blocks. Columns lying wholly past it
+     * Sets the distance fade's end in blocks. Columns lying wholly past it
      * are meshed without their canopy ({@link FarColumnDetail}); a change
      * re-meshes the columns whose detail it changes.
      */

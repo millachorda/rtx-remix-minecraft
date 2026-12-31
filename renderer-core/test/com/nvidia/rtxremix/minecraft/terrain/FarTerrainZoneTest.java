@@ -127,10 +127,10 @@ class FarTerrainZoneTest {
 
     private static Object page(boolean lod, int band) throws Exception {
         Constructor<?> constructor = nested("InstalledMeshPage").getDeclaredConstructor(
-                RemixInstance.class, int.class, int.class, int.class, boolean.class);
+                RemixInstance.class, int.class, int.class, int.class, boolean.class, int.class);
         constructor.setAccessible(true);
         return constructor.newInstance(
-                new RemixInstance(new RemixMesh(new RemixMeshSurface[0])), 0, 0, band, lod);
+                new RemixInstance(new RemixMesh(new RemixMeshSurface[0])), 0, 0, band, lod, WindSway.STILL);
     }
 
     private static Class<?> nested(String name) {

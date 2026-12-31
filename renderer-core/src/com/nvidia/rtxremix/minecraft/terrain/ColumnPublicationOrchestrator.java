@@ -113,13 +113,19 @@ public final class ColumnPublicationOrchestrator {
     // Far-terrain zone, pushed by the owner once per frame.
     private boolean farZoneActive;
     private boolean zoneConfigured;
-    /** Distance fade start in blocks; far meshes wholly past it drop their canopy. */
+    /** Distance fade end in blocks; far meshes wholly past it drop their canopy. */
     private float canopyCutoffBlocks = Float.POSITIVE_INFINITY;
     private int zoneCx;
     private int zoneCz;
     private int zoneFullChunks;
     private int lodColumnsShown;
     private long lodTrianglesShown;
+    // Columns whose plants the wind moves: those within this many blocks of the camera's chunk.
+    private final WindSway wind = new WindSway();
+    private int swayingClusters;
+    private int swayRadius;
+    private int swayCx;
+    private int swayCz;
     private final LongObjectMap<ColumnRenderState> renderColumns =
             new LongObjectMap<ColumnRenderState>();
     private final TerrainNativeCallStats nativeCallStats = new TerrainNativeCallStats();
@@ -328,7 +334,7 @@ public final class ColumnPublicationOrchestrator {
     }
 
     /**
-     * Sets the distance fade's start in blocks. Far meshes lying wholly past it
+     * Sets the distance fade's end in blocks. Far meshes lying wholly past it
      * are built without their canopy ({@link FarColumnDetail}); a change
      * re-walks the columns at the next {@link #updateZones}.
      */
@@ -343,6 +349,59 @@ public final class ColumnPublicationOrchestrator {
     private int lodDetail(int cx, int cz) {
         return FarColumnDetail.flags(cx - zoneCx, cz - zoneCz, canopyCutoffBlocks,
                 FarColumnDetail.flatWaterCutoffBlocks());
+    }
+
+    WindSway wind() {
+        return wind;
+    }
+
+    /**
+     * Moves the wind's clusters near the camera for this frame. A column entering or
+     * leaving the wind's reach rebuilds only its cutout pages, and shows the old
+     * ones until the new are installed. Call after every visibility change.
+     */
+    void updateWind(int cameraCx, int cameraCz, RemixAPI api) {
+        int radius = WindSway.radiusBlocks(WindSway.getMode());
+        if (radius != swayRadius || cameraCx != swayCx || cameraCz != swayCz) {
+            swayRadius = radius;
+            swayCx = cameraCx;
+            swayCz = cameraCz;
+            for (ColumnRenderState state : renderColumns.values()) {
+                boolean wants = wantsSway(state.cx, state.cz, state.sway);
+                if (wants == state.sway) continue;
+                state.sway = wants;
+                if (state.dirtyMask == 0) state.dirtySinceFrame = frame;
+                state.dirtyMask |= 1 << TerrainCategory.CUTOUT;
+            }
+        }
+        swayingClusters = 0;
+        if (radius == 0 || retainedInstancesHidden || api == null) return;
+        int reach = radius / 16 + 2;
+        for (int cz = cameraCz - reach; cz <= cameraCz + reach; cz++) {
+            for (int cx = cameraCx - reach; cx <= cameraCx + reach; cx++) {
+                ColumnRenderState state = renderColumns.get(packChunkKey(cx, cz));
+                if (state == null) continue;
+                for (int i = 0; i < state.activePages.size(); i++) {
+                    InstalledMeshPage page = state.activePages.get(i);
+                    if (page.windTransform == null || page.hidden || page.instance.isDeletedFast()) continue;
+                    wind.pose(page.cluster, cx * 16, cz * 16, page.windTransform);
+                    page.instance.setTransform(page.windTransform);
+                    page.instance.drawFast(api);
+                    swayingClusters++;
+                }
+            }
+        }
+    }
+
+    /** Clusters the wind moved this frame. */
+    int swayingClusters() {
+        return swayingClusters;
+    }
+
+    /** Whether plants in the column move; a column that already does keeps on one chunk further out. */
+    private boolean wantsSway(int cx, int cz, boolean already) {
+        return swayRadius > 0 && FarColumnDetail.nearestBlocks(cx - swayCx, cz - swayCz)
+                <= swayRadius + (already ? 16 : 0);
     }
 
     /** Re-applies page visibility for one column after its culled bands changed. */
@@ -456,6 +515,11 @@ public final class ColumnPublicationOrchestrator {
 
             final List<TerrainSectionSnapshot> snapshots = terrain.createSnapshot(column);
             int[] fingerprints = columnCategoryFingerprints(snapshots);
+            final boolean sway = state.sway;
+            // The same quads are laid out differently, so the two never count as equal.
+            if (sway && fingerprints[TerrainCategory.CUTOUT] != 0) {
+                fingerprints[TerrainCategory.CUTOUT] = ~fingerprints[TerrainCategory.CUTOUT];
+            }
             int requestedMask = state.dirtyMask;
             int buildMask = requestedMask;
             if (state.hasPublishedState) {
@@ -508,7 +572,7 @@ public final class ColumnPublicationOrchestrator {
                         try {
                             result.pages = meshBuilder.buildColumnMesh(
                                     state.cx, state.cz, snapshots, submittedMask, materials,
-                                    bands);
+                                    bands, sway);
                             long actualBytes = estimatePageBytes(result.pages);
                             long reservedBytes = result.accountedBytes;
                             result.accountedBytes = actualBytes;
@@ -649,7 +713,8 @@ public final class ColumnPublicationOrchestrator {
                     nativeCallStats.instanceAdded();
                 }
                 cursor.installedPages.add(new InstalledMeshPage(
-                        instance, category, categoryFlags, pendingPage.band(), result.lod));
+                        instance, category, categoryFlags, pendingPage.band(), result.lod,
+                        pendingPage.cluster()));
             } catch (RuntimeException failure) {
                 failInstallPage(cursor, pages, pageIndex, pendingMesh, mesh, instance, category,
                         failure);
@@ -1178,6 +1243,7 @@ public final class ColumnPublicationOrchestrator {
         ColumnRenderState state = renderColumns.get(key);
         if (state == null) {
             state = new ColumnRenderState(key, cx, cz);
+            state.sway = wantsSway(cx, cz, false);
             if (zoneConfigured && farZoneActive) {
                 state.wantsLod = FarTerrainZone.startsFar(
                         FarTerrainZone.distanceChunks(cx, cz, zoneCx, zoneCz), zoneFullChunks);
@@ -1418,6 +1484,8 @@ public final class ColumnPublicationOrchestrator {
         /** Top heights of the last far mesh, which neighbours mesh their skirts against. */
         int[] lodHeights;
         int[] lodSolidHeights;
+        /** The column's swaying quads belong in clusters of their own. */
+        boolean sway;
         /** Full pages were dropped in the far zone and must be rebuilt before showing. */
         boolean fullRetired;
         /** What the presence listener was last told. */
@@ -1487,20 +1555,25 @@ public final class ColumnPublicationOrchestrator {
         final int categoryFlags;
         final int band;
         final boolean lod;
+        final int cluster;
+        /** Where the wind has the page's cluster now; null for a page it leaves alone. */
+        final Transform windTransform;
         /** Out of the scene by choice (culled band or unshown representation). */
         boolean hidden;
 
         InstalledMeshPage(RemixInstance instance, int category, int categoryFlags) {
-            this(instance, category, categoryFlags, BlockMeshBuilder.NO_BAND, false);
+            this(instance, category, categoryFlags, BlockMeshBuilder.NO_BAND, false, WindSway.STILL);
         }
 
         InstalledMeshPage(RemixInstance instance, int category, int categoryFlags,
-                          int band, boolean lod) {
+                          int band, boolean lod, int cluster) {
             this.instance = instance;
             this.category = category;
             this.categoryFlags = categoryFlags;
             this.band = band;
             this.lod = lod;
+            this.cluster = cluster;
+            this.windTransform = cluster == WindSway.STILL ? null : Transform.identity();
         }
     }
 

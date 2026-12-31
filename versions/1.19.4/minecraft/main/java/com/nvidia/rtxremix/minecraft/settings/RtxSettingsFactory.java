@@ -7,9 +7,13 @@ package com.nvidia.rtxremix.minecraft.settings;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
+import com.nvidia.rtxremix.minecraft.light.HeldLightPolicy;
+import com.nvidia.rtxremix.minecraft.light.HeldLightState;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
+import com.nvidia.rtxremix.minecraft.logic.SunGlare;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
 import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
+import com.nvidia.rtxremix.minecraft.terrain.WindSway;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.sky.SkyLightRenderer;
@@ -128,6 +132,11 @@ public final class RtxSettingsFactory {
                 chunks::getFullDetailDistance, chunks::setFullDetailDistance));
         // No terrain.extendedHorizon row: this version supplies no horizon source.
 
+        list.add(RtxSetting.ofInt(RtxOptionFactory.WIND_ID, SettingGroup.TERRAIN_DETAIL,
+                "rtxremix.setting.terrain.wind", "rtxremix.setting.terrain.wind.tip",
+                WindSway.OFF, WindSway.HIGH, WindSway.DEFAULT_MODE,
+                WindSway::getMode, WindSway::setMode));
+
         // --- Framerate ---
         list.add(unfocusedFramerate());
 
@@ -205,6 +214,10 @@ public final class RtxSettingsFactory {
         list.add(skyFloat(renderer, "sky.sunIntensity", "rtxremix.setting.sky.sunIntensity",
                 0.0, 100.0,
                 SkyLightRenderer::getSunIntensity, SkyLightRenderer::setSunIntensity));
+        list.add(RtxSetting.ofInt("sky.sunGlare", SettingGroup.SKY,
+                "rtxremix.setting.sky.sunGlare", "rtxremix.setting.sky.sunGlare.tip",
+                0, 100, SunGlare.DEFAULT_PERCENT,
+                SunGlare::getPercent, SunGlare::setPercent));
         list.add(skyFloat(renderer, "sky.moonIntensity", "rtxremix.setting.sky.moonIntensity",
                 0.0, 10.0,
                 SkyLightRenderer::getMoonIntensity, SkyLightRenderer::setMoonIntensity));
@@ -228,6 +241,8 @@ public final class RtxSettingsFactory {
                     control::get,
                     control::set));
         }
+
+        list.add(underwaterFlames());
 
         // --- DLSS and frame generation (runtime options; hidden when the runtime lacks them) ---
         // NVIDIA only: on an experimental AMD or Intel GPU these rows are not offered, and
@@ -316,6 +331,20 @@ public final class RtxSettingsFactory {
                 UnfocusedFramerateLimit.DEFAULT,
                 UnfocusedFramerateLimit::get, UnfocusedFramerateLimit::set)
                 .withStep(UnfocusedFramerateLimit.STEP);
+    }
+
+    /**
+     * Whether a held open flame keeps burning under water. The default is the
+     * policy's own rather than the live value, because {@code /rtx heldlights
+     * underwater} writes the same switch and may have run before this.
+     */
+    static RtxSetting<Boolean> underwaterFlames() {
+        return RtxSetting.ofBool("heldLights.underwaterFlames", SettingGroup.HELD_LIGHTS,
+                "rtxremix.setting.heldLights.underwaterFlames",
+                "rtxremix.setting.heldLights.underwaterFlames.tip",
+                HeldLightPolicy.DEFAULT_FLAMES_ALLOWED_UNDERWATER,
+                HeldLightState::areFlamesAllowedUnderwater,
+                HeldLightState::setFlamesAllowedUnderwater);
     }
 
     /**
