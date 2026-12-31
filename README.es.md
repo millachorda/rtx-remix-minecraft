@@ -28,7 +28,7 @@ Todas las capturas son del juego, en una RTX 5070.
 3. Cierra Minecraft y su launcher, marca una versión y pulsa **Instalar**.
 4. Abre el launcher y elige el perfil nuevo **RTX Remix**.
 
-El mod va a tu carpeta `mods` de siempre, junto a los demás, y juegas en tus mundos de siempre. Esa carpeta sirve para una versión a la vez; para tener varias, activa **Una carpeta aparte para cada versión** en Opciones avanzadas. Si tienes mods que sustituyen los gráficos, como Sodium o Iris, el instalador los aparta, y **Deshacer** los devuelve. En un launcher que no sea el oficial, elige la versión llamada `RTX-Remix-...`. Desde la misma ventana se actualiza y se desinstala, y al desinstalar se conservan tus mundos, capturas y ajustes. El instalador descarga lo que elijas: unos 480 MB la primera vez y unos 2 MB por cada versión más.
+El mod va a tu carpeta `mods` de siempre, junto a los demás, y juegas en tus mundos de siempre. Esa carpeta sirve para una versión a la vez; para tener varias, activa **Una carpeta aparte para cada versión** en Opciones avanzadas. Si tienes mods que sustituyen los gráficos, como Sodium o Iris, el instalador los aparta, y **Deshacer** los devuelve. En un launcher que no sea el oficial, elige la versión llamada `RTX-Remix-...`. Para ponerlo tú a mano, pulsa **Descargar el .jar**: guarda el mod completo de esa versión en Descargas y te dice qué más necesita. Desde la misma ventana se actualiza y se desinstala, y al desinstalar se conservan tus mundos, capturas y ajustes. El instalador descarga lo que elijas: unos 480 MB la primera vez y unos 2 MB por cada versión más.
 
 ## Qué necesitas
 

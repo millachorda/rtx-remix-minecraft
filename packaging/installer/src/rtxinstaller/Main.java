@@ -56,6 +56,7 @@ public final class Main {
     private final JTextArea subtitle = Ui.paragraph(
             Tr.t("Marca una versión. El mod se instala en tu carpeta \"mods\", junto a los demás, y usa tus mundos de siempre.",
                     "Tick a version. The mod goes into your \"mods\" folder, beside the others, and uses your usual worlds."), Ui.text(13), Ui.DIM);
+    private final Ui.Button save = new Ui.Button(Tr.t("Descargar el .jar", "Download the .jar"), false);
     private final Ui.Button undo = new Ui.Button(Tr.t("Deshacer", "Undo"), false);
     private final javax.swing.JCheckBox separate = new javax.swing.JCheckBox(Tr.t("Una carpeta aparte para cada versión (permite varias; solo launcher oficial)  ",
             "A separate folder for each version (allows several; official launcher only)  "));
@@ -219,6 +220,7 @@ public final class Main {
         if (busy) return;
         List<Core.Target> chosen = chosen();
         install.setEnabled(!chosen.isEmpty());
+        save.setEnabled(chosen.size() == 1);
         launch.setVisible(false);
         askingToRemove(false);
         undo.setVisible(!Core.undoable(chosen, new File(folder.getText().trim())).isEmpty());
@@ -330,13 +332,16 @@ public final class Main {
             if (!Core.openLauncher()) say(Tr.t("No encuentro el launcher. Ábrelo tú y elige el perfil \"RTX Remix\".",
                     "The launcher was not found. Open it yourself and choose the \"RTX Remix\" profile."), Ui.BAD);
         });
+        save.setEnabled(false);
+        save.getAccessibleContext().setAccessibleDescription(Tr.t("Guarda el mod en Descargas para ponerlo tú a mano", "Saves the mod in Downloads for you to put in place"));
+        save.addActionListener(e -> startSave());
         undo.setVisible(false);
         undo.addActionListener(e -> startUndo());
         remove.setVisible(false);
         remove.addActionListener(e -> startUninstall());
         cancel.setVisible(false);
         cancel.addActionListener(e -> summary());
-        line.add(Ui.row(undo, Ui.gap(12), launch, cancel, Ui.gap(12), remove, Ui.gap(12), install), BorderLayout.EAST);
+        line.add(Ui.row(undo, Ui.gap(12), launch, cancel, Ui.gap(12), remove, Ui.gap(12), save, Ui.gap(12), install), BorderLayout.EAST);
         return Ui.column(line, Ui.gap(6), fold(Tr.t("Detalles", "Details"), details), details);
     }
 
@@ -367,6 +372,21 @@ public final class Main {
     }
 
     // ---- Work ----
+
+    private void startSave() {
+        Core.Target target = chosen().get(0);
+        File folder = Core.downloads();
+        String[] text = new String[1];
+        work(Tr.t("Descargando...", "Downloading..."), () -> text[0] = Core.saveJar(target, folder), () -> {
+            summary();
+            say(text[0], Ui.GOOD);
+            try {
+                java.awt.Desktop.getDesktop().open(folder);
+            } catch (IOException | RuntimeException e) {
+                // The text above already says where the file is.
+            }
+        });
+    }
 
     private void startUndo() {
         List<File> folders = Core.undoable(new ArrayList<>(pills.values()), new File(folder.getText().trim()));
@@ -420,6 +440,7 @@ public final class Main {
         remove.setText(asking ? Tr.t("Sí, desinstalar", "Yes, uninstall") : Tr.t("Desinstalar", "Uninstall"));
         cancel.setVisible(asking);
         install.setVisible(!asking);
+        save.setVisible(!asking);
         options.setVisible(!asking);
         subtitle.setVisible(!asking);
         language.setVisible(!asking);
@@ -453,6 +474,7 @@ public final class Main {
     private void work(String title, Job job, Runnable done) {
         busy = true;
         install.setEnabled(false);
+        save.setEnabled(false);
         launch.setVisible(false);
         undo.setVisible(false);
         remove.setVisible(false);
@@ -490,7 +512,7 @@ public final class Main {
 
     /**
      * Without arguments opens the window. {@code --list}, or {@code --install VERSION-LOADER[,...]
-     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A] [--separate] [--no-materials]}, or {@code --undo VERSION-LOADER [--mc-dir D]}, or for builds {@code --split JAR THIN [PAYLOAD]}
+     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A] [--separate] [--no-materials]}, or {@code --undo VERSION-LOADER [--mc-dir D]}, or {@code --save VERSION-LOADER [--to D]}, or for builds {@code --split JAR THIN [PAYLOAD]}
      * and {@code --merge THIN PAYLOAD OUT}, or {@code --self-test}.
      */
     public static void main(String[] args) throws Exception {
@@ -534,6 +556,7 @@ public final class Main {
             case "--install":
             case "--uninstall":
             case "--undo":
+            case "--save":
                 break;
             default:
                 throw new Core.InstallException(Tr.t("Orden desconocida: %s", "Unknown command: %s", args[0]));
@@ -550,6 +573,10 @@ public final class Main {
         for (String name : option(args, args[0], "").split(",")) {
             chosen.add(catalog.stream().filter(t -> t.name().equalsIgnoreCase(name)).findFirst()
                     .orElseThrow(() -> new Core.InstallException(Tr.t("No existe %s", "There is no %s", name))));
+        }
+        if (args[0].equals("--save")) {
+            for (Core.Target target : chosen) Core.saveJar(target, new File(option(args, "--to", Core.downloads().getPath())));
+            return;
         }
         if (args[0].equals("--undo")) {
             Core.undo(Core.undoable(chosen, new File(option(args, "--mc-dir", Core.defaultMinecraftDir().getPath()))));

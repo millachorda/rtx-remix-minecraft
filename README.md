@@ -30,7 +30,7 @@ All screenshots are from the game, on an RTX 5070.
 
 ![The installer](docs/images/installer.jpg)
 
-The mod goes into your usual `mods` folder, beside your other mods, and you play in your usual worlds. That folder works for one version at a time; to keep several, turn on **A separate folder for each version** under Advanced options. If you have mods that replace the graphics, such as Sodium or Iris, the installer sets them aside, and **Undo** puts them back. In launchers other than the official one, choose the version called `RTX-Remix-...`. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
+The mod goes into your usual `mods` folder, beside your other mods, and you play in your usual worlds. That folder works for one version at a time; to keep several, turn on **A separate folder for each version** under Advanced options. If you have mods that replace the graphics, such as Sodium or Iris, the installer sets them aside, and **Undo** puts them back. In launchers other than the official one, choose the version called `RTX-Remix-...`. To put the mod in place yourself, press **Download the .jar**: it saves the complete mod for that version in your Downloads folder and tells you what else it needs. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
 
 ## Requirements
 

@@ -1069,6 +1069,14 @@ final class Core {
 
     /** Puts in the Fabric API build this very mod was made and tested with, which its own metadata names. */
     private static void installFabricApi(Target target, File mods) throws IOException {
+        String kept = saveFabricApi(target, mods);
+        for (File old : files(mods, "fabric-api-")) {
+            if (!old.getName().equals(kept)) Files.delete(old.toPath());
+        }
+    }
+
+    /** Puts the Fabric API this mod's JAR asks for beside it, and leaves every other file alone. */
+    private static String saveFabricApi(Target target, File mods) throws IOException {
         String version = null;
         try (ZipFile jar = new ZipFile(new File(mods, target.jarName()))) {
             Map<String, Object> depends = Json.object(Json.object(Json.parse(new String(
@@ -1082,19 +1090,16 @@ final class Core {
                 "The mod for %s does not say which Fabric API it needs.", target.name()));
         String name = "fabric-api-" + version + ".jar";
         File file = new File(mods, name);
-        for (File old : files(mods, "fabric-api-")) {
-            if (!old.equals(file)) Files.delete(old.toPath());
-        }
-        if (file.length() >= SHELL_BYTES) return;
+        if (file.length() >= SHELL_BYTES) return name;
         mavenFile(FABRIC_API + version + "/" + name, file);
-        if (file.length() >= SHELL_BYTES) return;
+        if (file.length() >= SHELL_BYTES) return name;
         // For 1.18 to 1.19.1 Maven only has an empty shell of a few KB; the complete JAR is on Modrinth.
         for (Object item : Json.list(Json.parse(text("https://api.modrinth.com/v2/project/fabric-api/version")))) {
             Map<String, Object> release = Json.object(item);
             if (!version.equals(release.get("version_number"))) continue;
             Map<String, Object> full = Json.object(Json.list(release.get("files")).get(0));
             download((String) full.get("url"), file, "SHA-1", (String) Json.object(full.get("hashes")).get("sha1"));
-            return;
+            return name;
         }
         Files.delete(file.toPath());
         throw new InstallException(Tr.t("No encuentro Fabric API %s.", "Fabric API %s was not found.", version));
@@ -1194,15 +1199,48 @@ final class Core {
         return file;
     }
 
-    private static void installMod(Target target, File mods) throws IOException {
+    /** The complete mod as one JAR, beside its final place so that a failure leaves nothing half written there. */
+    private static File stage(Target target, File folder) throws IOException {
         File source = modFile(target);
-        log.accept(Tr.t("Copiando el mod", "Copying the mod"));
-        File staged = new File(mods, target.jarName() + ".new");
+        File staged = new File(folder, target.jarName() + ".new");
         if (source.length() >= FULL_JAR_BYTES) {
             Files.copy(source.toPath(), staged.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } else {
             JarParts.merge(source, payload(source.getAbsoluteFile().getParentFile()), staged);
         }
+        return staged;
+    }
+
+    static File downloads() {
+        File home = new File(System.getProperty("user.home"));
+        File folder = new File(home, "Downloads");
+        return folder.isDirectory() ? folder : home;
+    }
+
+    /** Saves the mod for a player who puts mods in place by hand, and says what else it needs. */
+    static String saveJar(Target target, File folder) throws IOException {
+        if (folder.getUsableSpace() < 1L << 30) {
+            throw new InstallException(Tr.t("Falta espacio en %s: hace falta 1 GB.", "Not enough space in %s: 1 GB is needed.", folder));
+        }
+        Files.createDirectories(folder.toPath());
+        log.accept(Tr.t("Preparando %s", "Preparing %s", target.jarName()));
+        replace(stage(target, folder), new File(folder, target.jarName()));
+        String text = Tr.t("Guardado en %s. Necesita Minecraft %s con %s %s", "Saved in %s. It needs Minecraft %s with %s %s",
+                folder.getName(), target.minecraft, target.loader, target.loaderVersion);
+        if (target.loader.equals("Fabric")) {
+            saveFabricApi(target, folder);
+            text += Tr.t(" y la Fabric API que he guardado al lado", " and the Fabric API saved beside it");
+        }
+        if (needsOwnWindow(target)) {
+            text += Tr.t(". En config/fml.toml pon earlyWindowControl = false", ". In config/fml.toml, set earlyWindowControl = false");
+        }
+        log.accept(text + ".");
+        return text + ".";
+    }
+
+    private static void installMod(Target target, File mods) throws IOException {
+        log.accept(Tr.t("Copiando el mod", "Copying the mod"));
+        File staged = stage(target, mods);
         // Exactly one copy of the mod: with two, the loader may refuse to start or pick the old one.
         for (String prefix : new String[] {"RTX-Remix-", "rtx-remix-renderer"}) {
             for (File old : files(mods, prefix)) Files.delete(old.toPath());
