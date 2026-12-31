@@ -30,11 +30,6 @@ neoForge {
     }
 }
 
-// Without this, jarJar nests the 0.3 build that NeoForge itself depends on.
-configurations.configureEach {
-    resolutionStrategy.force 'io.github.llamalad7:mixinextras-neoforge:0.4.1'
-}
-
 dependencies {
     // NeoForge nests MixinExtras 0.3 here, which has no @WrapMethod; the newest nested copy wins.
     jarJar('io.github.llamalad7:mixinextras-neoforge') {
@@ -62,7 +57,7 @@ jar {
         attributes(
             'Implementation-Title': 'RTX Remix for Minecraft (NeoForge)',
             'Implementation-Version': resolvedBuildVersion,
-            'MixinConfigs': 'rtx-remix-renderer.mixins.json,'
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.software.mixins.json,'
                     + 'rtx-remix-renderer.vanilla-section.mixins.json,'
                     + 'rtx-remix-renderer.neoforge.mixins.json'
         )

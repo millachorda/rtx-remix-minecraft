@@ -55,6 +55,8 @@ place and every hook falls back to vanilla's path for the rest of the session.
 |---|---|---|
 | `rtxremix.forceDisable` | Set to true to turn RTX Remix off on any machine and run the game as vanilla, as an unsupported GPU would. No toast is shown, only the log line | `RemixSupport` |
 | `rtxremix.allowExperimentalGpus` | Set to false to keep RTX Remix off on AMD and Intel GPUs instead of running it in experimental mode. NVIDIA GPUs are unaffected | `RemixSupport` |
+| `rtxremix.software` | Set to true to run software ray tracing instead of RTX Remix on any GPU, for development. Without it, software ray tracing is only offered (F8, off by default) when no GPU has ray tracing hardware | `SoftwareMode` |
+| `rtxremix.software.budgetMs` | GPU milliseconds per frame that software ray tracing stays under by lowering its lighting resolution; 6 by default | `SoftwareRenderer` |
 | `rtxremix.interop.forceFallbackSync` | Set to true to use the CPU-side interop sync that AMD and Intel GPUs get even where `GL_NV_timeline_semaphore` exists, to exercise that path on NVIDIA | `RemixSupport` |
 | `rtxremix.skipGpuCheck` | Set to true to skip the adapter, GL vendor, and driver checks and let the runtime decide, for a capable GPU whose name the check does not recognise. The GL interop extension check and the runtime's own initialization still apply | `RemixSupport` |
 

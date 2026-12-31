@@ -49,7 +49,7 @@ jar {
         attributes(
             'Implementation-Title': 'RTX Remix for Minecraft (NeoForge)',
             'Implementation-Version': resolvedBuildVersion,
-            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.neoforge.mixins.json'
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.software.mixins.json,rtx-remix-renderer.neoforge.mixins.json'
         )
     }
 }

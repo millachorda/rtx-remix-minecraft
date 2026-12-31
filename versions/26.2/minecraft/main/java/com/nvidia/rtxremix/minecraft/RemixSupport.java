@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft;
 
 import com.nvidia.rtxremix.core.GpuSupport;
+import com.nvidia.rtxremix.minecraft.software.SoftwareMode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
@@ -116,8 +117,13 @@ public final class RemixSupport {
         decided = true;
         if (Boolean.getBoolean(FORCE_DISABLE_PROPERTY)) {
             disable(Reason.KILL_SWITCH, "-D" + FORCE_DISABLE_PROPERTY + "=true");
+        } else if (SoftwareMode.forced()) {
+            disable(Reason.KILL_SWITCH, "-D" + SoftwareMode.FORCE_PROPERTY + "=true");
+            SoftwareMode.setCandidate();
         } else if (!System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
             disable(Reason.UNSUPPORTED_PLATFORM, System.getProperty("os.name", "unknown OS"));
+            // No adapter list here; the OpenGL context names the GPU later.
+            SoftwareMode.setCandidate();
         } else if (Boolean.getBoolean(SKIP_GPU_CHECK_PROPERTY)) {
             LOGGER.warn("GPU check skipped ({}=true); RTX Remix will try to start on any GPU",
                     SKIP_GPU_CHECK_PROPERTY);
@@ -139,7 +145,12 @@ public final class RemixSupport {
                 case EXPERIMENTAL_AMD, EXPERIMENTAL_INTEL -> LOGGER.warn(
                         "Experimental RTX Remix GPU found: {} ({}); set -D{}=false to keep Remix off",
                         adapterVerdict.detail(), adapterVerdict.status(), ALLOW_EXPERIMENTAL_PROPERTY);
-                case UNSUPPORTED -> disable(Reason.UNSUPPORTED_GPU, adapterVerdict.detail());
+                case UNSUPPORTED -> {
+                    disable(Reason.UNSUPPORTED_GPU, adapterVerdict.detail());
+                    if (GpuSupport.lacksRayTracing(adapters)) {
+                        SoftwareMode.setCandidate();
+                    }
+                }
                 case DRIVER_TOO_OLD -> disable(Reason.DRIVER_TOO_OLD, adapterVerdict.detail());
                 case UNKNOWN -> LOGGER.warn(
                         "Could not list display adapters ({}); deciding from the GL context instead",
@@ -317,26 +328,19 @@ public final class RemixSupport {
         // One key per adapter, never the whole class with /s: a driver keeps thousands of values
         // below its key, and dumping them all took over 13 seconds of every start.
         StringBuilder registry = new StringBuilder();
-        boolean complete = true;
         for (int index = 0, missing = 0; index < 32 && missing < 3; index++) {
             String key = run(List.of(systemRoot + "\\System32\\reg.exe", "query",
                     DISPLAY_CLASS_KEY + String.format(Locale.ROOT, "\\%04d", index)), nativeCharset());
-            if (key == null) {
-                complete = false;
-                key = "";
-            }
             missing = key.isBlank() ? missing + 1 : 0;
             registry.append(key).append('\n');
         }
         List<GpuSupport.Adapter> adapters = GpuSupport.parseRegistryQuery(registry.toString());
         String source = "registry";
         if (adapters.isEmpty()) {
-            String lines = run(
+            adapters = GpuSupport.parseAdapterLines(run(
                     List.of(systemRoot + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
                             "-NoProfile", "-NonInteractive", "-Command", ADAPTER_QUERY),
-                    StandardCharsets.UTF_8);
-            complete = lines != null;
-            adapters = GpuSupport.parseAdapterLines(complete ? lines : "");
+                    StandardCharsets.UTF_8));
             source = "PowerShell";
         }
         for (GpuSupport.Adapter adapter : adapters) {
@@ -344,7 +348,7 @@ public final class RemixSupport {
                     adapter.windowsDriverVersion().isEmpty() ? "unknown" : adapter.windowsDriverVersion(),
                     adapter.memoryBytes() == 0 ? "unknown" : Long.toString(adapter.memoryBytes() >> 20));
         }
-        return GpuSupport.trustedAdapters(adapters, complete);
+        return adapters;
     }
 
     private static Charset nativeCharset() {
@@ -355,7 +359,7 @@ public final class RemixSupport {
         }
     }
 
-    /** Runs a command and returns its standard output, an empty string on failure, or null on timeout. */
+    /** Runs a command and returns its standard output, or an empty string on failure or timeout. */
     private static String run(List<String> command, Charset charset) {
         Process process = null;
         try {
@@ -373,7 +377,7 @@ public final class RemixSupport {
             });
             if (!process.waitFor(ADAPTER_QUERY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 LOGGER.warn("Display adapter query timed out: {}", command.get(0));
-                return null;
+                return "";
             }
             return new String(output.get(ADAPTER_QUERY_TIMEOUT_SECONDS, TimeUnit.SECONDS), charset);
         } catch (IOException | ExecutionException | TimeoutException e) {

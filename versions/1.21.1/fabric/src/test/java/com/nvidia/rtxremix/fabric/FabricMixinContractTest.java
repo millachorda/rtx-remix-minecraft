@@ -15,6 +15,7 @@ class FabricMixinContractTest {
                 getClass(),
                 "Fabric",
                 "rtx-remix-renderer.vanilla-section.mixins.json",
-                "rtx-remix-renderer.fabric.mixins.json");
+                "rtx-remix-renderer.fabric.mixins.json",
+                "rtx-remix-renderer.software.mixins.json");
     }
 }

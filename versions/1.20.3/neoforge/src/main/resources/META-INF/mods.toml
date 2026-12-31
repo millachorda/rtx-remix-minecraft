@@ -1,9 +1,12 @@
 modLoader="javafml"
-loaderVersion="[1,)"
+loaderVersion="[49,)"
 license="Apache-2.0"
 
 [[mixins]]
 config="rtx-remix-renderer.mixins.json"
+
+[[mixins]]
+config="rtx-remix-renderer.software.mixins.json"
 
 [[mixins]]
 config="rtx-remix-renderer.vanilla-section.mixins.json"

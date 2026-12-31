@@ -34,7 +34,8 @@ class FabricLoaderResourcesTest {
         assertEquals(
                 Set.of(
                         "rtx-remix-renderer.mixins.json",
-                        "rtx-remix-renderer.fabric.mixins.json"),
+                        "rtx-remix-renderer.fabric.mixins.json",
+                        "rtx-remix-renderer.software.mixins.json"),
                 strings(metadata.getAsJsonArray("mixins")));
         assertTrue(Files.isRegularFile(RESOURCES.resolve(
                         metadata.get("accessWidener").getAsString())),

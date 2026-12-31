@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.nvidia.rtxremix.minecraft.software.mixin",
+  "plugin": "com.nvidia.rtxremix.minecraft.software.SoftwareMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "rtx-remix-renderer-refmap.json",
+  "client": [
+    "SoftwareGameRendererMixin",
+    "SoftwareLevelExtractorMixin",
+    "SoftwareLevelRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

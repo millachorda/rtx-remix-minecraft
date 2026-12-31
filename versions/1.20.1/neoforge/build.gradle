@@ -43,6 +43,7 @@ tasks.named('createMinecraftArtifacts') {
 mixin {
     add sourceSets.main, 'rtx-remix-renderer-refmap.json'
     config 'rtx-remix-renderer.mixins.json'
+    config 'rtx-remix-renderer.software.mixins.json'
     config 'rtx-remix-renderer.vanilla-section.mixins.json'
     config 'rtx-remix-renderer.neoforge.mixins.json'
     config 'rtx-remix-renderer.neoforge-quick-play.mixins.json'
@@ -77,7 +78,7 @@ jar {
         attributes(
             'Implementation-Title': 'RTX Remix for Minecraft (NeoForge)',
             'Implementation-Version': resolvedBuildVersion,
-            'MixinConfigs': 'rtx-remix-renderer.mixins.json,'
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.software.mixins.json,'
                     + 'rtx-remix-renderer.vanilla-section.mixins.json,'
                     + 'rtx-remix-renderer.neoforge.mixins.json,'
                     + 'rtx-remix-renderer.neoforge-quick-play.mixins.json'
