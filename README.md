@@ -121,38 +121,18 @@ what is sent.
 ## Known limits
 
 - The first time you enter a world the game can freeze for several seconds, while the graphics card prepares its shaders.
-- The Nether is too dark away from lava.
+- Lava looks too white up close.
 - It has had little testing next to other mods. Anything else that changes rendering is likely to conflict.
 - In versions before 1.19.4 there are no lights from display entities, because Minecraft did not have them.
 
-## Showcase World And Materials Pack
+## NVIDIA's materials and showcase world
 
-Two extras go with the mod. Each release carries both, inside the installer
-bundle and as files of their own, and the installer puts them in place. The
-developer launcher in [`tools/`](tools/README.md) downloads both the first
-time it runs and launches into the world with the pack on.
+NVIDIA publishes two extras for its own mod, in the [releases of rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases). This installer does not add them yet.
 
-- **RTX Remix Materials**, a texture resource pack created by an art team at
-  NVIDIA, is the look the renderer was made for, and the recommended way to
-  play. The installer turns it on above the textures built into the mod and
-  below your own packs. Without it, the mod's built-in baseline textures give
-  vanilla's textures simpler materials. Its normal and specular maps follow the
-  [LabPBR standard](https://shaderlabs.org/wiki/LabPBR_Material_Standard), so
-  other renderers and shader packs that read LabPBR may be able to use it too,
-  but it has only been tested with this mod. Its `_sss` subsurface maps are
-  this mod's own addition, described in
-  [Resource Packs](docs/RESOURCE_PACKS.md).
-- **RTX Remix Showcase World**, the map the renderer was tuned against, was
-  built for this project by BlockWorks: [website](https://www.blockworks.uk/),
-  [YouTube](https://www.youtube.com/@BlockWorksYT),
-  [X](https://x.com/BlockWorksYT), and
-  [Instagram](https://www.instagram.com/blockworks/). The installer unpacks it
-  as **NVIDIA RTX Demo** under Singleplayer, and never overwrites a copy you
-  already have.
+- **RTX Remix Materials** is a texture pack by an art team at NVIDIA, with detailed materials for more than 500 blocks and many mobs. It was made for 1.21.1. To try it, put `RTX-Remix-Materials-0.61.0.zip` in the `resourcepacks` folder of your profile and turn it on under Options, Resource Packs. Newer blocks keep the simpler built-in materials.
+- **RTX Remix Showcase World** was built by [BlockWorks](https://www.blockworks.uk/) for Minecraft 1.21.1. Unzip it into the `saves` folder.
 
-To add either by hand, take `RTX-Remix-Materials-<version>.zip` or
-`RTX-Remix-Showcase-World-<version>.zip` from the release and follow
-[Installing Without The Installer](docs/PLAYING.md#installing-without-the-installer).
+Both are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Contributing
 

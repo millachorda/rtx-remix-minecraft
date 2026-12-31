@@ -92,9 +92,18 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 ## Límites conocidos
 
 - La primera vez que entras en un mundo el juego se puede congelar varios segundos, mientras la gráfica prepara sus sombreadores.
-- El Nether sale demasiado oscuro lejos de la lava.
+- La lava se ve demasiado blanca de cerca.
 - Se ha probado poco junto a otros mods. Los que cambian los gráficos seguramente choquen con este.
 - Antes de la 1.19.4 no hay luces de entidades decorativas, porque Minecraft no las tenía.
+
+## Materiales y mundo de demostración de NVIDIA
+
+NVIDIA publica dos extras para su propio mod, en las [descargas de rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases). Este instalador todavía no los añade.
+
+- **RTX Remix Materials** es un paquete de texturas del equipo de arte de NVIDIA, con materiales detallados para más de 500 bloques y muchas criaturas. Está hecho para la 1.21.1. Para probarlo, pon `RTX-Remix-Materials-0.61.0.zip` en la carpeta `resourcepacks` de tu perfil y actívalo en Opciones, Paquetes de recursos. Los bloques más nuevos conservan los materiales sencillos del mod.
+- **RTX Remix Showcase World** lo construyó [BlockWorks](https://www.blockworks.uk/) para Minecraft 1.21.1. Descomprímelo en la carpeta `saves`.
+
+Los dos tienen licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
 
 ## Licencia
 

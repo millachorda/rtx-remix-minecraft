@@ -756,8 +756,8 @@ class ConfLayerDriverTest {
     @Test
     void tableAndShippedConfCatalogMatchBothWays() throws IOException {
         // Catches catalog drift in both directions. Fixed rows need files;
-        // discovered biome/zone files need valid stems. Only plains.conf ships
-        // as the biome authoring sample.
+        // discovered biome/zone files need valid stems. plains.conf ships
+        // as the biome authoring sample, and the Nether has its own look.
         Path root = Path.of("packaging", "rtx-remix", "mods", "minecraft-logic");
         assertTrue(Files.isDirectory(root),
                 "conf catalog not found at " + root.toAbsolutePath()
@@ -794,8 +794,18 @@ class ConfLayerDriverTest {
                 }
             }
         }
-        assertEquals(Set.of("plains"), shippedBiomeStems,
-                "ship one reusable biome sample instead of a full stub catalog");
+        Set<String> nether = Set.of(
+                "basalt_deltas", "crimson_forest", "nether_wastes", "soul_sand_valley", "warped_forest");
+        Set<String> expectedBiomeStems = new HashSet<>(nether);
+        expectedBiomeStems.add("plains");
+        assertEquals(expectedBiomeStems, shippedBiomeStems,
+                "ship one reusable biome sample and the Nether, not a full stub catalog");
+        Set<String> netherOptions = new HashSet<>();
+        for (String stem : nether) {
+            netherOptions.add(Files.readString(confsDir.resolve("biomes").resolve(stem + ".conf"))
+                    .replaceAll("(?m)^#.*$", "").trim());
+        }
+        assertEquals(1, netherOptions.size(), "the Nether biomes share one look");
         assertFalse(ConfLayerDriver.confSetsOptions(
                         Files.readString(confsDir.resolve("biomes").resolve("plains.conf"))),
                 "the shipped plains sample must remain a no-op until an author edits it");

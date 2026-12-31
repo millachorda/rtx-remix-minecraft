@@ -403,7 +403,9 @@ final class Core {
         if (targets.isEmpty()) throw new IOException("empty index");
         fabricProfiles = Json.object(index.get("fabricProfiles"));
         assets = found;
-        payloadAsset = found.get(PAYLOAD);
+        // The runtime is published under a new name each time, so the one in use never disappears.
+        Object runtime = index.get("runtime");
+        payloadAsset = found.get(runtime instanceof String ? (String) runtime : PAYLOAD);
         return targets;
     }
 
@@ -661,6 +663,7 @@ final class Core {
             String versionId = !needsLoader ? null : otherLauncher(dir) ? installLoaderAlone(target, dir) : installLoader(target, dir, other ? officialProfiles(dir) : profiles);
             await(modFiles);
             installMod(target, mods);
+            installMaterials(target, gameDir);
             List<String> moved = Conflicts.setAside(mods);
             if (!moved.isEmpty()) {
                 movedMods.addAll(moved);
@@ -719,6 +722,22 @@ final class Core {
                 target.minecraft, target.loader, target.loaderVersion);
     }
 
+    /** Whether installs bring NVIDIA's materials pack; unticking it takes the pack out. */
+    static boolean materials = true;
+
+    private static void installMaterials(Target target, File gameDir) throws IOException {
+        if (!materials) {
+            Materials.remove(gameDir);
+            return;
+        }
+        String name = assets.keySet().stream().filter(file -> Materials.NAME.matcher(file).matches()).max(Core::compareVersions).orElse(null);
+        if (name == null) return;
+        String[] asset = assets.get(name);
+        File pack = new File(cacheDir(), name);
+        if (!matches(pack, "SHA-256", asset[1])) download(asset[0], pack, "SHA-256", asset[1]);
+        Materials.install(pack, name, gameDir, target.loader);
+    }
+
     /** The mods the last install set aside. */
     static final List<String> movedMods = new ArrayList<>();
 
@@ -739,6 +758,7 @@ final class Core {
                 Files.delete(jar.toPath());
                 deleteTree(new File(folder, "versions/" + jar.getName().replaceAll("\\.jar$", "")).toPath());
             }
+            Materials.remove(folder);
             Conflicts.restore(folder);
             log.accept(Tr.t("Devueltos los mods de %s", "Mods put back in %s", folder));
         }
@@ -1047,6 +1067,7 @@ final class Core {
             for (String prefix : target.loader.equals("Fabric") ? new String[] {"RTX-Remix-", "fabric-api-"} : new String[] {"RTX-Remix-"}) {
                 for (File jar : files(mods, prefix)) Files.delete(jar.toPath());
             }
+            Materials.remove(gameDir);
             for (String name : new String[] {"remix-sdk", "remix-sdk.staging", "java.dxvk-cache", ".rtx-remix-version"}) {
                 deleteTree(new File(gameDir, name).toPath());
             }

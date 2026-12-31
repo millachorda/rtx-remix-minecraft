@@ -59,6 +59,8 @@ public final class Main {
     private final Ui.Button undo = new Ui.Button(Tr.t("Deshacer", "Undo"), false);
     private final javax.swing.JCheckBox shared = new javax.swing.JCheckBox(Tr.t("Juego con otro launcher, no con el oficial de Minecraft  ",
             "I play with another launcher, not Minecraft's official one  "));
+    private final javax.swing.JCheckBox materials = new javax.swing.JCheckBox(Tr.t("Materiales de NVIDIA para bloques y criaturas (recomendado)  ",
+            "NVIDIA's materials for blocks and mobs (recommended)  "), true);
     private final Ui.Button launch = new Ui.Button(Tr.t("Abrir el launcher", "Open the launcher"), false);
     private boolean busy;
 
@@ -121,7 +123,7 @@ public final class Main {
         content.add(heading, BorderLayout.NORTH);
         list.add(Ui.label(Tr.t("Buscando versiones...", "Looking for versions..."), Ui.text(14), Ui.DIM));
         content.add(versions, BorderLayout.CENTER);
-        options = Ui.column(memory(max, recommended), Ui.gap(10), Ui.row(shared, Box.createHorizontalGlue()), Ui.gap(8), advanced(), Ui.gap(12));
+        options = Ui.column(memory(max, recommended), Ui.gap(10), Ui.row(materials, Box.createHorizontalGlue()), Ui.gap(4), Ui.row(shared, Box.createHorizontalGlue()), Ui.gap(8), advanced(), Ui.gap(12));
         content.add(Ui.column(options, footer()), BorderLayout.SOUTH);
 
         JPanel logo = Ui.column(new Ui.Logo());
@@ -285,9 +287,11 @@ public final class Main {
                 summary();
             }
         });
-        shared.setOpaque(false);
-        shared.setForeground(Ui.INK);
-        shared.setFont(Ui.text(13));
+        for (javax.swing.JCheckBox box : new javax.swing.JCheckBox[] {materials, shared}) {
+            box.setOpaque(false);
+            box.setForeground(Ui.INK);
+            box.setFont(Ui.text(13));
+        }
         shared.addActionListener(e -> summary());
         JPanel options = Ui.column(Ui.gap(8), Ui.label(Tr.t("Carpeta de Minecraft. Con otro launcher, elige la de su perfil o instancia.", "Minecraft folder. With another launcher, choose its profile or instance folder."), Ui.text(13), Ui.DIM), Ui.gap(4),
                 Ui.row(folder, Ui.gap(8), browse), Ui.gap(10), Ui.label(Tr.t("Opciones de Java", "Java options"), Ui.text(13), Ui.DIM), Ui.gap(4),
@@ -373,6 +377,7 @@ public final class Main {
         boolean other = shared.isSelected() || Core.otherLauncher(dir);
         int gb = ram.getValue();
         String args = javaArgs.getText();
+        Core.materials = materials.isSelected();
         work(Tr.t("Instalando...", "Installing..."), () -> Core.install(chosen, dir, gb, args, other), () -> {
             for (Ui.Pill pill : pills.keySet()) pill.setSelected(false);
             install.setEnabled(false);
@@ -478,7 +483,7 @@ public final class Main {
 
     /**
      * Without arguments opens the window. {@code --list}, or {@code --install VERSION-LOADER[,...]
-     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A] [--shared]}, or {@code --undo VERSION-LOADER [--mc-dir D]}, or for builds {@code --split JAR THIN [PAYLOAD]}
+     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A] [--shared] [--no-materials]}, or {@code --undo VERSION-LOADER [--mc-dir D]}, or for builds {@code --split JAR THIN [PAYLOAD]}
      * and {@code --merge THIN PAYLOAD OUT}, or {@code --self-test}.
      */
     public static void main(String[] args) throws Exception {
@@ -547,6 +552,7 @@ public final class Main {
             Core.uninstall(chosen, new File(option(args, "--mc-dir", Core.defaultMinecraftDir().getPath())));
             return;
         }
+        Core.materials = !Arrays.asList(args).contains("--no-materials");
         Core.install(chosen, new File(option(args, "--mc-dir", Core.defaultMinecraftDir().getPath())),
                 Integer.parseInt(option(args, "--ram", String.valueOf(Core.recommendedRamGb(Core.totalRamGb())))),
                 option(args, "--java-args", Core.DEFAULT_JAVA_ARGS), Arrays.asList(args).contains("--shared"));
@@ -563,6 +569,16 @@ public final class Main {
         check(Core.withoutEarlyWindow(""), "earlyWindowControl = false\n");
         check(Core.withoutEarlyWindow("a = 1\nearlyWindowControl = true\nearlyWindowWidth = 854\n"),
                 "a = 1\nearlyWindowControl = false\nearlyWindowWidth = 854\n");
+        String pack = "RTX-Remix-Materials-0.61.0.zip";
+        String on = Materials.options("", pack, true, "Forge");
+        check(on, "resourcePacks:[\"vanilla\",\"mod_resources\",\"file/" + pack + "\"]\nincompatibleResourcePacks:[\"file/" + pack + "\"]\n");
+        check(Materials.options(on, pack, false, "Forge"), on);
+        check(Materials.options(on, null, false, ""), "resourcePacks:[\"vanilla\",\"mod_resources\"]\nincompatibleResourcePacks:[]\n");
+        check(Materials.options("fov:0.5\nresourcePacks:[\"fabric\",\"file/mine.zip\"]\nincompatibleResourcePacks:[\"file/mine.zip\"]\nlang:es_es\n", pack, true, "Fabric"),
+                "fov:0.5\nresourcePacks:[\"vanilla\",\"fabric\",\"rtx-remix-renderer:remix_textures\",\"file/" + pack
+                        + "\",\"file/mine.zip\"]\nincompatibleResourcePacks:[\"file/mine.zip\",\"file/" + pack + "\"]\nlang:es_es\n");
+        String off = "resourcePacks:[\"fabric\"]\nincompatibleResourcePacks:[]\n";
+        check(Materials.options(off, pack, false, "Fabric"), off);
         check(Core.recommendedRamGb(8), 4);
         check(Core.recommendedRamGb(16), 8);
         check(Core.recommendedRamGb(31), 16);

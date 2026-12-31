@@ -10,6 +10,11 @@
 # payload is missing from this list.
 
 # 0.1.0
+d36a1bd4dfa831332c1ab6b7e8f29f3863947ee635a9b11bddee08fd95bfbfd9  rtx-remix/mods/minecraft-logic/confs/biomes/basalt_deltas.conf
+3942c90b955cf11229c9f01b000ffff251268edc9adaeb66a62056bd97039375  rtx-remix/mods/minecraft-logic/confs/biomes/crimson_forest.conf
+c97b462c611d11476d91570fd7410c12e4332fcb5620299a52b9ecafbee0cc58  rtx-remix/mods/minecraft-logic/confs/biomes/nether_wastes.conf
+8c188f3cf4cd80033f8a24c25dbee0b853363c0b608426df3d71cbad973ace4f  rtx-remix/mods/minecraft-logic/confs/biomes/soul_sand_valley.conf
+a97a39890876c202e3ecbf36e188beb1e6e616cd72f5be85b402fe35d89afd76  rtx-remix/mods/minecraft-logic/confs/biomes/warped_forest.conf
 ca3e2f855a249f678ab0f6670e346c55084da9df4d3534ad4496575aeda459df  rtx-remix/mods/minecraft-logic/confs/biomes/plains.conf
 4a7a90b1f2191ec267f1475d3c925c641854b0bf45d1f938b88f6141b37c621a  rtx-remix/mods/minecraft-logic/confs/time/dawn.conf
 5267c814a6396b823ac7ae5739518fee027d3dc911ad3fffcc94a1d5d45f88ba  rtx-remix/mods/minecraft-logic/confs/time/day.conf
