@@ -13,6 +13,12 @@ This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NV
 | ![The village without RTX](docs/images/village-night-vanilla.jpg) | ![The village with RTX](docs/images/village-night-rtx.jpg) |
 | ![The lake without RTX](docs/images/lake-day-vanilla.jpg) | ![The lake with RTX](docs/images/lake-day-rtx.jpg) |
 
+| ![Stained glass reflected in a water channel, in a room built for the photo](docs/images/stained-glass.jpg) | ![A desert village by torchlight](docs/images/village-night-2.jpg) |
+|---|---|
+| ![Red hills reflected in a lake](docs/images/reflections.jpg) | ![The village by day](docs/images/village-day-rtx.jpg) |
+
+All screenshots are from the game, on an RTX 5070.
+
 ## Install
 
 1. Open Minecraft's official launcher once, then close it.
@@ -22,7 +28,7 @@ This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NV
 
 ![The installer](docs/images/installer.jpg)
 
-Each version gets its own profile and folder, so your worlds and other mods are not touched. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
+Each version gets its own profile and folder, so your worlds and other mods are not touched. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. If other mods that replace the graphics are in the same folder, such as Sodium or Iris, it sets them aside and can put them back. For a launcher other than the official one, tick **I play with another launcher**. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
 
 ## Requirements
 
@@ -46,13 +52,13 @@ All three can be changed in Minecraft's Controls.
 
 | Minecraft | Fabric | Forge | NeoForge |
 |---|---|---|---|
-| 26.4.1 | Built | Built | Built |
-| 26.4 | Built | Built | Built |
+| 26.4.1 | Tested in game | Tested in game | Tested in game |
+| 26.4 | Tested in game | Tested in game | Built |
 | 26.3 | Built | Tested in game | Tested in game |
 | 26.2 | Built | Built | Built |
 | 26.1.2 | Tested in game | Tested in game | Built |
-| 26.1.1 | Tested in game | Tested in game | Built |
-| 26.1 | Built | Built | Built |
+| 26.1.1 | Tested in game | Tested in game | Tested in game |
+| 26.1 | Tested in game | Tested in game | Tested in game |
 | 1.21.11 | Tested in game | Tested in game | Built |
 | 1.21.10 | Tested in game | Tested in game | Built |
 | 1.21.9 | Built | Built | Built |
@@ -60,12 +66,12 @@ All three can be changed in Minecraft's Controls.
 | 1.21.7 | Built | Built | Built |
 | 1.21.6 | Built | Built | Built |
 | 1.21.5 | Built | Built | Built |
-| 1.21.4 | Built | Built | Built |
-| 1.21.3 | Built | Built | Built |
-| 1.21.2 | Built | - | Built |
+| 1.21.4 | Tested in game | Tested in game | Tested in game |
+| 1.21.3 | Tested in game | Tested in game | Tested in game |
+| 1.21.2 | Tested in game | - | Tested in game |
 | 1.21.1 | Tested in game | Tested in game | Tested in game |
 | 1.21 | Tested in game | Built | Tested in game |
-| 1.20.6 | Built | Built | Built |
+| 1.20.6 | Tested in game | Built | Built |
 | 1.20.5 | Built | - | Built |
 | 1.20.4 | Built | Built | Built |
 | 1.20.3 | Built | Built | Built |
@@ -113,7 +119,7 @@ what is sent.
 ## Known limits
 
 - The first time you enter a world the game can freeze for several seconds, while the graphics card prepares its shaders.
-- Sunsets are still too bright.
+- The Nether is too dark away from lava.
 - It has had little testing next to other mods. Anything else that changes rendering is likely to conflict.
 - In versions before 1.19.4 there are no lights from display entities, because Minecraft did not have them.
 

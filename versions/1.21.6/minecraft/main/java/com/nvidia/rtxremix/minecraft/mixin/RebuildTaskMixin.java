@@ -4,6 +4,7 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
+import java.util.concurrent.CompletableFuture;
 import com.nvidia.rtxremix.minecraft.terrain.capture.CompileTaskRegionClaim;
 import com.nvidia.rtxremix.minecraft.terrain.capture.RegionSnapshotRelease;
 import org.spongepowered.asm.mixin.Final;
@@ -41,9 +42,10 @@ public abstract class RebuildTaskMixin {
     @Inject(method = "doTask", at = @At("HEAD"), cancellable = true)
     private void rtxremix$claimRegionForRun(
             SectionBufferBuilderPack buffers,
-            CallbackInfoReturnable<SectionRenderDispatcher.SectionTaskResult> cir) {
+            CallbackInfoReturnable<CompletableFuture<SectionRenderDispatcher.SectionTaskResult>> cir) {
         if (!rtxremix$regionClaim.tryBeginRun()) {
-            cir.setReturnValue(SectionRenderDispatcher.SectionTaskResult.CANCELLED);
+            cir.setReturnValue(CompletableFuture.completedFuture(
+                    SectionRenderDispatcher.SectionTaskResult.CANCELLED));
         }
     }
 

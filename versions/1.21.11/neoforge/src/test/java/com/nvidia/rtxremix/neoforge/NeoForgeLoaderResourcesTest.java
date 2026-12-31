@@ -92,6 +92,7 @@ class NeoForgeLoaderResourcesTest {
                 Set.of(
                         "ChunkRendererRegionNeoForgeMixin",
                         "SectionBuilderNeoForgeMixin",
+                        "WindowNeoForgeMixin",
                         "WorldRendererNeoForgeMixin"),
                 strings(config.getAsJsonArray("client")));
         assertTrue(config.getAsJsonArray("mixins") == null);

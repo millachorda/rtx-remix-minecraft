@@ -8,6 +8,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -55,6 +56,9 @@ public final class Main {
     private final JTextArea subtitle = Ui.paragraph(
             Tr.t("Puedes marcar varias. Cada una va en su propia carpeta: no toca tus mundos ni tus otros mods.",
                     "You can tick several. Each goes in its own folder: your worlds and other mods are not touched."), Ui.text(13), Ui.DIM);
+    private final Ui.Button undo = new Ui.Button(Tr.t("Deshacer", "Undo"), false);
+    private final javax.swing.JCheckBox shared = new javax.swing.JCheckBox(Tr.t("Juego con otro launcher, no con el oficial de Minecraft  ",
+            "I play with another launcher, not Minecraft's official one  "));
     private final Ui.Button launch = new Ui.Button(Tr.t("Abrir el launcher", "Open the launcher"), false);
     private boolean busy;
 
@@ -117,7 +121,7 @@ public final class Main {
         content.add(heading, BorderLayout.NORTH);
         list.add(Ui.label(Tr.t("Buscando versiones...", "Looking for versions..."), Ui.text(14), Ui.DIM));
         content.add(versions, BorderLayout.CENTER);
-        options = Ui.column(memory(max, recommended), Ui.gap(8), advanced(), Ui.gap(12));
+        options = Ui.column(memory(max, recommended), Ui.gap(10), Ui.row(shared, Box.createHorizontalGlue()), Ui.gap(8), advanced(), Ui.gap(12));
         content.add(Ui.column(options, footer()), BorderLayout.SOUTH);
 
         JPanel logo = Ui.column(new Ui.Logo());
@@ -211,6 +215,7 @@ public final class Main {
         install.setEnabled(!chosen.isEmpty());
         launch.setVisible(false);
         askingToRemove(false);
+        undo.setVisible(!Core.undoable(chosen, new File(folder.getText().trim())).isEmpty());
         remove.setVisible(!installed(chosen).isEmpty());
         boolean update = !chosen.isEmpty() && installed(chosen).size() == chosen.size();
         install.setText(update ? Tr.t("Actualizar", "Update") : Tr.t("Instalar", "Install"));
@@ -280,7 +285,11 @@ public final class Main {
                 summary();
             }
         });
-        JPanel options = Ui.column(Ui.gap(8), Ui.label(Tr.t("Carpeta de Minecraft", "Minecraft folder"), Ui.text(13), Ui.DIM), Ui.gap(4),
+        shared.setOpaque(false);
+        shared.setForeground(Ui.INK);
+        shared.setFont(Ui.text(13));
+        shared.addActionListener(e -> summary());
+        JPanel options = Ui.column(Ui.gap(8), Ui.label(Tr.t("Carpeta de Minecraft. Con otro launcher, elige la de su perfil o instancia.", "Minecraft folder. With another launcher, choose its profile or instance folder."), Ui.text(13), Ui.DIM), Ui.gap(4),
                 Ui.row(folder, Ui.gap(8), browse), Ui.gap(10), Ui.label(Tr.t("Opciones de Java", "Java options"), Ui.text(13), Ui.DIM), Ui.gap(4),
                 Ui.row(javaArgs));
         return Ui.column(fold(Tr.t("Opciones avanzadas", "Advanced options"), options), options);
@@ -310,11 +319,13 @@ public final class Main {
             if (!Core.openLauncher()) say(Tr.t("No encuentro el launcher. Ábrelo tú y elige el perfil \"RTX Remix\".",
                     "The launcher was not found. Open it yourself and choose the \"RTX Remix\" profile."), Ui.BAD);
         });
+        undo.setVisible(false);
+        undo.addActionListener(e -> startUndo());
         remove.setVisible(false);
         remove.addActionListener(e -> startUninstall());
         cancel.setVisible(false);
         cancel.addActionListener(e -> summary());
-        line.add(Ui.row(launch, cancel, Ui.gap(12), remove, Ui.gap(12), install), BorderLayout.EAST);
+        line.add(Ui.row(undo, Ui.gap(12), launch, cancel, Ui.gap(12), remove, Ui.gap(12), install), BorderLayout.EAST);
         return Ui.column(line, Ui.gap(6), fold(Tr.t("Detalles", "Details"), details), details);
     }
 
@@ -346,21 +357,43 @@ public final class Main {
 
     // ---- Work ----
 
+    private void startUndo() {
+        List<File> folders = Core.undoable(new ArrayList<>(pills.values()), new File(folder.getText().trim()));
+        work(Tr.t("Devolviendo los mods...", "Putting the mods back..."), () -> Core.undo(folders), () -> {
+            markInstalled();
+            summary();
+            say(Tr.t("Hecho: tus mods han vuelto a su sitio y RTX Remix ya no está en esa carpeta.",
+                    "Done: your mods are back in place and RTX Remix is no longer in that folder."), Ui.GOOD);
+        });
+    }
+
     private void startInstall() {
         List<Core.Target> chosen = chosen();
         File dir = new File(folder.getText().trim());
+        boolean other = shared.isSelected() || Core.otherLauncher(dir);
         int gb = ram.getValue();
         String args = javaArgs.getText();
-        work(Tr.t("Instalando...", "Installing..."), () -> Core.install(chosen, dir, gb, args), () -> {
+        work(Tr.t("Instalando...", "Installing..."), () -> Core.install(chosen, dir, gb, args, other), () -> {
             for (Ui.Pill pill : pills.keySet()) pill.setSelected(false);
             install.setEnabled(false);
             install.setText(Tr.t("Instalar", "Install"));
-            launch.setVisible(true);
+            launch.setVisible(!other);
             markInstalled();
-            say(chosen.size() == 1 ? Tr.t("Instalado. Abre el launcher de Minecraft y elige el perfil \"%s\".",
+            String done = other ? Core.whatToChoose(chosen.get(0), dir)
+                    : chosen.size() == 1 ? Tr.t("Instalado. Abre el launcher de Minecraft y elige el perfil \"%s\".",
                     "Installed. Open Minecraft's launcher and choose the \"%s\" profile.", chosen.get(0).profileName())
                     : Tr.t("Instaladas %s. Abre el launcher de Minecraft y elige un perfil \"RTX Remix\".",
-                    "%s installed. Open Minecraft's launcher and choose an \"RTX Remix\" profile.", chosen.size()), Ui.GOOD);
+                    "%s installed. Open Minecraft's launcher and choose an \"RTX Remix\" profile.", chosen.size());
+            if (Core.movedMods.isEmpty()) {
+                say(done, Ui.GOOD);
+            } else {
+                undo.setVisible(true);
+                int count = Core.movedMods.size();
+                say(count == 1 ? Tr.t("%s He apartado 1 mod que choca con RTX (ver Detalles).",
+                        "%s 1 mod that conflicts with RTX was set aside (see Details).", done)
+                        : Tr.t("%s He apartado %s mods que chocan con RTX (ver Detalles).",
+                        "%s %s mods that conflict with RTX were set aside (see Details).", done, count), Ui.LAMP);
+            }
         });
     }
 
@@ -409,10 +442,12 @@ public final class Main {
         busy = true;
         install.setEnabled(false);
         launch.setVisible(false);
+        undo.setVisible(false);
         remove.setVisible(false);
         cancel.setVisible(false);
         language.setEnabled(false);
         for (Ui.Pill pill : pills.keySet()) pill.setEnabled(false);
+        for (Ui.Fold open : folds) if (open.isSelected()) open.doClick(0);
         progress.set(0);
         progress.setVisible(true);
         say(title, Ui.DIM);
@@ -421,7 +456,7 @@ public final class Main {
             try {
                 job.run();
             } catch (Exception e) {
-                String message = e instanceof Core.InstallException ? e.getMessage() : Tr.t("No se ha podido terminar: %s", "Could not finish: %s", e);
+                String message = Core.explain(e);
                 Core.log.accept("ERROR: " + message);
                 end = () -> {
                     summary();
@@ -443,10 +478,11 @@ public final class Main {
 
     /**
      * Without arguments opens the window. {@code --list}, or {@code --install VERSION-LOADER[,...]
-     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A]}, or for builds {@code --split JAR THIN [PAYLOAD]}
+     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A] [--shared]}, or {@code --undo VERSION-LOADER [--mc-dir D]}, or for builds {@code --split JAR THIN [PAYLOAD]}
      * and {@code --merge THIN PAYLOAD OUT}, or {@code --self-test}.
      */
     public static void main(String[] args) throws Exception {
+        System.setProperty("java.net.useSystemProxies", "true");
         File here = new File(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         if (here.isFile()) here = here.getParentFile();
         File jars = new File(here, "jars").isDirectory() ? new File(here, "jars") : here;
@@ -460,8 +496,8 @@ public final class Main {
         Core.log = System.out::println;
         try {
             command(args, jars);
-        } catch (Core.InstallException e) {
-            System.err.println("ERROR: " + e.getMessage());
+        } catch (IOException e) {
+            System.err.println("ERROR: " + Core.explain(e));
             System.exit(1);
         }
     }
@@ -485,6 +521,7 @@ public final class Main {
             case "--list":
             case "--install":
             case "--uninstall":
+            case "--undo":
                 break;
             default:
                 throw new Core.InstallException(Tr.t("Orden desconocida: %s", "Unknown command: %s", args[0]));
@@ -502,13 +539,17 @@ public final class Main {
             chosen.add(catalog.stream().filter(t -> t.name().equalsIgnoreCase(name)).findFirst()
                     .orElseThrow(() -> new Core.InstallException(Tr.t("No existe %s", "There is no %s", name))));
         }
+        if (args[0].equals("--undo")) {
+            Core.undo(Core.undoable(chosen, new File(option(args, "--mc-dir", Core.defaultMinecraftDir().getPath()))));
+            return;
+        }
         if (args[0].equals("--uninstall")) {
             Core.uninstall(chosen, new File(option(args, "--mc-dir", Core.defaultMinecraftDir().getPath())));
             return;
         }
         Core.install(chosen, new File(option(args, "--mc-dir", Core.defaultMinecraftDir().getPath())),
                 Integer.parseInt(option(args, "--ram", String.valueOf(Core.recommendedRamGb(Core.totalRamGb())))),
-                option(args, "--java-args", Core.DEFAULT_JAVA_ARGS));
+                option(args, "--java-args", Core.DEFAULT_JAVA_ARGS), Arrays.asList(args).contains("--shared"));
     }
 
     private static void selfTest() {
@@ -519,6 +560,9 @@ public final class Main {
         check(Core.neoPrefix("26.3"), "26.3.0.");
         check(Core.neoPrefix("26.4.1"), "26.4.1.");
         check(Core.newest(Arrays.asList("21.1.9", "21.1.10", "21.1.10-beta"), v -> true), "21.1.10");
+        check(Core.withoutEarlyWindow(""), "earlyWindowControl = false\n");
+        check(Core.withoutEarlyWindow("a = 1\nearlyWindowControl = true\nearlyWindowWidth = 854\n"),
+                "a = 1\nearlyWindowControl = false\nearlyWindowWidth = 854\n");
         check(Core.recommendedRamGb(8), 4);
         check(Core.recommendedRamGb(16), 8);
         check(Core.recommendedRamGb(31), 16);

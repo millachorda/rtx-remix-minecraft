@@ -176,7 +176,7 @@ class ForgeLoaderResourcesTest {
     private static void assertStrictMixinDefaults(JsonObject config) {
         assertTrue(config.get("required").getAsBoolean());
         assertEquals("0.8", config.get("minVersion").getAsString());
-        assertEquals("JAVA_21", config.get("compatibilityLevel").getAsString());
+        assertEquals("JAVA_18", config.get("compatibilityLevel").getAsString());
         assertEquals(
                 "rtx-remix-renderer-refmap.json",
                 config.get("refmap").getAsString());

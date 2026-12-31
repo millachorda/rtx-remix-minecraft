@@ -2,7 +2,7 @@
   "required": false,
   "minVersion": "0.8",
   "package": "com.nvidia.rtxremix.forge.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_18",
   "refmap": "rtx-remix-renderer-refmap.json",
   "client": [
     "MinecraftServerForgeMixin"

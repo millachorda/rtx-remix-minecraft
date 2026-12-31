@@ -20,7 +20,7 @@ class SkyRendererDimensionSkyTest {
 
     private static final int BYTES_PER_TEXEL = 4 * Short.BYTES;
     /** Vanilla's end_sky vertex tint (0xFF282828) times the End's 0.15 fog factor. */
-    private static final float END_SKY_LUMINANCE = 40.0f / 255.0f * 0.15f;
+    private static final float END_SKY_LUMINANCE = 40.0f / 255.0f * 0.45f;
 
     @Test
     void fixedDomeFillWritesEveryTexelAsOpaqueHalfFloatRadiance() {

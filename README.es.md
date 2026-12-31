@@ -13,6 +13,12 @@ Es una adaptación hecha por la comunidad del proyecto [rtx-remix-minecraft](htt
 | ![La aldea sin RTX](docs/images/village-night-vanilla.jpg) | ![La aldea con RTX](docs/images/village-night-rtx.jpg) |
 | ![El lago sin RTX](docs/images/lake-day-vanilla.jpg) | ![El lago con RTX](docs/images/lake-day-rtx.jpg) |
 
+| ![Vidrieras reflejadas en un canal de agua, en una sala construida para la foto](docs/images/stained-glass.jpg) | ![Una aldea del desierto a la luz de las antorchas](docs/images/village-night-2.jpg) |
+|---|---|
+| ![Montes rojos reflejados en un lago](docs/images/reflections.jpg) | ![La aldea de día](docs/images/village-day-rtx.jpg) |
+
+Todas las capturas son del juego, en una RTX 5070.
+
 ## Instalar
 
 1. Abre una vez el launcher oficial de Minecraft y ciérralo.
@@ -20,7 +26,7 @@ Es una adaptación hecha por la comunidad del proyecto [rtx-remix-minecraft](htt
 3. Marca las versiones que quieras y pulsa **Instalar**.
 4. Abre el launcher y elige el perfil nuevo **RTX Remix**.
 
-Cada versión tiene su propio perfil y carpeta: no toca tus mundos ni tus otros mods. Desde la misma ventana se actualiza y se desinstala, y al desinstalar se conservan tus mundos, capturas y ajustes. El instalador descarga lo que elijas: unos 480 MB la primera vez y unos 2 MB por cada versión más.
+Cada versión tiene su propio perfil y carpeta: no toca tus mundos ni tus otros mods. Desde la misma ventana se actualiza y se desinstala, y al desinstalar se conservan tus mundos, capturas y ajustes. Si en la misma carpeta hay otros mods que sustituyen los gráficos, como Sodium o Iris, los aparta y puede devolverlos. Con un launcher que no sea el oficial, marca **Juego con otro launcher**. El instalador descarga lo que elijas: unos 480 MB la primera vez y unos 2 MB por cada versión más.
 
 ## Qué necesitas
 
@@ -44,13 +50,13 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 
 | Minecraft | Fabric | Forge | NeoForge |
 |---|---|---|---|
-| 26.4.1 | Compilada | Compilada | Compilada |
-| 26.4 | Compilada | Compilada | Compilada |
+| 26.4.1 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 26.4 | Probada en el juego | Probada en el juego | Compilada |
 | 26.3 | Compilada | Probada en el juego | Probada en el juego |
 | 26.2 | Compilada | Compilada | Compilada |
 | 26.1.2 | Probada en el juego | Probada en el juego | Compilada |
-| 26.1.1 | Probada en el juego | Probada en el juego | Compilada |
-| 26.1 | Compilada | Compilada | Compilada |
+| 26.1.1 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 26.1 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21.11 | Probada en el juego | Probada en el juego | Compilada |
 | 1.21.10 | Probada en el juego | Probada en el juego | Compilada |
 | 1.21.9 | Compilada | Compilada | Compilada |
@@ -58,12 +64,12 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 | 1.21.7 | Compilada | Compilada | Compilada |
 | 1.21.6 | Compilada | Compilada | Compilada |
 | 1.21.5 | Compilada | Compilada | Compilada |
-| 1.21.4 | Compilada | Compilada | Compilada |
-| 1.21.3 | Compilada | Compilada | Compilada |
-| 1.21.2 | Compilada | - | Compilada |
+| 1.21.4 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 1.21.3 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 1.21.2 | Probada en el juego | - | Probada en el juego |
 | 1.21.1 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21 | Probada en el juego | Compilada | Probada en el juego |
-| 1.20.6 | Compilada | Compilada | Compilada |
+| 1.20.6 | Probada en el juego | Compilada | Compilada |
 | 1.20.5 | Compilada | - | Compilada |
 | 1.20.4 | Compilada | Compilada | Compilada |
 | 1.20.3 | Compilada | Compilada | Compilada |
@@ -84,7 +90,7 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 ## Límites conocidos
 
 - La primera vez que entras en un mundo el juego se puede congelar varios segundos, mientras la gráfica prepara sus sombreadores.
-- Los atardeceres todavía salen demasiado claros.
+- El Nether sale demasiado oscuro lejos de la lava.
 - Se ha probado poco junto a otros mods. Los que cambian los gráficos seguramente choquen con este.
 - Antes de la 1.19.4 no hay luces de entidades decorativas, porque Minecraft no las tenía.
 

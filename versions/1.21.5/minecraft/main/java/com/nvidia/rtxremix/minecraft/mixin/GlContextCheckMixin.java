@@ -4,7 +4,6 @@
  */
 package com.nvidia.rtxremix.minecraft.mixin;
 
-import com.mojang.blaze3d.platform.Window;
 import com.nvidia.rtxremix.minecraft.RemixSupport;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>The constructor makes the context current and creates its capabilities on every
  * loader, including where the loader's early display created the window.
  */
-@Mixin(Window.class)
+// Since 1.21.5 the window no longer creates the capabilities; the device does.
+@Mixin(targets = "com.mojang.blaze3d.opengl.GlDevice")
 public abstract class GlContextCheckMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void rtxremix$checkContextGpu(CallbackInfo ci) {

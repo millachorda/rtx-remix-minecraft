@@ -47,7 +47,7 @@ public abstract class BuiltChunkBuffersMixin {
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/stream/Collectors;toMap(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/stream/Collector;"))
-    private static <T, K, U> Collector<T, ?, Map<K, U>> rtxremix$layerBuffers(
+    private <T, K, U> Collector<T, ?, Map<K, U>> rtxremix$layerBuffers(
             Function<? super T, ? extends K> keyMapper,
             Function<? super T, ? extends U> valueMapper) {
         if (!MinecraftRuntime.isRtxEnabled()) {

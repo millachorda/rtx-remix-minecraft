@@ -83,9 +83,9 @@ public class SkyRenderer {
     /**
      * Constant sky for the End, in the atmospheric dome's radiance units: vanilla end_sky.png's
      * mean chroma under its 0xFF282828 vertex tint, at the luminance of that tint (40/255) times
-     * the End's 0.15 fog factor. It feeds both the dome and the ambient rect.
+     * the End's 0.15 fog factor, times 3 so that the ground can be read. It feeds both the dome and the ambient rect.
      */
-    static final float[] END_SKY_RADIANCE = {0.0275f, 0.0210f, 0.0372f};
+    static final float[] END_SKY_RADIANCE = {0.0825f, 0.0630f, 0.1116f};
     /**
      * Constant sky for a skyless dimension (SkyType.NONE): a black dome and, since the ambient
      * rect carries the same constant, no sky ambient. Nothing above a roofed world reaches its
