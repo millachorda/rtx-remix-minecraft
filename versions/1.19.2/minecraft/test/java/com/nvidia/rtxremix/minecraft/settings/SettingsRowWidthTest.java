@@ -83,6 +83,7 @@ class SettingsRowWidthTest {
             entry("rtxremix.setting.performance.profile", "Auto (Medium)"),
             entry("rtxremix.setting.quality.graphicsPreset", "Medium"),
             entry("rtxremix.setting.dlss.quality", "Performance"),
+            entry("rtxremix.setting.xess.quality", "Performance"),
             entry("rtxremix.setting.dist.autoFade", "OFF"),
             entry("rtxremix.setting.dist.light", "Auto"),
             entry("rtxremix.setting.dist.entity", "Auto"),
@@ -106,6 +107,7 @@ class SettingsRowWidthTest {
             entry("rtxremix.setting.sky.moonIntensity", "10.00"),
             entry("rtxremix.setting.sky.dayAmbient", "5.00"),
             entry("rtxremix.setting.sky.nightAmbient", "10.00"),
+            entry("rtxremix.setting.heldLights.underwaterFlames", "OFF"),
             entry("rtxremix.setting.materials.terrainEmission", "50.00×"),
             entry("rtxremix.setting.materials.smoothReliefMaps", "OFF"),
             entry("rtxremix.setting.post.exposure", "2.00"),
@@ -150,7 +152,8 @@ class SettingsRowWidthTest {
         Map<String, String> lang = loadLang(locale);
         Map<String, List<String>> namedValues = Map.of(
                 "rtxremix.setting.quality.graphicsPreset", List.of(RtxOptionFactory.GRAPHICS_PRESET_NAMES),
-                "rtxremix.setting.dlss.quality", List.of(RtxOptionFactory.DLSS_QUALITY_NAMES));
+                "rtxremix.setting.dlss.quality", List.of(RtxOptionFactory.DLSS_QUALITY_NAMES),
+                "rtxremix.setting.xess.quality", List.of(RtxOptionFactory.DLSS_QUALITY_NAMES));
         List<String> failures = new ArrayList<>();
         for (Map.Entry<String, List<String>> row : namedValues.entrySet()) {
             for (String valueKey : row.getValue()) {

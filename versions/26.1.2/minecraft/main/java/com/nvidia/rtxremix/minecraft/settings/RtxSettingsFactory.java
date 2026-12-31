@@ -7,6 +7,8 @@ package com.nvidia.rtxremix.minecraft.settings;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
+import com.nvidia.rtxremix.minecraft.light.HeldLightPolicy;
+import com.nvidia.rtxremix.minecraft.light.HeldLightState;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
 import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
@@ -235,6 +237,8 @@ public final class RtxSettingsFactory {
                     control::set));
         }
 
+        list.add(underwaterFlames());
+
         // --- DLSS and frame generation (runtime options; hidden when the runtime lacks them) ---
         // NVIDIA only: on an experimental AMD or Intel GPU these rows are not offered, and
         // the runtime was started with them off.
@@ -261,6 +265,15 @@ public final class RtxSettingsFactory {
                     "rtxremix.setting.dlss.reflex",
                     "rtx.reflexMode", 0, 2,
                     upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    .ifPresent(list::add);
+        } else {
+            // Remix's XeSSPreset counts like its DLSSProfile up to Quality, so the profiles' DLSS value fits.
+            remixInt(PerformanceProfile.DLSS_QUALITY_ID, SettingGroup.UPSCALING,
+                    "rtxremix.setting.xess.quality",
+                    "rtx.xess.preset", PerformanceProfile.DLSS_ULTRA_PERFORMANCE,
+                    PerformanceProfile.DLSS_QUALITY,
+                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    .map(RtxSetting::deferSliderApply)
                     .ifPresent(list::add);
         }
 
@@ -322,6 +335,20 @@ public final class RtxSettingsFactory {
                 UnfocusedFramerateLimit.DEFAULT,
                 UnfocusedFramerateLimit::get, UnfocusedFramerateLimit::set)
                 .withStep(UnfocusedFramerateLimit.STEP);
+    }
+
+    /**
+     * Whether a held open flame keeps burning under water. The default is the
+     * policy's own rather than the live value, because {@code /rtx heldlights
+     * underwater} writes the same switch and may have run before this.
+     */
+    static RtxSetting<Boolean> underwaterFlames() {
+        return RtxSetting.ofBool("heldLights.underwaterFlames", SettingGroup.HELD_LIGHTS,
+                "rtxremix.setting.heldLights.underwaterFlames",
+                "rtxremix.setting.heldLights.underwaterFlames.tip",
+                HeldLightPolicy.DEFAULT_FLAMES_ALLOWED_UNDERWATER,
+                HeldLightState::areFlamesAllowedUnderwater,
+                HeldLightState::setFlamesAllowedUnderwater);
     }
 
     /**

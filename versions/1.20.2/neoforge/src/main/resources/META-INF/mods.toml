@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[1,)"
+loaderVersion="[48,)"
 license="Apache-2.0"
 
 [[mixins]]
