@@ -194,7 +194,7 @@ the start of every frame. The mod opens and closes menus by writing it, and the
 menus' own close and switch controls, the runtime's menu hotkey, and its First
 Use Guide change it too. Alt+X without Control toggles the developer menu over
 gameplay or a screen. The only other open command in the mod is the RTX Remix
-Graphics Settings button on the settings landing page; both open through
+Graphics Settings button on the settings screen's Advanced page; both open through
 `MinecraftRuntime.openRemixMenu`, and the button queues its request so the click
 finishes dispatching first. Opening, by the mod or the runtime, finalizes held
 key bindings, vanilla's F3 combination state, and active mouse interactions
@@ -286,8 +286,9 @@ entry; a column build retains each snapshot before submission and releases in
 its executor task's `finally`; the last release returns the buffers and makes
 the surfaces unreadable while the cached hashes stay readable for diffing.
 
-**Textures and atlases.** Atlas capture produces per-sprite materials plus
-atlas-level PBR, emissive, and luminance textures. Animated sprite uploads are
+**Textures and atlases.** Atlas capture produces atlas-level materials plus
+atlas-level PBR, emissive, and luminance textures; sprites carry UV bounds and
+flags, never their own textures. Animated sprite uploads are
 batched and forwarded, which needs the upload hook, the patch types in the
 wrapper, and runtime support for updating a texture from memory. Glyph pages are
 mirrored on upload, because vanilla assembles them on the GPU and never keeps
@@ -311,7 +312,14 @@ under a budget, because a path tracer needs them for shadows and reflections,
 and an entity that owns a Remix light this frame is swept at any distance so
 its light never arrives without its housing. Rigid occurrences retain instances
 keyed by owner, category, layer, and part; strips and beams stream transient
-meshes per frame. `RemixBlockDamagePass` submits static terrain damage decals.
+meshes per frame. The vanilla beacon beam is an emissive surface, not a light:
+its translucent glow blends as `EMISSIVE` and its opaque core stays alpha-tested
+as `EMISSIVE_CUTOUT`, so the core still occludes where the beam runs through
+glass (`RenderLayerUtils`). While capture is on, a block entity vanilla draws
+regardless of the view stays drawn on NeoForge, which would otherwise cull it
+against the frustum and put out an out-of-view beam's light
+(`WorldRendererNeoForgeMixin`). `RemixBlockDamagePass` submits static terrain
+damage decals.
 `CopperBeaconBlockEntityRenderer` submits the articulated beacon model; the
 mount stays in terrain. `CopperBeaconPose` is shared with the per-frame disk
 light. Server-authoritative block-entity state owns the axis parameters and
@@ -324,7 +332,9 @@ hand, emitted once the item's pose is on the matrix stack, so first person, the
 hidden shadow model, and other players share one hook. `HeldLightState` is the
 one decision on whether a held item's lit element is burning: the local
 player's Toggle Held Lights key puts out everything in their own hands, and by
-default an open flame goes out for any holder whose eyes are under water.
+default an open flame goes out for any holder whose eyes are under water. A
+torch's own texture glows, so an item whose flame is out is drawn through the
+atlas material with its emission off (`EntitySurfaceMode.DOUSED`).
 
 Terrain block lights are per-frame draws, not retained instances: every frame
 `ChunkManager.draw` submits each surviving `TerrainLight` (the `RemixLight`
@@ -347,6 +357,12 @@ diluting the sampler's candidate pool.
   (`BlockDataQueue`, `ChunkManager`).
 - A retained instance is submitted where it is created or mutated, never once
   per frame (`ChunkManager`, `RemixEntitySubmitter`).
+- A retained part keeps its ordinal and its transform moves without jumps,
+  because the runtime takes motion vectors from each instance's previous
+  transform and frame generation follows them: held smoke slots never share a
+  pose, which would merge them into one part, the held-effect clock is summed
+  in double precision, and the beacon beam's spin wraps on a whole turn
+  (`HeldItemSmoke`, `HeldItemFlame`, `BeaconBeamSpin`).
 - A prepared particle payload holds world-space vertices and a live bucket, so
   every path that suspends or tears down rendering discards it rather than
   publishing it, including a world swap that keeps the connection alive
@@ -362,6 +378,13 @@ diluting the sampler's candidate pool.
   colour only, so a sidecar stitched into it would tint its neighbours at
   coarse mip levels; every consumer loads sidecars through
   `LabPBRVariants` (`LabPBRSidecarFilter`, `SpriteSourceListMixin`).
+- A resource reload overwrites a block-atlas or entity texture whose size and
+  format are unchanged instead of destroying it. The runtime keeps the image of
+  a destroyed texture that a material has used, so every recreated texture
+  would stay in GPU memory until the game exits. The runtime converts a
+  DirectX normal map itself and refuses to overwrite it, so one is kept while
+  its pixels are unchanged and recreated when they change (`PersistentTextures`,
+  `BlockTextureManager`, `RemixEntitySubmitter`).
 - Ordinary classes must not live in the mixin package (`MixinPackageBoundaryTest`).
 - A mixin that cancels vanilla work replays the GL, fog, and framebuffer state
   its target would have set (`WorldRendererMixin`).
@@ -435,9 +458,13 @@ diluting the sampler's candidate pool.
 - The placed Copper Beacon is not a `BlockLightDefaults` rule: its block entity
   owns a dynamic articulated light, and a static rule would light it twice
   (`LightManager`, `CopperBeaconBlockEntityRenderer`).
+- The vanilla beacon and its beam get no analytic light: a cylinder light that
+  strong shimmers in unrelated areas, so the beam lights the scene only through
+  its emissive surfaces (`RenderLayerUtils`, `EntitySurfaceMode`).
 - Whether a held item's lit element burns is decided once, in `HeldLightState`;
-  the flame, the smoke, the hand light, and the held beam all consult it
-  (`HeldItemEffectsRenderer`, `LightManager`).
+  the flame, the smoke, the hand light, the held beam, and the glow of the
+  item's own texture all consult it (`HeldItemEffectsRenderer`, `LightManager`,
+  `ItemRendererMixin`).
 - A terrain light's cull is the decision not to draw it this frame, never a
   destroy; the radius `TerrainState` holds is finite and pushed only on
   change, because a changed radius dirties the whole flood (`ChunkManager`,

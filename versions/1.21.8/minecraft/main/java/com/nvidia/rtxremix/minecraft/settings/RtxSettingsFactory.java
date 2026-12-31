@@ -7,6 +7,8 @@ package com.nvidia.rtxremix.minecraft.settings;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
+import com.nvidia.rtxremix.minecraft.light.HeldLightPolicy;
+import com.nvidia.rtxremix.minecraft.light.HeldLightState;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
 import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
@@ -58,11 +60,11 @@ public final class RtxSettingsFactory {
      * artist-authored controls expose their native values, so check the runtime
      * model as well as the range when adding one.
      *
-     * <p><b>The label must fit its widget.</b> Option rows are 150 px vanilla
-     * widgets that draw {@code Label: Value} with a 2 px margin, and wider text
-     * scrolls as a marquee that clips the label. {@code SettingsRowWidthTest}
-     * measures every label at its registered widest value with the real
-     * default-font advances, so a new setting also needs an entry there.
+     * <p>The screen places a setting by its {@link SettingGroup}. State what it
+     * costs with {@link RtxSetting#withImpact}, and give a list of named values
+     * instead of a number with {@link RtxSetting#withValueNames}.
+     * {@code RtxSettingsUiTest} lays out every label of the language files at
+     * all GUI scales, so a new setting needs no test entry.
      */
     public static RtxSettings build(RemixRenderer renderer) {
         List<RtxSetting<?>> list = new ArrayList<>();
@@ -235,6 +237,8 @@ public final class RtxSettingsFactory {
                     control::set));
         }
 
+        list.add(underwaterFlames());
+
         // --- DLSS and frame generation (runtime options; hidden when the runtime lacks them) ---
         // NVIDIA only: on an experimental AMD or Intel GPU these rows are not offered, and
         // the runtime was started with them off.
@@ -322,6 +326,20 @@ public final class RtxSettingsFactory {
                 UnfocusedFramerateLimit.DEFAULT,
                 UnfocusedFramerateLimit::get, UnfocusedFramerateLimit::set)
                 .withStep(UnfocusedFramerateLimit.STEP);
+    }
+
+    /**
+     * Whether a held open flame keeps burning under water. The default is the
+     * policy's own rather than the live value, because {@code /rtx heldlights
+     * underwater} writes the same switch and may have run before this.
+     */
+    static RtxSetting<Boolean> underwaterFlames() {
+        return RtxSetting.ofBool("heldLights.underwaterFlames", SettingGroup.HELD_LIGHTS,
+                "rtxremix.setting.heldLights.underwaterFlames",
+                "rtxremix.setting.heldLights.underwaterFlames.tip",
+                HeldLightPolicy.DEFAULT_FLAMES_ALLOWED_UNDERWATER,
+                HeldLightState::areFlamesAllowedUnderwater,
+                HeldLightState::setFlamesAllowedUnderwater);
     }
 
     /**

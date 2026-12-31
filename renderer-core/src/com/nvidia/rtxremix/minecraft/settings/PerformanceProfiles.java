@@ -62,9 +62,11 @@ public final class PerformanceProfiles {
 
     /** The tier whose bundle is in force: the selected one, Auto resolved, or Custom. */
     public PerformanceProfile effective() {
-        if (selected != PerformanceProfile.AUTO) {
-            return selected;
-        }
+        return selected != PerformanceProfile.AUTO ? selected : autoTier();
+    }
+
+    /** The tier Auto stands for on this machine, whatever is selected. */
+    public PerformanceProfile autoTier() {
         PerformanceProfile resolved = autoResolver.get();
         return resolved != null && resolved.concrete() ? resolved : PerformanceProfile.MEDIUM;
     }

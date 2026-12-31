@@ -91,6 +91,7 @@ class NeoForgeLoaderResourcesTest {
         assertEquals(
                 Set.of(
                         "ChunkRendererRegionNeoForgeMixin",
+                        "GlobalBlockEntityNeoForgeMixin",
                         "LevelRendererNeoForgeMixin",
                         "SectionBuilderNeoForgeMixin"),
                 strings(config.getAsJsonArray("client")));
