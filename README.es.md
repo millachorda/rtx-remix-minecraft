@@ -72,7 +72,7 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 | 1.21.1 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21 | Probada en el juego | Compilada | Probada en el juego |
 | 1.20.6 | Probada en el juego | Compilada | Compilada |
-| 1.20.5 | Probada en el juego | - | Compilada |
+| 1.20.5 | Probada en el juego | - | Probada en el juego |
 | 1.20.4 | Compilada | Compilada | Compilada |
 | 1.20.3 | Probada en el juego | Compilada | Compilada |
 | 1.20.2 | Compilada | Compilada | Compilada |

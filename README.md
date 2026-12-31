@@ -74,7 +74,7 @@ All three can be changed in Minecraft's Controls.
 | 1.21.1 | Tested in game | Tested in game | Tested in game |
 | 1.21 | Tested in game | Built | Tested in game |
 | 1.20.6 | Tested in game | Built | Built |
-| 1.20.5 | Tested in game | - | Built |
+| 1.20.5 | Tested in game | - | Tested in game |
 | 1.20.4 | Built | Built | Built |
 | 1.20.3 | Tested in game | Built | Built |
 | 1.20.2 | Built | Built | Built |
