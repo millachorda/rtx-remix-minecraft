@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Thread-safe pool of direct {@link ByteBuffer}s sized in power-of-2 classes.
+ * Thread-safe pool of direct {@link ByteBuffer}s sized in classes a quarter of a power of 2 apart.
  *
  * <p>Production adapters install a C allocator; the Java-8-compatible default uses
  * {@code ByteBuffer.allocateDirect}. The JDK counts the default allocator against a limit
@@ -35,7 +35,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * two owners, is now a logged no-op instead of an alias or a double free. Buffers this pool
  * did not allocate are ignored entirely; the collector owns those.
  *
- * <p>Size classes: 4 KB ... 64 MB. Hot classes (256 KB to 8 MB) are pre-warmed with a small
+ * <p>Size classes: 4 KB ... 64 MB, four per doubling, as the C allocator itself has them.
+ * Retained section meshes stay in these buffers, so whole powers of 2 left about a quarter
+ * of their memory unused. Hot classes (256 KB to 8 MB) are pre-warmed with a small
  * seed so the first burst of chunk builds does not all funnel through the allocator at once.
  * Idle buffers are capped globally; bursts may allocate above the cap while in flight, and
  * excess buffers are freed on release instead of being retained forever. Requests above the
@@ -46,9 +48,8 @@ public final class DirectBufferPool {
 
     private static final int MIN_ORDER = 12;  // 4 KB
     private static final int MAX_ORDER = 26;  // 64 MB
-    private static final int BIN_COUNT = MAX_ORDER - MIN_ORDER + 1;
+    private static final int BIN_COUNT = binFor(1 << MAX_ORDER) + 1;
 
-    private static final int PREWARM_PER_BIN = 4;
     private static final long DEFAULT_MAX_POOLED_BYTES = 256L * 1024L * 1024L;
     private static final long MAX_POOLED_BYTES = Math.max(0L,
             Long.getLong("rtxremix.directBufferPool.maxBytes", DEFAULT_MAX_POOLED_BYTES));
@@ -134,17 +135,15 @@ public final class DirectBufferPool {
 
     private static void ensurePrewarmed() {
         if (!prewarmed.compareAndSet(false, true)) return;
-        for (int order = 18; order <= 23; order++) {
-            ConcurrentLinkedQueue<ByteBuffer> bin = BINS[order - MIN_ORDER];
-            for (int j = 0; j < PREWARM_PER_BIN; j++) {
-                long after = pooledBytes.addAndGet(1L << order);
-                if (after <= MAX_POOLED_BYTES) {
-                    ByteBuffer buf = allocate(1 << order);
-                    owned.put(new IdentityKey(buf), IDLE);
-                    bin.offer(buf);
-                } else {
-                    pooledBytes.addAndGet(-(1L << order));
-                }
+        for (int bin = binFor(1 << 18); bin <= binFor(1 << 23); bin++) {
+            int bytes = binBytes(bin);
+            long after = pooledBytes.addAndGet(bytes);
+            if (after <= MAX_POOLED_BYTES) {
+                ByteBuffer buf = allocate(bytes);
+                owned.put(new IdentityKey(buf), IDLE);
+                BINS[bin].offer(buf);
+            } else {
+                pooledBytes.addAndGet(-bytes);
             }
         }
     }
@@ -154,23 +153,30 @@ public final class DirectBufferPool {
     /**
      * Returns a direct ByteBuffer with at least {@code minBytes} capacity,
      * little-endian, position at 0 and limit at capacity. The actual capacity
-     * is rounded up to the next power-of-2 size class.
+     * is rounded up to the next size class.
      */
     public static ByteBuffer acquire(int minBytes) {
         ensurePrewarmed();
-        int order = orderFor(minBytes);
-        if (order > MAX_ORDER) {
+        if (minBytes > 1 << MAX_ORDER) {
             return allocate(minBytes);
         }
-        ConcurrentLinkedQueue<ByteBuffer> bin = BINS[order - MIN_ORDER];
-        ByteBuffer buf = bin.poll();
+        int bin = binFor(minBytes);
+        ByteBuffer buf = BINS[bin].poll();
         if (buf != null) {
             pooledBytes.addAndGet(-buf.capacity());
             owned.put(new IdentityKey(buf), IN_FLIGHT);
             buf.clear();
             return buf;
         }
-        return allocate(1 << order);
+        return allocate(binBytes(bin));
+    }
+
+    /**
+     * Returns a buffer of exactly {@code bytes} for a one-off upload; a size that is not a
+     * pool class is freed on {@link #release} instead of staying idle in the pool.
+     */
+    public static ByteBuffer acquireUnpooled(int bytes) {
+        return allocate(bytes);
     }
 
     /**
@@ -191,13 +197,12 @@ public final class DirectBufferPool {
             }
             return;
         }
-        long bytes = buf.capacity();
-        int order = orderFor(buf.capacity());
-        if (order <= MAX_ORDER && bytes == (1L << order)) {
+        int bytes = buf.capacity();
+        if (bytes <= 1 << MAX_ORDER && bytes == binBytes(binFor(bytes))) {
             long after = pooledBytes.addAndGet(bytes);
             if (after <= MAX_POOLED_BYTES) {
                 buf.clear();
-                BINS[order - MIN_ORDER].offer(buf);
+                BINS[binFor(bytes)].offer(buf);
                 return;
             }
             pooledBytes.addAndGet(-bytes);
@@ -250,8 +255,17 @@ public final class DirectBufferPool {
         }
     }
 
-    private static int orderFor(int bytes) {
-        if (bytes <= (1 << MIN_ORDER)) return MIN_ORDER;
-        return 32 - Integer.numberOfLeadingZeros(bytes - 1);
+    /** The smallest class that holds {@code bytes}, which must not be above the largest one. */
+    static int binFor(int bytes) {
+        if (bytes <= 1 << MIN_ORDER) return 0;
+        int order = 31 - Integer.numberOfLeadingZeros(bytes - 1);
+        int quarter = (bytes - 1 - (1 << order)) >> (order - 2);
+        return (order - MIN_ORDER) * 4 + quarter + 1;
+    }
+
+    static int binBytes(int bin) {
+        if (bin == 0) return 1 << MIN_ORDER;
+        int order = MIN_ORDER + (bin - 1) / 4;
+        return (1 << order) + (((bin - 1) % 4 + 1) << (order - 2));
     }
 }

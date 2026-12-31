@@ -17,7 +17,7 @@ struct Stats {
 // Size of the canonical 12x10 RG8_UNORM flipbook.
 std::size_t textureSize();
 
-// Generates the canonical 120-frame, 12x10, 1024-pixel RG8_UNORM flipbook
+// Generates the canonical 120-frame, 12x10, 512-pixel RG8_UNORM flipbook
 // directly into caller-owned memory.
 // This function is independent of the Remix runtime and does not load d3d9.dll.
 int generate(

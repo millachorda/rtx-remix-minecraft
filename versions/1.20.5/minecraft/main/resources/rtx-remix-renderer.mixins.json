@@ -12,6 +12,7 @@
     ],
     "client": [
         "BakedQuadMixin",
+        "BeaconRendererMixin",
         "BillboardParticleAccessor",
         "BiomeMixin",
         "BlockBufferBuilderPoolMixin",
@@ -32,6 +33,7 @@
         "ClientWorldMixin",
         "CuboidMixin",
         "Deadmau5FeatureRendererMixin",
+        "DirectoryListerAccessor",
         "DownloadingTerrainScreenMixin",
         "EntityRenderDispatcherAccessor",
         "EntityRenderDispatcherMixin",

@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
 import com.nvidia.rtxremix.core.terrain.TerrainCategory;
+import com.nvidia.rtxremix.core.terrain.TerrainMaterialSet;
 import com.nvidia.rtxremix.core.terrain.TerrainProfile;
 import com.nvidia.rtxremix.core.terrain.TerrainRenderLayer;
 import com.nvidia.rtxremix.core.terrain.TerrainTexturePolicy;
@@ -157,15 +158,15 @@ public final class DirectQuadWriter {
             vertexHash = 0;
         }
 
-        int appendToContentHash(int h) {
+        /** The {@link SectionMeshData#surfaceHash} of this bucket, from the hash kept while writing. */
+        int surfaceHash() {
             int surfaceHash = category;
             surfaceHash = surfaceHash * 31 + key.hashCode();
             surfaceHash = surfaceHash * 31 + vertexCount;
             surfaceHash = surfaceHash * 31 + indexCount;
             surfaceHash = surfaceHash * 31 + 1; // canonical quad indices
-            surfaceHash = appendHash(
+            return appendHash(
                     surfaceHash, vertexHash, vertexCount * (STRIDE / Integer.BYTES));
-            return h * 31 + surfaceHash;
         }
 
         private void hashVertex(float px, float py, float pz,
@@ -317,6 +318,21 @@ public final class DirectQuadWriter {
     }
 
     /**
+     * Writes a water quad that stays still, such as a cauldron's water level,
+     * to its own bucket so it takes the water material without open water's
+     * animated wave normals.
+     */
+    public void writeStillWaterQuad(float[] positions, float[] uvs,
+                                    float nx, float ny, float nz,
+                                    int color, String renderLayer) {
+        int cat = isBlendedLayer(renderLayer) ? TerrainCategory.TRANSLUCENT
+                                              : TerrainCategory.SOLID;
+        BucketBuffer bb = getBucket(cat, TerrainMaterialSet.STILL_WATER_BUCKET);
+        bb.writeQuad(positions, 0, uvs, 0, nx, ny, nz, color,
+                HardcodedVertex.packHalf2x16(0, 0), HardcodedVertex.packHalf2x16(1, 1), 0);
+    }
+
+    /**
      * Runs overlay detection on staged quads and flushes them all to
      * the appropriate bucket buffers. Call once per block after all
      * {@link #stageQuad} calls for that block.
@@ -454,7 +470,8 @@ public final class DirectQuadWriter {
             try {
                 for (BucketBuffer bb : bucketOrder) {
                     if (bb.vertexCount == 0) continue;
-                    contentHash = bb.appendToContentHash(contentHash);
+                    int surfaceHash = bb.surfaceHash();
+                    contentHash = contentHash * 31 + surfaceHash;
 
                     int vBytes = bb.vertexCount * STRIDE;
                     ByteBuffer vb = DirectBufferPool.acquire(vBytes);
@@ -464,7 +481,7 @@ public final class DirectQuadWriter {
                     vb.flip();
 
                     surfaces.add(new SectionMeshData.Surface(
-                            bb.category, bb.key, vb, bb.vertexCount, bb.indexCount, true));
+                            bb.category, bb.key, vb, bb.vertexCount, bb.indexCount, true, surfaceHash));
                 }
 
                 SectionMeshData data = new SectionMeshData(surfaces, contentHash);

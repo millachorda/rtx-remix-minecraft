@@ -121,4 +121,26 @@ class DirectBufferPoolTest {
         DirectBufferPool.release(buf);
         assertEquals(allocatedBefore, DirectBufferPool.allocatedBytes(), "above the largest class nothing is pooled");
     }
+
+    @Test
+    void sizeClassesAreAQuarterOfAPowerOfTwoApartAndCoverEverySize() {
+        int largest = DirectBufferPool.binFor(1 << 26);
+        for (int bin = 0; bin <= largest; bin++) {
+            int bytes = DirectBufferPool.binBytes(bin);
+            assertEquals(bin, DirectBufferPool.binFor(bytes));
+            assertEquals(bin + 1, DirectBufferPool.binFor(bytes + 1));
+            assertTrue(DirectBufferPool.binBytes(bin + 1) <= bytes + bytes / 4);
+        }
+        assertEquals(1 << 26, DirectBufferPool.binBytes(largest));
+    }
+
+    @Test
+    void unpooledBuffersAreExactAndFreedOnRelease() {
+        int bytes = 60 << 20;
+        long allocatedBefore = DirectBufferPool.allocatedBytes();
+        ByteBuffer buf = DirectBufferPool.acquireUnpooled(bytes);
+        assertEquals(bytes, buf.capacity());
+        DirectBufferPool.release(buf);
+        assertEquals(allocatedBefore, DirectBufferPool.allocatedBytes());
+    }
 }

@@ -57,15 +57,24 @@ public final class SectionMeshData {
         private final int vertexCount;
         private final int indexCount;
         private final boolean canonicalQuadIndices;
+        private final int hash;
 
         public Surface(int category, String bucketKey, ByteBuffer vertexBuffer,
                        int vertexCount, int indexCount, boolean canonicalQuadIndices) {
+            this(category, bucketKey, vertexBuffer, vertexCount, indexCount, canonicalQuadIndices,
+                    surfaceHash(category, bucketKey, vertexBuffer, vertexCount, indexCount, canonicalQuadIndices));
+        }
+
+        /** Takes the hash {@link #surfaceHash} would compute, for a writer that already has it. */
+        Surface(int category, String bucketKey, ByteBuffer vertexBuffer,
+                int vertexCount, int indexCount, boolean canonicalQuadIndices, int hash) {
             this.category = category;
             this.bucketKey = bucketKey;
             this.vertexBuffer = vertexBuffer;
             this.vertexCount = vertexCount;
             this.indexCount = indexCount;
             this.canonicalQuadIndices = canonicalQuadIndices;
+            this.hash = hash;
         }
 
         public int category() { return category; }
@@ -164,7 +173,7 @@ public final class SectionMeshData {
     private static int computeHash(List<Surface> surfaces) {
         int h = surfaces.size();
         for (Surface s : surfaces) {
-            h = h * 31 + surfaceHash(s);
+            h = h * 31 + s.hash;
         }
         return h;
     }
@@ -179,7 +188,7 @@ public final class SectionMeshData {
                 hashes[category] = 1;
                 present[category] = true;
             }
-            hashes[category] = hashes[category] * 31 + surfaceHash(surface);
+            hashes[category] = hashes[category] * 31 + surface.hash;
         }
         for (int category = 0; category < hashes.length; category++) {
             if (present[category] && hashes[category] == 0) hashes[category] = 1;
@@ -187,15 +196,16 @@ public final class SectionMeshData {
         return hashes;
     }
 
-    private static int surfaceHash(Surface surface) {
-        int hash = surface.category;
-        hash = hash * 31 + surface.bucketKey.hashCode();
-        hash = hash * 31 + surface.vertexCount;
-        hash = hash * 31 + surface.indexCount;
-        hash = hash * 31 + (surface.canonicalQuadIndices ? 1 : 0);
+    static int surfaceHash(int category, String bucketKey, ByteBuffer vertexBuffer,
+                           int vertexCount, int indexCount, boolean canonicalQuadIndices) {
+        int hash = category;
+        hash = hash * 31 + bucketKey.hashCode();
+        hash = hash * 31 + vertexCount;
+        hash = hash * 31 + indexCount;
+        hash = hash * 31 + (canonicalQuadIndices ? 1 : 0);
 
-        ByteBuffer vertices = surface.vertexBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        vertices.position(0).limit(surface.vertexCount * 64);
+        ByteBuffer vertices = vertexBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        vertices.position(0).limit(vertexCount * 64);
         while (vertices.remaining() >= Integer.BYTES) hash = hash * 31 + vertices.getInt();
 
         return hash;

@@ -27,7 +27,11 @@
 
 namespace {
 
-constexpr int kFrameSize = 1024;
+// 512 texels over the ten-metre tile reach 160 rad/m. The ripple cut-off below leaves
+// 0.001% of the slope energy past that, so a 1024 frame only spends four times the memory.
+constexpr int kFrameSize = 512;
+// The random field is laid out on this grid, so the waves do not depend on kFrameSize.
+constexpr int kNoiseSize = 1024;
 constexpr int kCols = 12;
 constexpr int kRows = 10;
 constexpr int kFrames = kCols * kRows;
@@ -131,9 +135,17 @@ double fftFrequency(int coordinate) {
     return 2.0 * kPi / kTileMetres * signedCoordinate;
 }
 
+std::size_t noiseIndex(int x, int y) {
+    constexpr int skipped = kNoiseSize - kFrameSize;
+    const int column = x < kFrameSize / 2 ? x : x + skipped;
+    const int row = y < kFrameSize / 2 ? y : y + skipped;
+    return static_cast<std::size_t>(row) * kNoiseSize + column;
+}
+
 Ocean buildOcean(std::uint64_t seed) {
     const std::size_t pixels = static_cast<std::size_t>(kFrameSize) * kFrameSize;
-    const std::size_t gaussianCount = 2 * pixels;
+    const std::size_t noisePixels = static_cast<std::size_t>(kNoiseSize) * kNoiseSize;
+    const std::size_t gaussianCount = 2 * noisePixels;
     Ocean ocean;
     ocean.k.resize(kFrameSize);
     ocean.h0.resize(pixels);
@@ -157,8 +169,8 @@ Ocean buildOcean(std::uint64_t seed) {
             }
             const double amplitude = std::sqrt(spectrum / 2.0);
             ocean.h0[i] = Complex(
-                static_cast<float>(gaussian(seed, i, gaussianCount) * amplitude),
-                static_cast<float>(gaussian(seed, pixels + i, gaussianCount) * amplitude));
+                static_cast<float>(gaussian(seed, noiseIndex(x, y), gaussianCount) * amplitude),
+                static_cast<float>(gaussian(seed, noisePixels + noiseIndex(x, y), gaussianCount) * amplitude));
         }
     }
 
