@@ -1,0 +1,226 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+apply from: rootProject.file('packaging/runtime-payload.gradle')
+
+def state = gradle.ext.targetState
+def modulePath = rootProject.relativePath(project.projectDir).replace('\\', '/')
+def loaderEntry = state.loaders.find { loaderId, candidate ->
+    candidate.projectPath == project.path && candidate.module == modulePath
+}
+if (loaderEntry == null) {
+    throw new GradleException(
+            "Project ${project.path} at ${modulePath} has no matching loader declaration " +
+            'in project-state.json')
+}
+def loader = loaderEntry.value
+def minecraftModule = state.minecraft.module
+if (!minecraftModule || !rootProject.file(minecraftModule).directory) {
+    throw new GradleException(
+            "Minecraft ${state.minecraft.version} module '${minecraftModule}' is missing")
+}
+
+ext.loaderState = loader
+ext.minecraftVersion = state.minecraft.version
+ext.javaTarget = state.minecraft.javaTarget.intValue()
+ext.repoRoot = rootProject.projectDir
+ext.buildArches = rootProject.ext.sharedBuildArches
+ext.archProperty = rootProject.ext.sharedArchProperty
+ext.resolvedBuildVersion = rootProject.ext.sharedBuildVersion
+
+group = state.mod.group
+version = rootProject.version
+
+base {
+    archivesName = loader.archiveBaseName
+}
+
+java {
+    toolchain {
+        // Java 17 targets compile on the JDK 21 the build already runs on; options.release
+        // below holds them to Java 17's language and library.
+        languageVersion = JavaLanguageVersion.of(Math.max(javaTarget, 21))
+    }
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+// The shared renderer calls one Java 20 method, Float.floatToFloat16 in SkyRenderer. Java 17
+// targets compile a copy that packs through HardcodedVertex instead (truncating, not rounding).
+// shortcut: drops out once SkyRenderer itself calls HardcodedVertex.packHalf2x16.
+def rendererSources = javaTarget >= 21 ? rootProject.file('renderer-core/src')
+        : tasks.register('java17RendererSources', Sync) {
+            from rootProject.file('renderer-core/src')
+            into layout.buildDirectory.dir('java17/renderer-core')
+            filteringCharset = 'UTF-8'
+            filesMatching('**/SkyRenderer.java') {
+                filter { line ->
+                    line.replaceAll(/Float\.floatToFloat16\((.+)\);/,
+                            '(short) com.nvidia.rtxremix.HardcodedVertex.packHalf2x16($1, 0.0f);')
+                }
+            }
+        }
+
+sourceSets {
+    main {
+        java {
+            srcDir rootProject.file("${minecraftModule}/main/java")
+            srcDir rendererSources
+            srcDir rootProject.file('rtxremix-java/src')
+        }
+        resources {
+            srcDir rootProject.file("${minecraftModule}/main/resources")
+            srcDir rootProject.file('renderer-core/main/resources')
+        }
+    }
+    test {
+        java {
+            srcDir rootProject.file("${minecraftModule}/test/java")
+            srcDir rootProject.file('renderer-core/test')
+        }
+        resources {
+            srcDir rootProject.file("${minecraftModule}/test/resources")
+        }
+    }
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Tests run on the build's own JDK and ship nowhere.
+    options.release = name == 'compileTestJava' ? Math.max(javaTarget, 21) : javaTarget
+    options.compilerArgs += ['-Xmaxerrs', '5000']
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    workingDir = repoRoot
+    // Keep terrain publication tests independent of the runner's CPU count.
+    systemProperty 'rtxremix.chunk.maxInstalledColumnsPerFrame', '8'
+}
+
+// Compiling a runnable target must also leave the native bridge and pinned
+// runtime ready for the authenticated launcher workflow.
+tasks.named('classes') {
+    dependsOn ':setupRuntime'
+}
+
+def migrateDevelopmentResourcePacksTask =
+        tasks.register('migrateDevelopmentResourcePacks', Exec) {
+    commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+            '-File', rootProject.file('packaging/migrate_resource_packs.ps1').absolutePath,
+            '-McDir', rootProject.file('run').absolutePath,
+            '-LegacyPackName', 'rtx-remix',
+            '-MinecraftVersion', minecraftVersion,
+            '-ModLoader', loader.displayName
+}
+
+// Keep the loader plugins' standard development task usable without making it
+// part of the authenticated Prism-based tooling workflow.
+tasks.matching { it.name == 'runClient' }.configureEach {
+    dependsOn migrateDevelopmentResourcePacksTask
+}
+
+def gitShortHash = providers.exec {
+    commandLine 'git', 'rev-parse', '--short=7', 'HEAD'
+}.standardOutput.asText.map { it.trim() }
+def gitBranch = providers.exec {
+    commandLine 'git', 'rev-parse', '--abbrev-ref', 'HEAD'
+}.standardOutput.asText.map { it.trim() }
+
+processResources {
+    exclude 'README.md'
+    inputs.property 'modVersion', resolvedBuildVersion
+    inputs.property 'minecraftVersion', minecraftVersion
+    inputs.property 'javaTarget', javaTarget
+    inputs.property 'loaderVersion', loader.loader.version
+    inputs.property 'loaderVersionRange', loader.loader.versionRange
+    inputs.property 'gitShortHash', gitShortHash
+    inputs.property 'gitBranch', gitBranch
+
+    filesMatching(loader.metadataFile) {
+        expand(
+                version: resolvedBuildVersion,
+                minecraftVersion: minecraftVersion,
+                minecraftVersionRange: state.minecraft.versionRange,
+                javaTarget: javaTarget,
+                loaderVersion: loader.loader.version,
+                loaderVersionRange: loader.loader.versionRange,
+                apiVersion: loader.api?.version,
+                apiVersionRange: loader.api?.versionRange,
+                file: [jarVersion: '${file.jarVersion}'])
+    }
+    filesMatching('benchmark.properties') {
+        expand 'gitCommit': gitShortHash.get(), 'gitBranch': gitBranch.get()
+    }
+}
+
+jar {
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_${loader.archiveBaseName}" }
+    }
+    from(rootProject.file('NOTICE')) {
+        rename { "${it}_${loader.archiveBaseName}" }
+    }
+    from(rootProject.file('THIRD_PARTY_NOTICES.md')) {
+        rename { "THIRD_PARTY_NOTICES_${loader.archiveBaseName}.md" }
+    }
+}
+
+def packageSourceTask = tasks.named(loader.packageSourceTask)
+def packageJarTask = tasks.register('packageJar', Zip) {
+    description = "Assembles the ${loader.displayName} distributable JAR with the selected runtime payload"
+    group = 'build'
+    dependsOn packageSourceTask
+    dependsOn buildArches.collect {
+        it == 'win64' ? ':fetchRuntimeSdkWin64' : ':fetchRuntimeSdkArm64'
+    }
+    if (buildArches.contains('win64')) dependsOn ':compileNativeWin64'
+    if (buildArches.contains('arm64')) dependsOn ':compileNativeArm64'
+    dependsOn ':fetchRuntimeTextures'
+
+    archiveFileName.set(rootProject.ext.distributableJarName(loader.displayName))
+    destinationDirectory.set(layout.buildDirectory.dir('distributions'))
+    configureReproducibleRuntimeArchive(delegate)
+
+    from({ zipTree(packageSourceTask.get().archiveFile.get().asFile) })
+    with runtimePayloadSpec(repoRoot, buildArches)
+
+    doFirst {
+        checkRuntimeSourceHomogeneity(repoRoot, buildArches)
+    }
+}
+
+def packageJarArchive = packageJarTask.flatMap { it.archiveFile }
+def verifyPackageJarTask = tasks.register('verifyPackageJar') {
+    description = "Verifies the ${loader.displayName} distributable runtime payload"
+    group = 'verification'
+    dependsOn packageJarTask
+    inputs.file(packageJarArchive)
+    inputs.dir(rootProject.file('packaging/rtx-remix'))
+    inputs.dir(rootProject.file('packaging/licenses'))
+
+    doLast {
+        verifyRuntimePayloadArchive(
+                packageJarArchive.get().asFile, repoRoot, buildArches, [loader.metadataFile])
+    }
+}
+
+ext.packageJarArchive = packageJarArchive
+ext.verifyPackageJarTask = verifyPackageJarTask
+ext.packageJarTask = packageJarTask
+
+tasks.register('package') {
+    description = "Builds and verifies the ${loader.displayName} distributable"
+    group = 'build'
+    dependsOn 'build', verifyPackageJarTask
+}

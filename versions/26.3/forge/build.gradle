@@ -1,0 +1,74 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle'
+}
+apply from: rootProject.file('gradle/loader-module.gradle')
+
+// Forge's development module must expose classes and resources from one root.
+// Separate roots make Forge's module layer lose Java type identity across them.
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourceSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
+def forgeVersion = loaderState.loader.version
+def isSingleArchJar = archProperty != null
+logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
+        (isSingleArchJar ? ' (single-arch JAR mode)' : ' (fat JAR)'))
+
+minecraft {
+    accessTransformer.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
+    runs {
+        register('client') {
+            workingDir = rootProject.file('run')
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+
+configurations {
+    mixinExtrasRuntime
+}
+
+dependencies {
+    mixinExtrasRuntime('io.github.llamalad7:mixinextras-forge:0.5.4') { transitive = false }
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}")
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+    testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+}
+
+test {
+    // Loads Forge-patched blocks, which need a game bootstrap this suite does not run.
+    exclude '**/BlockLightRuleManagerTest.class'
+}
+
+jar {
+    // Forge ships MixinExtras but only hands it to mods it detects as mixin users, which misses this one:
+    // without its own copy the first @WrapOperation stops the game from starting.
+    from(configurations.mixinExtrasRuntime) {
+        into 'META-INF/jarjar'
+    }
+    manifest {
+        attributes(
+            'Implementation-Title': 'RTX Remix for Minecraft (Forge)',
+            'Implementation-Version': resolvedBuildVersion,
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.forge.mixins.json'
+        )
+    }
+}
+
+processResources {
+    // Forge ships Mojmap-named game classes, so the source selectors are already correct.
+    filesMatching('rtx-remix-renderer*.mixins.json') {
+        filter { line -> line.contains('"refmap"') ? null : line }
+    }
+}

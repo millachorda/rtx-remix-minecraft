@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.nvidia.rtxremix.fabric.mixin",
+  "plugin": "com.nvidia.rtxremix.minecraft.RemixMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CopperBeaconBlockEntityFabricMixin"
+  ],
+  "client": [
+    "SectionBuilderFabricMixin",
+    "WindowMixin",
+    "WorldRendererFabricMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

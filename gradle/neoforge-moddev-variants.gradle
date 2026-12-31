@@ -1,0 +1,73 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// ModDevGradle resolves NeoForge through Gradle variants that the last 20.2, 20.3 and
+// 20.5 releases never published. Everything in them is also in the userdev JAR's
+// config.json, so declare them from there. Apply after the ModDevGradle plugin and
+// before its version is set.
+def neoForgeVersion = loaderState.loader.version
+def gameVersion = minecraftVersion
+def userdev = configurations.detachedConfiguration(
+        dependencies.create("net.neoforged:neoforge:${neoForgeVersion}:userdev@jar"))
+userdev.transitive = false
+def userdevConfig = new java.util.zip.ZipFile(userdev.singleFile).withCloseable { zip ->
+    new groovy.json.JsonSlurper().parse(zip.getInputStream(zip.getEntry('config.json')))
+}
+// "group:name:version[:classifier]@extension"; a variant's dependency cannot carry a
+// classifier or extension, and the ones that need it (NeoForm, mergetool's annotations)
+// are only read by the toolchain or absent from the game's own API.
+def plainModules = { List<String> coordinates ->
+    coordinates.findAll { it.endsWith('@jar') && it.count(':') == 2 }
+            .collect { it - '@jar' }
+}
+def neoForm = userdevConfig.mcp - '@zip'
+def libraries = plainModules(userdevConfig.libraries)
+def modulePath = plainModules(userdevConfig.modules)
+
+dependencies.components.withModule('net.neoforged:neoforge') { details ->
+    if (details.id.version != neoForgeVersion) {
+        return
+    }
+    def variant = { String name, String capability, String category, String usage,
+                    String file, List<String> modules ->
+        details.addVariant(name) {
+            withCapabilities {
+                removeCapability('net.neoforged', 'neoforge')
+                addCapability('net.neoforged', capability, neoForgeVersion)
+            }
+            attributes {
+                attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, category))
+                attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+                if (usage != null) {
+                    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, usage))
+                }
+            }
+            withDependencies { declared ->
+                modules.each { declared.add(it) }
+            }
+            if (file != null) {
+                withFiles { addFile(file) }
+            }
+        }
+    }
+    def game = ["net.neoforged:minecraft-dependencies:${gameVersion}".toString()]
+    variant('modDevBundle', 'neoforge-moddev-bundle', 'data', null,
+            "neoforge-${neoForgeVersion}-userdev.jar", [neoForm])
+    variant('modDevApiElements', 'neoforge-dependencies', Category.LIBRARY, Usage.JAVA_API,
+            null, game + libraries)
+    variant('modDevRuntimeElements', 'neoforge-dependencies', Category.LIBRARY, Usage.JAVA_RUNTIME,
+            null, game + libraries)
+    variant('modDevModulePath', 'neoforge-moddev-module-path', Category.LIBRARY, null,
+            null, modulePath)
+    // Only the sources JAR itself is wanted; the POM's libraries have no such variant.
+    details.withVariant('sources') {
+        withDependencies { it.clear() }
+    }
+}
+
+// Minecraft pins its libraries strictly; where NeoForge ships a newer one, NeoForge's runs.
+configurations.configureEach {
+    resolutionStrategy.force(libraries as Object[])
+}

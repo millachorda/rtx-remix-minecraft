@@ -1,0 +1,146 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.nvidia.rtxremix.minecraft.settings;
+
+import com.nvidia.rtxremix.minecraft.input.RemixInputGate;
+import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
+
+/** Landing page for the categorized RTX Remix settings. */
+public final class RtxSettingsScreen extends Screen {
+
+    /** Space between the window's edge and what is in it. */
+    private static final int PADDING = 12;
+
+    private final Screen parent;
+    private final RtxSettings settings;
+    private final Runnable saveSettings;
+    private LinearLayout window;
+
+    public RtxSettingsScreen(Screen parent, RtxSettings settings, Runnable saveSettings) {
+        super(Component.translatable("rtxremix.settings.title"));
+        this.parent = parent;
+        this.settings = settings;
+        this.saveSettings = saveSettings;
+    }
+
+    @Override
+    protected void init() {
+        window = LinearLayout.vertical().spacing(8);
+        window.defaultCellSetting().alignHorizontallyCenter();
+        window.addChild(new StringWidget(this.title, this.font));
+
+        LinearLayout categories = LinearLayout.vertical().spacing(4);
+        for (SettingCategory category : SettingCategory.values()) {
+            if (settings.category(category).isEmpty()) {
+                continue;
+            }
+            categories.addChild(Button.builder(
+                            Component.translatable(category.labelKey()),
+                            button -> this.minecraft.setScreen(new RtxSettingsCategoryScreen(
+                                    this, settings, saveSettings, category)))
+                    .width(204)
+                    .build());
+        }
+        // Set apart from the categories because it leaves Minecraft's screens
+        // for Remix's own menu rather than opening another page.
+        categories.addChild(openRemixMenuButton(), positioner -> positioner.paddingTop(8));
+        window.addChild(categories);
+
+        LinearLayout footer = LinearLayout.horizontal().spacing(8);
+        footer.addChild(Button.builder(
+                        Component.translatable("rtxremix.settings.resetAll"), button -> confirmReset())
+                .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.resetAll.tip")))
+                .width(98)
+                .build());
+        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(98).build());
+        window.addChild(footer);
+
+        window.visitWidgets(this::addRenderableWidget);
+        this.repositionElements();
+    }
+
+    private Button openRemixMenuButton() {
+        return Button.builder(
+                        Component.translatable("rtxremix.settings.openRemixMenu"),
+                        // Queued so the click that pressed this button finishes
+                        // dispatching before opening releases that same press.
+                        button -> this.minecraft.schedule(() -> MinecraftRuntime.openRemixMenu(
+                                RemixInputGate.Menu.GRAPHICS_SETTINGS)))
+                .tooltip(Tooltip.create(Component.translatable("rtxremix.settings.openRemixMenu.tip")))
+                .width(204)
+                .build();
+    }
+
+    @Override
+    protected void repositionElements() {
+        window.arrangeElements();
+        window.setPosition((this.width - window.getWidth()) / 2, (this.height - window.getHeight()) / 2);
+    }
+
+    /** In a world the window stands alone over the live picture, so a changed setting can be judged at once. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.minecraft.level == null) {
+            super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        }
+        int left = window.getX() - PADDING;
+        int top = window.getY() - PADDING;
+        int right = window.getX() + window.getWidth() + PADDING;
+        int bottom = window.getY() + window.getHeight() + PADDING;
+        graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0xFF5A6378);
+        graphics.fill(left, top, right, bottom, 0xF0141821);
+    }
+
+    /**
+     * Resets every setting, then reopens this page as a new screen instance.
+     *
+     * <p>A refreshed page must be a fresh screen, never {@code clearAndInit()}
+     * on this one. The rule comes from the category and block-light pages,
+     * whose layout is built once and never cleared: re-running {@code init()}
+     * there appends a second header, body, and footer, and their option lists
+     * draw a translucent background, so every refresh would add another dark
+     * layer over a duplicated set of widgets.
+     */
+    private void confirmReset() {
+        this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
+            if (confirmed) {
+                boolean rebuildBlockLights =
+                        settings.hasOverrides(SettingGroup.BLOCK_LIGHTS);
+                settings.resetAll();
+                BlockTextureManager textures = BlockTextureManager.get();
+                boolean rebuildMaterials = textures != null
+                        && textures.commitTerrainEmissionMultiplier();
+                if (saveSettings != null) {
+                    saveSettings.run();
+                }
+                if (rebuildMaterials) {
+                    MinecraftRuntime.rebuildTerrainForMaterialSettings();
+                } else if (rebuildBlockLights) {
+                    MinecraftRuntime.rebuildLoadedTerrain();
+                }
+            }
+            this.minecraft.setScreen(new RtxSettingsScreen(parent, settings, saveSettings));
+        }, Component.translatable("rtxremix.settings.resetAll.confirm.title"),
+                Component.translatable("rtxremix.settings.resetAll.confirm.message")));
+    }
+
+    @Override
+    public void onClose() {
+        if (saveSettings != null) {
+            saveSettings.run();
+        }
+        this.minecraft.setScreen(this.parent);
+    }
+}

@@ -1,0 +1,4111 @@
+{
+  "schema": "multi-version/v1",
+  "defaultMinecraftVersion": "1.21.1",
+  "mod": {
+    "id": "rtx-remix-renderer",
+    "group": "com.nvidia.rtxremix",
+    "version": "0.1.1",
+    "displayName": "RTX Remix for Minecraft"
+  },
+  "versions": {
+    "1.18": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.18",
+        "module": "versions/1.18/minecraft",
+        "versionRange": "[1.18,1.18.1)",
+        "javaTarget": 17,
+        "dataVersion": 2860,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.18/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.18:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.18/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.18:fabric:build",
+            "test": ":versions:1.18:fabric:test",
+            "package": ":versions:1.18:fabric:package",
+            "prepare": [
+              ":versions:1.18:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.46.3+1.18",
+            "versionRange": ">=0.46.3+1.18"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.18/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.18:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.18/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.18:forge:build",
+            "test": ":versions:1.18:forge:test",
+            "package": ":versions:1.18:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "38.0.17"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "38.0.17",
+            "versionRange": "[38.0,39)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "shadowJar"
+        }
+      }
+    },
+    "1.18.1": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.18.1",
+        "module": "versions/1.18.1/minecraft",
+        "versionRange": "[1.18.1,1.18.2)",
+        "javaTarget": 17,
+        "dataVersion": 2865,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.18.1/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.18.1:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.18.1/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.18.1:fabric:build",
+            "test": ":versions:1.18.1:fabric:test",
+            "package": ":versions:1.18.1:fabric:package",
+            "prepare": [
+              ":versions:1.18.1:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.46.6+1.18",
+            "versionRange": ">=0.46.6+1.18"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.18.1/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.18.1:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.18.1/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.18.1:forge:build",
+            "test": ":versions:1.18.1:forge:test",
+            "package": ":versions:1.18.1:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "39.1.2"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "39.1.2",
+            "versionRange": "[39.1,40)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "shadowJar"
+        }
+      }
+    },
+    "1.18.2": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.18.2",
+        "module": "versions/1.18.2/minecraft",
+        "versionRange": "[1.18.2,1.19)",
+        "javaTarget": 17,
+        "dataVersion": 2975,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.18.2/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.18.2:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.18.2/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.18.2:fabric:build",
+            "test": ":versions:1.18.2:fabric:test",
+            "package": ":versions:1.18.2:fabric:package",
+            "prepare": [
+              ":versions:1.18.2:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.77.0+1.18.2",
+            "versionRange": ">=0.77.0+1.18.2"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.18.2/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.18.2:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.18.2/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.18.2:forge:build",
+            "test": ":versions:1.18.2:forge:test",
+            "package": ":versions:1.18.2:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "40.3.12"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "40.3.12",
+            "versionRange": "[40.3,41)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        }
+      }
+    },
+    "1.19": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.19",
+        "module": "versions/1.19/minecraft",
+        "versionRange": "[1.19,1.19.1)",
+        "javaTarget": 17,
+        "dataVersion": 3105,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.19/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.19:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.19:fabric:build",
+            "test": ":versions:1.19:fabric:test",
+            "package": ":versions:1.19:fabric:package",
+            "prepare": [
+              ":versions:1.19:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.58.0+1.19",
+            "versionRange": ">=0.58.0+1.19"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.19/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.19:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.19:forge:build",
+            "test": ":versions:1.19:forge:test",
+            "package": ":versions:1.19:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "41.1.0"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "41.1.0",
+            "versionRange": "[41.1,42)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        }
+      }
+    },
+    "1.19.1": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.19.1",
+        "module": "versions/1.19.1/minecraft",
+        "versionRange": "[1.19.1,1.19.2)",
+        "javaTarget": 17,
+        "dataVersion": 3117,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.19.1/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.19.1:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.1/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.19.1:fabric:build",
+            "test": ":versions:1.19.1:fabric:test",
+            "package": ":versions:1.19.1:fabric:package",
+            "prepare": [
+              ":versions:1.19.1:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.58.5+1.19.1",
+            "versionRange": ">=0.58.5+1.19.1"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.19.1/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.19.1:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.1/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.19.1:forge:build",
+            "test": ":versions:1.19.1:forge:test",
+            "package": ":versions:1.19.1:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "42.0.9"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "42.0.9",
+            "versionRange": "[42.0,43)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        }
+      }
+    },
+    "1.19.2": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.19.2",
+        "module": "versions/1.19.2/minecraft",
+        "versionRange": "[1.19.2,1.19.3)",
+        "javaTarget": 17,
+        "dataVersion": 3120,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.19.2/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.19.2:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.2/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.19.2:fabric:build",
+            "test": ":versions:1.19.2:fabric:test",
+            "package": ":versions:1.19.2:fabric:package",
+            "prepare": [
+              ":versions:1.19.2:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.77.0+1.19.2",
+            "versionRange": ">=0.77.0+1.19.2"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.19.2/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.19.2:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.2/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.19.2:forge:build",
+            "test": ":versions:1.19.2:forge:test",
+            "package": ":versions:1.19.2:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "43.5.2"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "43.5.2",
+            "versionRange": "[43.5,44)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        }
+      }
+    },
+    "1.19.3": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.19.3",
+        "module": "versions/1.19.3/minecraft",
+        "versionRange": "[1.19.3,1.19.4)",
+        "javaTarget": 17,
+        "dataVersion": 3218,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.19.3/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.19.3:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.3/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.19.3:fabric:build",
+            "test": ":versions:1.19.3:fabric:test",
+            "package": ":versions:1.19.3:fabric:package",
+            "prepare": [
+              ":versions:1.19.3:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.76.1+1.19.3",
+            "versionRange": ">=0.76.1+1.19.3"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.19.3/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.19.3:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.3/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.19.3:forge:build",
+            "test": ":versions:1.19.3:forge:test",
+            "package": ":versions:1.19.3:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "44.1.23"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "44.1.23",
+            "versionRange": "[44.1,45)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        }
+      }
+    },
+    "1.19.4": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.19.4",
+        "module": "versions/1.19.4/minecraft",
+        "versionRange": "[1.19.4,1.20)",
+        "javaTarget": 17,
+        "dataVersion": 3337,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.19.4/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.19.4:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.4/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.19.4:fabric:build",
+            "test": ":versions:1.19.4:fabric:test",
+            "package": ":versions:1.19.4:fabric:package",
+            "prepare": [
+              ":versions:1.19.4:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.87.2+1.19.4",
+            "versionRange": ">=0.87.2+1.19.4"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.19.4/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.19.4:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.19.4/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.19.4:forge:build",
+            "test": ":versions:1.19.4:forge:test",
+            "package": ":versions:1.19.4:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "45.4.5"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "45.4.5",
+            "versionRange": "[45.4,46)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        }
+      }
+    },
+    "1.20": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.20",
+        "module": "versions/1.20/minecraft",
+        "versionRange": "[1.20,1.20.1)",
+        "javaTarget": 17,
+        "dataVersion": 3463,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.20/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.20:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.20:fabric:build",
+            "test": ":versions:1.20:fabric:test",
+            "package": ":versions:1.20:fabric:package",
+            "prepare": [
+              ":versions:1.20:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.83.0+1.20",
+            "versionRange": ">=0.83.0+1.20"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.20/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.20:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20:forge:build",
+            "test": ":versions:1.20:forge:test",
+            "package": ":versions:1.20:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "46.0.14"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "46.0.14",
+            "versionRange": "[46.0,47)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        }
+      }
+    },
+    "1.20.1": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.20.1",
+        "module": "versions/1.20.1/minecraft",
+        "versionRange": "[1.20.1,1.20.2)",
+        "javaTarget": 17,
+        "dataVersion": 3465,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.20.1/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.20.1:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.1/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.20.1:fabric:build",
+            "test": ":versions:1.20.1:fabric:test",
+            "package": ":versions:1.20.1:fabric:package",
+            "prepare": [
+              ":versions:1.20.1:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.10"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.10",
+            "versionRange": ">=0.16.10"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.92.13+1.20.1",
+            "versionRange": ">=0.92.13+1.20.1"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.20.1/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.20.1:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.1/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.1:forge:build",
+            "test": ":versions:1.20.1:forge:test",
+            "package": ":versions:1.20.1:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "47.4.32"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "47.4.32",
+            "versionRange": "[47.4,48)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.20.1/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.20.1:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.1/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.1:neoforge:build",
+            "test": ":versions:1.20.1:neoforge:test",
+            "package": ":versions:1.20.1:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "1.20.1-47.1.106"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev.legacyforge",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:forge",
+            "version": "1.20.1-47.1.106",
+            "versionRange": "[47.1.106,48)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "reobfJar"
+        }
+      }
+    },
+    "1.20.2": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.20.2",
+        "module": "versions/1.20.2/minecraft",
+        "versionRange": "[1.20.2,1.20.3)",
+        "javaTarget": 17,
+        "dataVersion": 3578,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.20.2/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.20.2:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.2/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.20.2:fabric:build",
+            "test": ":versions:1.20.2:fabric:test",
+            "package": ":versions:1.20.2:fabric:package",
+            "prepare": [
+              ":versions:1.20.2:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.91.6+1.20.2",
+            "versionRange": ">=0.91.6+1.20.2"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.20.2/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.20.2:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.2/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.2:forge:build",
+            "test": ":versions:1.20.2:forge:test",
+            "package": ":versions:1.20.2:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "48.1.0"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "48.1.0",
+            "versionRange": "[48.1,49)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.20.2/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.20.2:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.2/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.2:neoforge:build",
+            "test": ":versions:1.20.2:neoforge:test",
+            "package": ":versions:1.20.2:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "20.2.93"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "20.2.93",
+            "versionRange": "[20.2.93,)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.20.3": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.20.3",
+        "module": "versions/1.20.3/minecraft",
+        "versionRange": "[1.20.3,1.20.4)",
+        "javaTarget": 17,
+        "dataVersion": 3698,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.20.3/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.20.3:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.3/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.20.3:fabric:build",
+            "test": ":versions:1.20.3:fabric:test",
+            "package": ":versions:1.20.3:fabric:package",
+            "prepare": [
+              ":versions:1.20.3:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.91.1+1.20.3",
+            "versionRange": ">=0.91.1+1.20.3"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.20.3/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.20.3:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.3/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.3:forge:build",
+            "test": ":versions:1.20.3:forge:test",
+            "package": ":versions:1.20.3:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "49.0.2"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "49.0.2",
+            "versionRange": "[49.0,50)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.20.3/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.20.3:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.3/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.3:neoforge:build",
+            "test": ":versions:1.20.3:neoforge:test",
+            "package": ":versions:1.20.3:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "20.3.8-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "20.3.8-beta",
+            "versionRange": "[20.3.8-beta,)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.20.4": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.20.4",
+        "module": "versions/1.20.4/minecraft",
+        "versionRange": "[1.20.4,1.20.5)",
+        "javaTarget": 17,
+        "dataVersion": 3700,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.20.4/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.20.4:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.4/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.20.4:fabric:build",
+            "test": ":versions:1.20.4:fabric:test",
+            "package": ":versions:1.20.4:fabric:package",
+            "prepare": [
+              ":versions:1.20.4:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.97.3+1.20.4",
+            "versionRange": ">=0.97.3+1.20.4"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.20.4/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.20.4:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.4/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.4:forge:build",
+            "test": ":versions:1.20.4:forge:test",
+            "package": ":versions:1.20.4:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "49.2.13"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "49.2.13",
+            "versionRange": "[49.2,50)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar",
+          "mixinGradleVersion": "0.7.38"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.20.4/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.20.4:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.4/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.4:neoforge:build",
+            "test": ":versions:1.20.4:neoforge:test",
+            "package": ":versions:1.20.4:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "20.4.253"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "20.4.253",
+            "versionRange": "[20.4.253,)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.20.5": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.20.5",
+        "module": "versions/1.20.5/minecraft",
+        "versionRange": "[1.20.5,1.20.6)",
+        "javaTarget": 21,
+        "dataVersion": 3837,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.20.5/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.20.5:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.5/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.20.5:fabric:build",
+            "test": ":versions:1.20.5:fabric:test",
+            "package": ":versions:1.20.5:fabric:package",
+            "prepare": [
+              ":versions:1.20.5:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.97.8+1.20.5",
+            "versionRange": ">=0.97.8+1.20.5"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.20.5/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.20.5:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.5/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.5:neoforge:build",
+            "test": ":versions:1.20.5:neoforge:test",
+            "package": ":versions:1.20.5:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "20.5.21-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "20.5.21-beta",
+            "versionRange": "[20.5.21-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.20.6": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.20.6",
+        "module": "versions/1.20.6/minecraft",
+        "versionRange": "[1.20.6,1.21)",
+        "javaTarget": 21,
+        "dataVersion": 3839,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.20.6/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.20.6:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.6/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.20.6:fabric:build",
+            "test": ":versions:1.20.6:fabric:test",
+            "package": ":versions:1.20.6:fabric:package",
+            "prepare": [
+              ":versions:1.20.6:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.100.8+1.20.6",
+            "versionRange": ">=0.100.8+1.20.6"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.20.6/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.20.6:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.6/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.6:forge:build",
+            "test": ":versions:1.20.6:forge:test",
+            "package": ":versions:1.20.6:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "50.2.17"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "50.2.17",
+            "versionRange": "[50.2,51)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.20.6/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.20.6:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.20.6/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.20.6:neoforge:build",
+            "test": ":versions:1.20.6:neoforge:test",
+            "package": ":versions:1.20.6:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "20.6.144"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "20.6.144",
+            "versionRange": "[20.6.144,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21",
+        "module": "versions/1.21/minecraft",
+        "versionRange": "[1.21,1.21.1)",
+        "javaTarget": 21,
+        "dataVersion": 3953,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21:fabric:build",
+            "test": ":versions:1.21:fabric:test",
+            "package": ":versions:1.21:fabric:package",
+            "prepare": [
+              ":versions:1.21:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.102.0+1.21",
+            "versionRange": ">=0.102.0+1.21"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21:forge:build",
+            "test": ":versions:1.21:forge:test",
+            "package": ":versions:1.21:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "51.0.33"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "51.0.33",
+            "versionRange": "[51.0,51.1)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21:neoforge:build",
+            "test": ":versions:1.21:neoforge:test",
+            "package": ":versions:1.21:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.0.167"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.0.167",
+            "versionRange": "[21.0.167,21.1)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21.1": {
+      "supportTier": "primary",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.1",
+        "module": "versions/1.21.1/minecraft",
+        "versionRange": "[1.21.1,1.21.2)",
+        "javaTarget": 21,
+        "dataVersion": 3955,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.1/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.1:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.1/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.1:fabric:build",
+            "test": ":versions:1.21.1:fabric:test",
+            "package": ":versions:1.21.1:fabric:package",
+            "prepare": [
+              ":versions:1.21.1:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.5"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.5",
+            "versionRange": ">=0.16.5"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.116.10+1.21.1",
+            "versionRange": ">=0.116.10+1.21.1"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.1/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.1:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.1/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.1:forge:build",
+            "test": ":versions:1.21.1:forge:test",
+            "package": ":versions:1.21.1:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "52.1.20"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "52.1.20",
+            "versionRange": "[52.1,52.2)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.1/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.1:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.1/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.1:neoforge:build",
+            "test": ":versions:1.21.1:neoforge:test",
+            "package": ":versions:1.21.1:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.1.265"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.1.265",
+            "versionRange": "[21.1.265,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21.2": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.2",
+        "module": "versions/1.21.2/minecraft",
+        "versionRange": "[1.21.2,1.21.3)",
+        "javaTarget": 21,
+        "dataVersion": 4080,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.2/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.2:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.2/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.2:fabric:build",
+            "test": ":versions:1.21.2:fabric:test",
+            "package": ":versions:1.21.2:fabric:package",
+            "prepare": [
+              ":versions:1.21.2:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.7"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.7",
+            "versionRange": ">=0.16.7"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.106.1+1.21.2",
+            "versionRange": ">=0.106.1+1.21.2"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.2/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.2:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.2/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.2:neoforge:build",
+            "test": ":versions:1.21.2:neoforge:test",
+            "package": ":versions:1.21.2:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.2.1-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.2.1-beta",
+            "versionRange": "[21.2.1-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21.3": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.3",
+        "module": "versions/1.21.3/minecraft",
+        "versionRange": "[1.21.3,1.21.4)",
+        "javaTarget": 21,
+        "dataVersion": 4082,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.3/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.3:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.3/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.3:fabric:build",
+            "test": ":versions:1.21.3:fabric:test",
+            "package": ":versions:1.21.3:fabric:package",
+            "prepare": [
+              ":versions:1.21.3:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.8"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.8",
+            "versionRange": ">=0.16.8"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.114.1+1.21.3",
+            "versionRange": ">=0.114.1+1.21.3"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.3/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.3:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.3/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.3:forge:build",
+            "test": ":versions:1.21.3:forge:test",
+            "package": ":versions:1.21.3:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "53.1.16"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "53.1.16",
+            "versionRange": "[53.1,54)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.3/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.3:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.3/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.3:neoforge:build",
+            "test": ":versions:1.21.3:neoforge:test",
+            "package": ":versions:1.21.3:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.3.100"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.3.100",
+            "versionRange": "[21.3.100,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21.4": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.4",
+        "module": "versions/1.21.4/minecraft",
+        "versionRange": "[1.21.4,1.21.5)",
+        "javaTarget": 21,
+        "dataVersion": 4189,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.4/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.4:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.4/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.4:fabric:build",
+            "test": ":versions:1.21.4:fabric:test",
+            "package": ":versions:1.21.4:fabric:package",
+            "prepare": [
+              ":versions:1.21.4:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.9"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.9.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.9",
+            "versionRange": ">=0.16.9"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.119.4+1.21.4",
+            "versionRange": ">=0.119.4+1.21.4"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.4/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.4:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.4/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.4:forge:build",
+            "test": ":versions:1.21.4:forge:test",
+            "package": ":versions:1.21.4:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "54.1.22"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "mixinGradleVersion": "0.7.38",
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "54.1.22",
+            "versionRange": "[54.1,55)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.4/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.4:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.4/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.4:neoforge:build",
+            "test": ":versions:1.21.4:neoforge:test",
+            "package": ":versions:1.21.4:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.4.161"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.4.161",
+            "versionRange": "[21.4.161,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21.5": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.5",
+        "module": "versions/1.21.5/minecraft",
+        "versionRange": "[1.21.5,1.21.6)",
+        "javaTarget": 21,
+        "dataVersion": 4325,
+        "hostGraphicsBackend": "opengl"
+      },
+      "loaders": {
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.5/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.5:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.5/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.5:fabric:build",
+            "test": ":versions:1.21.5:fabric:test",
+            "package": ":versions:1.21.5:fabric:package",
+            "prepare": [
+              ":versions:1.21.5:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.16.10"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.10.5",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.16.10",
+            "versionRange": ">=0.16.10"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.128.2+1.21.5",
+            "versionRange": ">=0.128.2+1.21.5"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.5/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.5:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.5/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.5:forge:build",
+            "test": ":versions:1.21.5:forge:test",
+            "package": ":versions:1.21.5:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "55.1.18"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "55.1.18",
+            "versionRange": "[55.1,56)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        },
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.5/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.5:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.5/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.5:neoforge:build",
+            "test": ":versions:1.21.5:neoforge:test",
+            "package": ":versions:1.21.5:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.5.101"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.5.101",
+            "versionRange": "[21.5.101,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21.6": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.6",
+        "module": "versions/1.21.6/minecraft",
+        "versionRange": "[1.21.6,1.21.7)",
+        "javaTarget": 21,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4435
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.6/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.6:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.6/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.6:neoforge:build",
+            "test": ":versions:1.21.6:neoforge:test",
+            "package": ":versions:1.21.6:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.6.20-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.6.20-beta",
+            "versionRange": "[21.6.20-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.6/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.6:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.6/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.6:fabric:build",
+            "test": ":versions:1.21.6:fabric:test",
+            "package": ":versions:1.21.6:fabric:package",
+            "prepare": [
+              ":versions:1.21.6:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.13.6",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.128.2+1.21.6",
+            "versionRange": ">=0.128.2+1.21.6"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.6/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.6:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.6/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.6:forge:build",
+            "test": ":versions:1.21.6:forge:test",
+            "package": ":versions:1.21.6:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "56.0.9"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "56.0.9",
+            "versionRange": "[56.0,57)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        }
+      }
+    },
+    "1.21.7": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.7",
+        "module": "versions/1.21.7/minecraft",
+        "versionRange": "[1.21.7,1.21.8)",
+        "javaTarget": 21,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4438
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.7/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.7:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.7/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.7:neoforge:build",
+            "test": ":versions:1.21.7:neoforge:test",
+            "package": ":versions:1.21.7:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.7.25-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.7.25-beta",
+            "versionRange": "[21.7.25-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.7/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.7:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.7/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.7:fabric:build",
+            "test": ":versions:1.21.7:fabric:test",
+            "package": ":versions:1.21.7:fabric:package",
+            "prepare": [
+              ":versions:1.21.7:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.13.6",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.129.0+1.21.7",
+            "versionRange": ">=0.129.0+1.21.7"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.7/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.7:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.7/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.7:forge:build",
+            "test": ":versions:1.21.7:forge:test",
+            "package": ":versions:1.21.7:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "57.0.3"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "57.0.3",
+            "versionRange": "[57.0,58)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        }
+      }
+    },
+    "1.21.8": {
+      "supportTier": "active",
+      "defaultLoader": "fabric",
+      "minecraft": {
+        "version": "1.21.8",
+        "module": "versions/1.21.8/minecraft",
+        "versionRange": "[1.21.8,1.21.9)",
+        "javaTarget": 21,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4440
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.8/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.8:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.8/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.8:neoforge:build",
+            "test": ":versions:1.21.8:neoforge:test",
+            "package": ":versions:1.21.8:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.8.57"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.8.57",
+            "versionRange": "[21.8.57,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.8/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.8:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.8/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.8:fabric:build",
+            "test": ":versions:1.21.8:fabric:test",
+            "package": ":versions:1.21.8:fabric:package",
+            "prepare": [
+              ":versions:1.21.8:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.13.6",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.136.1+1.21.8",
+            "versionRange": ">=0.136.1+1.21.8"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.8/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.8:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.8/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.8:forge:build",
+            "test": ":versions:1.21.8:forge:test",
+            "package": ":versions:1.21.8:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "58.1.26"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "58.1.26",
+            "versionRange": "[58.1,59)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        }
+      }
+    },
+    "1.21.9": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "1.21.9",
+        "module": "versions/1.21.9/minecraft",
+        "versionRange": "[1.21.9,1.21.10)",
+        "javaTarget": 21,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4554
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.9/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.9:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.9/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.9:neoforge:build",
+            "test": ":versions:1.21.9:neoforge:test",
+            "package": ":versions:1.21.9:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.9.16-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.9.16-beta",
+            "versionRange": "[21.9.16-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.9/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.9:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.9/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.9:fabric:build",
+            "test": ":versions:1.21.9:fabric:test",
+            "package": ":versions:1.21.9:fabric:package",
+            "prepare": [
+              ":versions:1.21.9:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.13.6",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.134.1+1.21.9",
+            "versionRange": ">=0.134.1+1.21.9"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.9/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.9:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.9/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*-all.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.9:forge:build",
+            "test": ":versions:1.21.9:forge:test",
+            "package": ":versions:1.21.9:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "59.0.5"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "59.0.5",
+            "versionRange": "[59.0,60)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jarJar"
+        }
+      }
+    },
+    "1.21.10": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "1.21.10",
+        "module": "versions/1.21.10/minecraft",
+        "versionRange": "[1.21.10,1.21.11)",
+        "javaTarget": 21,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4556
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.10/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.10:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.10/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.10:neoforge:build",
+            "test": ":versions:1.21.10:neoforge:test",
+            "package": ":versions:1.21.10:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.10.64"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.10.64",
+            "versionRange": "[21.10.64,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.10/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.10:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.10/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.10:fabric:build",
+            "test": ":versions:1.21.10:fabric:test",
+            "package": ":versions:1.21.10:fabric:package",
+            "prepare": [
+              ":versions:1.21.10:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.13.6",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.138.4+1.21.10",
+            "versionRange": ">=0.138.4+1.21.10"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.10/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.10:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.10/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.10:forge:build",
+            "test": ":versions:1.21.10:forge:test",
+            "package": ":versions:1.21.10:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "60.1.18"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "6.0.54",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "60.1.18",
+            "versionRange": "[60.1,61)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "1.21.11": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "1.21.11",
+        "module": "versions/1.21.11/minecraft",
+        "versionRange": "[1.21.11,26.1)",
+        "javaTarget": 21,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4671
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/1.21.11/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:1.21.11:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.11/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.11:neoforge:build",
+            "test": ":versions:1.21.11:neoforge:test",
+            "package": ":versions:1.21.11:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "21.11.48"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "21.11.48",
+            "versionRange": "[21.11.48,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/1.21.11/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:1.21.11:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.11/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:1.21.11:fabric:build",
+            "test": ":versions:1.21.11:fabric:test",
+            "package": ":versions:1.21.11:fabric:package",
+            "prepare": [
+              ":versions:1.21.11:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "fabric-loom",
+            "version": "1.13.6",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.141.7+1.21.11",
+            "versionRange": ">=0.141.7+1.21.11"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "remapJar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/1.21.11/forge",
+          "provider": "forge",
+          "projectPath": ":versions:1.21.11:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/1.21.11/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:1.21.11:forge:build",
+            "test": ":versions:1.21.11:forge:test",
+            "package": ":versions:1.21.11:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "61.2.7"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "61.2.7",
+            "versionRange": "[61.2,62)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "26.1": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "26.1",
+        "module": "versions/26.1/minecraft",
+        "versionRange": "[26.1,26.1.1)",
+        "javaTarget": 25,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4786
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/26.1/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:26.1:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.1:neoforge:build",
+            "test": ":versions:26.1:neoforge:test",
+            "package": ":versions:26.1:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "26.1.0.19-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "26.1.0.19-beta",
+            "versionRange": "[26.1.0.19-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/26.1/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:26.1:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:26.1:fabric:build",
+            "test": ":versions:26.1:fabric:test",
+            "package": ":versions:26.1:fabric:package",
+            "prepare": [
+              ":versions:26.1:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "net.fabricmc.fabric-loom",
+            "version": "1.20.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.145.1+26.1",
+            "versionRange": ">=0.145.1+26.1"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "jar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/26.1/forge",
+          "provider": "forge",
+          "projectPath": ":versions:26.1:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.1:forge:build",
+            "test": ":versions:26.1:forge:test",
+            "package": ":versions:26.1:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "62.0.9"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "62.0.9",
+            "versionRange": "[62.0,63)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "26.1.1": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "26.1.1",
+        "module": "versions/26.1.1/minecraft",
+        "versionRange": "[26.1.1,26.1.2)",
+        "javaTarget": 25,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4788
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/26.1.1/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:26.1.1:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1.1/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.1.1:neoforge:build",
+            "test": ":versions:26.1.1:neoforge:test",
+            "package": ":versions:26.1.1:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "26.1.1.15-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "26.1.1.15-beta",
+            "versionRange": "[26.1.1.15-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/26.1.1/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:26.1.1:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1.1/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:26.1.1:fabric:build",
+            "test": ":versions:26.1.1:fabric:test",
+            "package": ":versions:26.1.1:fabric:package",
+            "prepare": [
+              ":versions:26.1.1:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "net.fabricmc.fabric-loom",
+            "version": "1.20.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.145.4+26.1.1",
+            "versionRange": ">=0.145.4+26.1.1"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "jar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/26.1.1/forge",
+          "provider": "forge",
+          "projectPath": ":versions:26.1.1:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1.1/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.1.1:forge:build",
+            "test": ":versions:26.1.1:forge:test",
+            "package": ":versions:26.1.1:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "63.0.2"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "63.0.2",
+            "versionRange": "[63.0,64)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "26.1.2": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "26.1.2",
+        "module": "versions/26.1.2/minecraft",
+        "versionRange": "[26.1.2,26.2)",
+        "javaTarget": 25,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4790
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/26.1.2/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:26.1.2:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1.2/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.1.2:neoforge:build",
+            "test": ":versions:26.1.2:neoforge:test",
+            "package": ":versions:26.1.2:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "26.1.2.130"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "26.1.2.130",
+            "versionRange": "[26.1.2.130,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/26.1.2/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:26.1.2:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1.2/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:26.1.2:fabric:build",
+            "test": ":versions:26.1.2:fabric:test",
+            "package": ":versions:26.1.2:fabric:package",
+            "prepare": [
+              ":versions:26.1.2:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "net.fabricmc.fabric-loom",
+            "version": "1.20.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.155.5+26.1.2",
+            "versionRange": ">=0.155.5+26.1.2"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "jar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/26.1.2/forge",
+          "provider": "forge",
+          "projectPath": ":versions:26.1.2:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.1.2/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.1.2:forge:build",
+            "test": ":versions:26.1.2:forge:test",
+            "package": ":versions:26.1.2:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "64.1.9"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "64.1.9",
+            "versionRange": "[64.1,65)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "26.2": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "26.2",
+        "module": "versions/26.2/minecraft",
+        "versionRange": "[26.2,26.3)",
+        "javaTarget": 25,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 4903
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/26.2/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:26.2:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.2/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.2:neoforge:build",
+            "test": ":versions:26.2:neoforge:test",
+            "package": ":versions:26.2:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "26.2.0.95"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "26.2.0.95",
+            "versionRange": "[26.2.0.95,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/26.2/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:26.2:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.2/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:26.2:fabric:build",
+            "test": ":versions:26.2:fabric:test",
+            "package": ":versions:26.2:fabric:package",
+            "prepare": [
+              ":versions:26.2:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "net.fabricmc.fabric-loom",
+            "version": "1.20.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.161.2+26.2",
+            "versionRange": ">=0.161.2+26.2"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "jar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/26.2/forge",
+          "provider": "forge",
+          "projectPath": ":versions:26.2:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.2/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.2:forge:build",
+            "test": ":versions:26.2:forge:test",
+            "package": ":versions:26.2:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "65.1.11"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "65.1.11",
+            "versionRange": "[65.1,66)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "26.3": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "26.3",
+        "module": "versions/26.3/minecraft",
+        "versionRange": "[26.3,26.4)",
+        "javaTarget": 25,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 5023
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/26.3/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:26.3:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.3/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.3:neoforge:build",
+            "test": ":versions:26.3:neoforge:test",
+            "package": ":versions:26.3:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "26.3.0.103"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "26.3.0.103",
+            "versionRange": "[26.3.0.103,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/26.3/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:26.3:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.3/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:26.3:fabric:build",
+            "test": ":versions:26.3:fabric:test",
+            "package": ":versions:26.3:fabric:package",
+            "prepare": [
+              ":versions:26.3:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "net.fabricmc.fabric-loom",
+            "version": "1.20.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.170.0+26.3",
+            "versionRange": ">=0.170.0+26.3"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "jar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/26.3/forge",
+          "provider": "forge",
+          "projectPath": ":versions:26.3:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.3/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.3:forge:build",
+            "test": ":versions:26.3:forge:test",
+            "package": ":versions:26.3:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "66.1.14"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "66.1.14",
+            "versionRange": "[66.1,67)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "26.4": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "26.4",
+        "module": "versions/26.4/minecraft",
+        "versionRange": "[26.4,26.4.1)",
+        "javaTarget": 25,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 5136
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/26.4/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:26.4:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.4/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.4:neoforge:build",
+            "test": ":versions:26.4:neoforge:test",
+            "package": ":versions:26.4:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "26.4.0.34-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "26.4.0.34-beta",
+            "versionRange": "[26.4.0.34-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/26.4/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:26.4:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.4/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:26.4:fabric:build",
+            "test": ":versions:26.4:fabric:test",
+            "package": ":versions:26.4:fabric:package",
+            "prepare": [
+              ":versions:26.4:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "net.fabricmc.fabric-loom",
+            "version": "1.20.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.169.4+26.4",
+            "versionRange": ">=0.169.4+26.4"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "jar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/26.4/forge",
+          "provider": "forge",
+          "projectPath": ":versions:26.4:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.4/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.4:forge:build",
+            "test": ":versions:26.4:forge:test",
+            "package": ":versions:26.4:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "67.0.8"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "67.0.8",
+            "versionRange": "[67.0,68)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    },
+    "26.4.1": {
+      "supportTier": "active",
+      "defaultLoader": "neoforge",
+      "minecraft": {
+        "version": "26.4.1",
+        "module": "versions/26.4.1/minecraft",
+        "versionRange": "[26.4.1,26.4.2)",
+        "javaTarget": 25,
+        "hostGraphicsBackend": "opengl",
+        "dataVersion": 5141
+      },
+      "loaders": {
+        "neoforge": {
+          "displayName": "NeoForge",
+          "module": "versions/26.4.1/neoforge",
+          "provider": "neoforge",
+          "projectPath": ":versions:26.4.1:neoforge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.4.1/neoforge/build/libs",
+            "pattern": "rtx-remix-renderer-neoforge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-neoforge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.4.1:neoforge:build",
+            "test": ":versions:26.4.1:neoforge:test",
+            "package": ":versions:26.4.1:neoforge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.neoforged",
+            "name": "NeoForge",
+            "version": "26.4.1.7-beta"
+          },
+          "gradlePlugin": {
+            "id": "net.neoforged.moddev",
+            "version": "2.0.148",
+            "repository": "https://plugins.gradle.org/m2/"
+          },
+          "loader": {
+            "coordinate": "net.neoforged:neoforge",
+            "version": "26.4.1.7-beta",
+            "versionRange": "[26.4.1.7-beta,)"
+          },
+          "metadataFile": "META-INF/neoforge.mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-neoforge",
+          "packageSourceTask": "jar"
+        },
+        "fabric": {
+          "displayName": "Fabric",
+          "module": "versions/26.4.1/fabric",
+          "provider": "fabric",
+          "projectPath": ":versions:26.4.1:fabric",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.4.1/fabric/build/libs",
+            "pattern": "rtx-remix-renderer-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-fabric.jar",
+          "builtinResourcePack": "fabric",
+          "gradle": {
+            "build": ":versions:26.4.1:fabric:build",
+            "test": ":versions:26.4.1:fabric:test",
+            "package": ":versions:26.4.1:fabric:package",
+            "prepare": [
+              ":versions:26.4.1:fabric:stageFabricApi"
+            ]
+          },
+          "prism": {
+            "uid": "net.fabricmc.fabric-loader",
+            "name": "Fabric Loader",
+            "version": "0.20.1"
+          },
+          "gradlePlugin": {
+            "id": "net.fabricmc.fabric-loom",
+            "version": "1.20.2",
+            "repository": "https://maven.fabricmc.net/"
+          },
+          "loader": {
+            "coordinate": "net.fabricmc:fabric-loader",
+            "version": "0.20.1",
+            "versionRange": ">=0.20.1"
+          },
+          "api": {
+            "coordinate": "net.fabricmc.fabric-api:fabric-api",
+            "version": "0.170.1+26.4.1",
+            "versionRange": ">=0.170.1+26.4.1"
+          },
+          "metadataFile": "fabric.mod.json",
+          "archiveBaseName": "rtx-remix-renderer",
+          "packageSourceTask": "jar"
+        },
+        "forge": {
+          "displayName": "Forge",
+          "module": "versions/26.4.1/forge",
+          "provider": "forge",
+          "projectPath": ":versions:26.4.1:forge",
+          "supportTier": "active",
+          "developmentArtifact": {
+            "directory": "versions/26.4.1/forge/build/libs",
+            "pattern": "rtx-remix-renderer-forge-*.jar"
+          },
+          "installedJar": "rtx-remix-renderer-forge.jar",
+          "builtinResourcePack": "mod_resources",
+          "gradle": {
+            "build": ":versions:26.4.1:forge:build",
+            "test": ":versions:26.4.1:forge:test",
+            "package": ":versions:26.4.1:forge:package",
+            "prepare": []
+          },
+          "prism": {
+            "uid": "net.minecraftforge",
+            "name": "Forge",
+            "version": "68.0.4"
+          },
+          "gradlePlugin": {
+            "id": "net.minecraftforge.gradle",
+            "version": "7.0.17",
+            "repository": "https://maven.minecraftforge.net/"
+          },
+          "loader": {
+            "coordinate": "net.minecraftforge:forge",
+            "version": "68.0.4",
+            "versionRange": "[68.0,69)"
+          },
+          "metadataFile": "META-INF/mods.toml",
+          "archiveBaseName": "rtx-remix-renderer-forge",
+          "packageSourceTask": "jar"
+        }
+      }
+    }
+  }
+}

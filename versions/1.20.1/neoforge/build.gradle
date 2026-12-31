@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+// Before the shared module script, which looks up the reobfJar task this creates.
+def targetState = gradle.ext.targetState
+legacyForge.enable {
+    neoForgeVersion = targetState.loaders.neoforge.loader.version
+}
+apply from: rootProject.file('gradle/loader-module.gradle')
+
+def isSingleArchJar = archProperty != null
+logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
+        (isSingleArchJar ? ' (single-arch JAR mode)' : ' (fat JAR)'))
+
+legacyForge {
+    accessTransformers.from(
+            file('src/main/resources/META-INF/accesstransformer.cfg'))
+    runs {
+        client {
+            client()
+            gameDirectory = rootProject.file('run')
+        }
+    }
+    mods {
+        rtx_remix_renderer {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+tasks.named('createMinecraftArtifacts') {
+    toolsJavaExecutable = javaToolchains.launcherFor(java.toolchain).map {
+        it.executablePath.asFile.absolutePath
+    }
+}
+
+// NeoForge runs these versions under SRG names, so the refmap ships and the JAR is reobfuscated.
+mixin {
+    add sourceSets.main, 'rtx-remix-renderer-refmap.json'
+    config 'rtx-remix-renderer.mixins.json'
+    config 'rtx-remix-renderer.vanilla-section.mixins.json'
+    config 'rtx-remix-renderer.neoforge.mixins.json'
+    config 'rtx-remix-renderer.neoforge-quick-play.mixins.json'
+}
+
+dependencies {
+    implementation jarJar('io.github.llamalad7:mixinextras-forge') {
+        version {
+            strictly '[0.4.1,0.5)'
+            prefer '0.4.1'
+        }
+    }
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    testImplementation files(sourceSets.main.compileClasspath)
+    testRuntimeOnly files(sourceSets.main.runtimeClasspath)
+    testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+}
+
+test {
+    // These tests instantiate Forge-patched Minecraft classes without a game
+    // bootstrap. The canonical behavior is covered by the root suite; Forge's
+    // adapter suite must not pretend an uninitialized registry/config is a
+    // valid client environment.
+    exclude '**/RemixBlockDamagePassTest.class'
+    exclude '**/BlockLightRuleManagerTest.class'
+}
+
+jar {
+    manifest {
+        attributes(
+            'Implementation-Title': 'RTX Remix for Minecraft (NeoForge)',
+            'Implementation-Version': resolvedBuildVersion,
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,'
+                    + 'rtx-remix-renderer.vanilla-section.mixins.json,'
+                    + 'rtx-remix-renderer.neoforge.mixins.json,'
+                    + 'rtx-remix-renderer.neoforge-quick-play.mixins.json'
+        )
+    }
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+    from(rootProject.file('NOTICE')) {
+        into 'META-INF'
+    }
+    from(rootProject.file('THIRD_PARTY_NOTICES.md')) {
+        into 'META-INF'
+    }
+}
+
+verifyPackageJarTask.configure {
+    doLast {
+        def zip = new java.util.zip.ZipFile(packageJarArchive.get().asFile)
+        try {
+            def entries = zip.entries().toList()*.name
+            [
+                'META-INF/jarjar/metadata.json',
+                'META-INF/LICENSE',
+                'META-INF/NOTICE',
+                'META-INF/THIRD_PARTY_NOTICES.md',
+                'rtx-remix-renderer-refmap.json',
+                'rtx-remix-renderer.mixins.json',
+                'rtx-remix-renderer.vanilla-section.mixins.json',
+                'rtx-remix-renderer.neoforge.mixins.json'
+            ].each { name ->
+                if (!entries.contains(name)) {
+                    throw new GradleException("NeoForge package is missing ${name}")
+                }
+            }
+            if (!entries.any {
+                it.startsWith('META-INF/jarjar/mixinextras-forge-') && it.endsWith('.jar')
+            }) {
+                throw new GradleException('NeoForge package is missing the nested MixinExtras runtime')
+            }
+            String refmap = zip.getInputStream(
+                    zip.getEntry('rtx-remix-renderer-refmap.json')).getText('UTF-8')
+            if (!(refmap =~ /"runTick": "[^"]*m_\d+_/)) {
+                throw new GradleException('The mixin refmap does not map runTick to its SRG name')
+            }
+        } finally {
+            zip.close()
+        }
+    }
+}

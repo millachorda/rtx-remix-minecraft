@@ -1,0 +1,173 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+buildscript {
+    def modulePath = rootProject.relativePath(project.projectDir).replace('\\', '/')
+    def loaderEntry = gradle.ext.targetState.loaders.find { loaderId, candidate ->
+        candidate.projectPath == project.path && candidate.module == modulePath
+    }
+    if (loaderEntry == null) {
+        throw new GradleException(
+                "Project ${project.path} has no matching loader declaration")
+    }
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    dependencies {
+        classpath "org.spongepowered:mixingradle:" +
+                loaderEntry.value.mixinGradleVersion
+    }
+}
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle'
+}
+apply plugin: 'org.spongepowered.mixin'
+jarJar.enable()
+apply from: rootProject.file('gradle/loader-module.gradle')
+
+// Forge's development module must expose classes and resources from one root.
+// Separate roots make Forge's module layer lose Java type identity across them.
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourceSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
+def forgeVersion = loaderState.loader.version
+def isSingleArchJar = archProperty != null
+logger.lifecycle("Build target arches: ${buildArches.join(', ')}" +
+        (isSingleArchJar ? ' (single-arch JAR mode)' : ' (fat JAR)'))
+
+minecraft {
+    mappings channel: 'official', version: minecraftVersion
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    runs {
+        configureEach {
+            workingDirectory rootProject.file('run')
+        }
+        client {
+            mods {
+                rtx_remix_renderer {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'rtx-remix-renderer-refmap.json'
+    config 'rtx-remix-renderer.mixins.json'
+    config 'rtx-remix-renderer.vanilla-section.mixins.json'
+    config 'rtx-remix-renderer.forge.mixins.json'
+}
+
+repositories {
+    maven {
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}"
+    implementation jarJar('io.github.llamalad7:mixinextras-forge:0.4.1') {
+        jarJar.ranged(it, '[0.4.1,0.5)')
+    }
+    // Minecraft ships JOML from 1.19.3 on; the renderer needs it in every version.
+    implementation jarJar('org.joml:joml:1.10.5') {
+        jarJar.ranged(it, '[1.10.5,1.11)')
+    }
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.4.1'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    testRuntimeOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+}
+
+test {
+    // These tests instantiate Forge-patched Minecraft classes without a game
+    // bootstrap. The canonical behavior is covered by the root suite; Forge's
+    // adapter suite must not pretend an uninitialized registry/config is a
+    // valid client environment.
+    exclude '**/RemixBlockDamagePassTest.class'
+    exclude '**/BlockLightRuleManagerTest.class'
+}
+
+jar {
+    manifest {
+        attributes(
+            'Implementation-Title': 'RTX Remix for Minecraft (Forge)',
+            'Implementation-Version': resolvedBuildVersion,
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,'
+                    + 'rtx-remix-renderer.vanilla-section.mixins.json,'
+                    + 'rtx-remix-renderer.forge.mixins.json'
+        )
+    }
+}
+
+// Forge runs these versions under SRG names, so the refmap ships and the JAR is reobfuscated.
+reobf {
+    jarJar {}
+}
+tasks.named('packageJar') {
+    dependsOn 'reobfJarJar'
+}
+
+tasks.named('jarJar') {
+    finalizedBy 'reobfJarJar'
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+    from(rootProject.file('NOTICE')) {
+        into 'META-INF'
+    }
+    from(rootProject.file('THIRD_PARTY_NOTICES.md')) {
+        into 'META-INF'
+    }
+}
+
+verifyPackageJarTask.configure {
+    doLast {
+        def zip = new java.util.zip.ZipFile(packageJarArchive.get().asFile)
+        try {
+            def entries = zip.entries().toList()*.name
+            [
+                'META-INF/jarjar/metadata.json',
+                'META-INF/LICENSE',
+                'META-INF/NOTICE',
+                'META-INF/THIRD_PARTY_NOTICES.md',
+                'rtx-remix-renderer-refmap.json',
+                'rtx-remix-renderer.mixins.json',
+                'rtx-remix-renderer.vanilla-section.mixins.json',
+                "rtx-remix-renderer.forge.mixins.json"
+            ].each { name ->
+                if (!entries.contains(name)) {
+                    throw new GradleException("Forge package is missing ${name}")
+                }
+            }
+            ['mixinextras-forge-', 'joml-'].each { library ->
+                if (!entries.any {
+                    it.startsWith("META-INF/jarjar/${library}") && it.endsWith('.jar')
+                }) {
+                    throw new GradleException("Forge package is missing the nested ${library} runtime")
+                }
+            }
+            String refmap = zip.getInputStream(
+                    zip.getEntry('rtx-remix-renderer-refmap.json')).getText('UTF-8')
+            if (!(refmap =~ /"runTick": "[^"]*m_\d+_/)) {
+                throw new GradleException('The mixin refmap does not map runTick to its SRG name')
+            }
+        } finally {
+            zip.close()
+        }
+    }
+}
+
+tasks.named('build') {
+    // The development installer selects JarJar's runnable `-all.jar`; keep it
+    // part of the conventional build lifecycle so a launch cannot reuse a
+    // stale artifact that predates the current classes.
+    dependsOn 'jarJar'
+}

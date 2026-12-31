@@ -1,0 +1,62 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.nvidia.rtxremix.minecraft.mixin;
+
+import com.nvidia.rtxremix.minecraft.terrain.capture.CompileTaskRegionClaim;
+import com.nvidia.rtxremix.minecraft.terrain.capture.RegionSnapshotRelease;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import net.minecraft.client.renderer.SectionBufferBuilderPack;
+import net.minecraft.client.renderer.chunk.RenderSectionRegion;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+
+/**
+ * The section compile task: releases its region snapshot exactly when nothing can read it
+ * any more.
+ *
+ * <p>{@link CompileTaskRegionClaim} decides the owner. A worker that enters {@code doTask}
+ * first owns the region and releases it when {@code doTask} returns, whichever branch vanilla
+ * takes; {@code cancel} on the render thread then merely flags the task. A task cancelled
+ * before any worker entered {@code doTask}, which covers {@code SectionRenderDispatcher}'s
+ * queue clear and dispose since both cancel every queued task, is released by the canceller,
+ * and a worker that polls it afterwards returns {@code CANCELLED} without reading the region.
+ */
+@Mixin(targets = "net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$RebuildTask")
+public abstract class RebuildTaskMixin {
+
+    @Shadow
+    @Final
+    private RenderSectionRegion region;
+
+    private final CompileTaskRegionClaim rtxremix$regionClaim = new CompileTaskRegionClaim();
+
+    @Inject(method = "doTask", at = @At("HEAD"), cancellable = true)
+    private void rtxremix$claimRegionForRun(
+            SectionBufferBuilderPack buffers,
+            CallbackInfoReturnable<SectionRenderDispatcher.SectionTaskResult> cir) {
+        if (!rtxremix$regionClaim.tryBeginRun()) {
+            cir.setReturnValue(SectionRenderDispatcher.SectionTaskResult.CANCELLED);
+        }
+    }
+
+    @Inject(method = "cancel", at = @At("TAIL"))
+    private void rtxremix$releaseUnrunRegion(CallbackInfo ci) {
+        if (rtxremix$regionClaim.tryClaimUnrun()) {
+            ((RegionSnapshotRelease) region).rtxremix$release();
+        }
+    }
+
+    @Inject(method = "doTask", at = @At("RETURN"))
+    private void rtxremix$releaseRegion(
+            SectionBufferBuilderPack buffers, CallbackInfoReturnable<?> cir) {
+        ((RegionSnapshotRelease) region).rtxremix$release();
+    }
+}

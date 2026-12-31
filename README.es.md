@@ -1,0 +1,93 @@
+# RTX Remix para Minecraft
+
+*[Read it in English](README.md)*
+
+Trazado de rayos en tiempo real para Minecraft Java, con Fabric, Forge y NeoForge. El código cubre 34 versiones, de la 1.18 a la 26.4.1. El instalador ofrece las que ya han pasado una comprobación en el juego. Funciona con NVIDIA RTX Remix.
+
+![Una aldea del desierto de noche, iluminada solo por sus antorchas](docs/images/village-night-rtx.jpg)
+
+Es una adaptación hecha por la comunidad del proyecto [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft) de NVIDIA. No la hacen ni la respaldan NVIDIA, Mojang ni Microsoft. Es gratis y siempre lo será.
+
+| Minecraft | Con RTX Remix |
+|---|---|
+| ![La aldea sin RTX](docs/images/village-night-vanilla.jpg) | ![La aldea con RTX](docs/images/village-night-rtx.jpg) |
+| ![El lago sin RTX](docs/images/lake-day-vanilla.jpg) | ![El lago con RTX](docs/images/lake-day-rtx.jpg) |
+
+## Instalar
+
+1. Abre una vez el launcher oficial de Minecraft y ciérralo.
+2. Descarga `RTX-Remix-Installer.jar` de la [última versión](https://github.com/millachorda/rtx-remix-minecraft/releases/latest) y ábrelo. Necesita Java 8 o más nuevo. Si no pasa nada con doble clic, usa `java -jar RTX-Remix-Installer.jar`.
+3. Marca las versiones que quieras y pulsa **Instalar**.
+4. Abre el launcher y elige el perfil nuevo **RTX Remix**.
+
+Cada versión tiene su propio perfil y carpeta: no toca tus mundos ni tus otros mods. Desde la misma ventana se actualiza y se desinstala, y al desinstalar se conservan tus mundos, capturas y ajustes. El instalador descarga lo que elijas: unos 480 MB la primera vez y unos 2 MB por cada versión más.
+
+## Qué necesitas
+
+- Windows 10 u 11.
+- Para RTX completo, una GeForce RTX serie 30 o más nueva, con un controlador reciente.
+- Radeon RX 6000 o más nuevas e Intel Arc se aceptan como experimentales, sin DLSS. Nadie lo ha confirmado todavía: cuéntanos cómo te va.
+- En cualquier otra gráfica, y en macOS o Linux, el mod está hecho para apagarse y dejar Minecraft normal.
+- Unos 2 GB de disco por versión, y 16 GB de memoria recomendados.
+
+## Teclas
+
+| Tecla | Qué hace |
+|---|---|
+| F9 | Abre los ajustes de RTX Remix en una ventana sobre el juego |
+| F8 | Enciende y apaga RTX |
+| G | Enciende y apaga las luces de los objetos en la mano |
+
+Las tres se pueden cambiar en los Controles de Minecraft.
+
+## Versiones
+
+| Minecraft | Fabric | Forge | NeoForge |
+|---|---|---|---|
+| 26.4.1 | Compilada | Compilada | Compilada |
+| 26.4 | Compilada | Compilada | Compilada |
+| 26.3 | Compilada | Probada en el juego | Probada en el juego |
+| 26.2 | Compilada | Compilada | Compilada |
+| 26.1.2 | Probada en el juego | Probada en el juego | Compilada |
+| 26.1.1 | Probada en el juego | Probada en el juego | Compilada |
+| 26.1 | Compilada | Compilada | Compilada |
+| 1.21.11 | Probada en el juego | Probada en el juego | Compilada |
+| 1.21.10 | Probada en el juego | Probada en el juego | Compilada |
+| 1.21.9 | Compilada | Compilada | Compilada |
+| 1.21.8 | Compilada | Compilada | Compilada |
+| 1.21.7 | Compilada | Compilada | Compilada |
+| 1.21.6 | Compilada | Compilada | Compilada |
+| 1.21.5 | Compilada | Compilada | Compilada |
+| 1.21.4 | Compilada | Compilada | Compilada |
+| 1.21.3 | Compilada | Compilada | Compilada |
+| 1.21.2 | Compilada | - | Compilada |
+| 1.21.1 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 1.21 | Probada en el juego | Compilada | Probada en el juego |
+| 1.20.6 | Compilada | Compilada | Compilada |
+| 1.20.5 | Compilada | - | Compilada |
+| 1.20.4 | Compilada | Compilada | Compilada |
+| 1.20.3 | Compilada | Compilada | Compilada |
+| 1.20.2 | Compilada | Compilada | Compilada |
+| 1.20.1 | Compilada | Compilada | Compilada |
+| 1.20 | Compilada | Compilada | - |
+| 1.19.4 | Compilada | Compilada | - |
+| 1.19.3 | Compilada | Compilada | - |
+| 1.19.2 | Compilada | Compilada | - |
+| 1.19.1 | Compilada | Compilada | - |
+| 1.19 | Compilada | Compilada | - |
+| 1.18.2 | Compilada | Compilada | - |
+| 1.18.1 | Compilada | Compilada | - |
+| 1.18 | Compilada | Compilada | - |
+
+*Probada en el juego*: se ha abierto justo ese archivo en una RTX 5070, ha entrado en un mundo, lo ha dibujado de día, de noche y sin RTX, y se ha cerrado bien. No es una partida completa. *Compilada*: compila y pasa sus pruebas automáticas, pero todavía no ha pasado esa comprobación en el juego, así que el instalador la muestra como "pronto".
+
+## Límites conocidos
+
+- La primera vez que entras en un mundo el juego se puede congelar varios segundos, mientras la gráfica prepara sus sombreadores.
+- Los atardeceres todavía salen demasiado claros.
+- Se ha probado poco junto a otros mods. Los que cambian los gráficos seguramente choquen con este.
+- Antes de la 1.19.4 no hay luces de entidades decorativas, porque Minecraft no las tenía.
+
+## Licencia
+
+Apache 2.0, como el proyecto original. Mira [LICENSE](LICENSE), [NOTICE](NOTICE) y [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
