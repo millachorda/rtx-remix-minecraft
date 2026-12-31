@@ -8,14 +8,16 @@ Real-time path tracing for Minecraft Java Edition, with Fabric, Forge and NeoFor
 
 This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft). It is not made or endorsed by NVIDIA, Mojang or Microsoft. It is free, and always will be.
 
-| Minecraft | With RTX Remix |
-|---|---|
-| ![The village without RTX](docs/images/village-night-vanilla.jpg) | ![The village with RTX](docs/images/village-night-rtx.jpg) |
-| ![The lake without RTX](docs/images/lake-day-vanilla.jpg) | ![The lake with RTX](docs/images/lake-day-rtx.jpg) |
+<table>
+<tr><th>Minecraft</th><th>With RTX Remix</th></tr>
+<tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="The village without RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="The village with RTX" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/lake-day-vanilla.jpg" alt="The lake without RTX" width="100%"></td><td width="50%"><img src="docs/images/lake-day-rtx.jpg" alt="The lake with RTX" width="100%"></td></tr>
+</table>
 
-| ![Stained glass reflected in a water channel, in a room built for the photo](docs/images/stained-glass.jpg) | ![A desert village by torchlight](docs/images/village-night-2.jpg) |
-|---|---|
-| ![Red hills reflected in a lake](docs/images/reflections.jpg) | ![The village by day](docs/images/village-day-rtx.jpg) |
+<table>
+<tr><td width="50%"><img src="docs/images/stained-glass.jpg" alt="Stained glass reflected in a water channel, in a room built for the photo" width="100%"></td><td width="50%"><img src="docs/images/village-night-2.jpg" alt="A desert village by torchlight" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/reflections.jpg" alt="Red hills reflected in a lake" width="100%"></td><td width="50%"><img src="docs/images/village-day-rtx.jpg" alt="The village by day" width="100%"></td></tr>
+</table>
 
 All screenshots are from the game, on an RTX 5070.
 

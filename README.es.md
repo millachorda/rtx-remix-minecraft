@@ -8,14 +8,16 @@ Trazado de rayos en tiempo real para Minecraft Java, con Fabric, Forge y NeoForg
 
 Es una adaptación hecha por la comunidad del proyecto [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft) de NVIDIA. No la hacen ni la respaldan NVIDIA, Mojang ni Microsoft. Es gratis y siempre lo será.
 
-| Minecraft | Con RTX Remix |
-|---|---|
-| ![La aldea sin RTX](docs/images/village-night-vanilla.jpg) | ![La aldea con RTX](docs/images/village-night-rtx.jpg) |
-| ![El lago sin RTX](docs/images/lake-day-vanilla.jpg) | ![El lago con RTX](docs/images/lake-day-rtx.jpg) |
+<table>
+<tr><th>Minecraft</th><th>Con RTX Remix</th></tr>
+<tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="La aldea sin RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="La aldea con RTX" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/lake-day-vanilla.jpg" alt="El lago sin RTX" width="100%"></td><td width="50%"><img src="docs/images/lake-day-rtx.jpg" alt="El lago con RTX" width="100%"></td></tr>
+</table>
 
-| ![Vidrieras reflejadas en un canal de agua, en una sala construida para la foto](docs/images/stained-glass.jpg) | ![Una aldea del desierto a la luz de las antorchas](docs/images/village-night-2.jpg) |
-|---|---|
-| ![Montes rojos reflejados en un lago](docs/images/reflections.jpg) | ![La aldea de día](docs/images/village-day-rtx.jpg) |
+<table>
+<tr><td width="50%"><img src="docs/images/stained-glass.jpg" alt="Vidrieras reflejadas en un canal de agua, en una sala construida para la foto" width="100%"></td><td width="50%"><img src="docs/images/village-night-2.jpg" alt="Una aldea del desierto a la luz de las antorchas" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/reflections.jpg" alt="Montes rojos reflejados en un lago" width="100%"></td><td width="50%"><img src="docs/images/village-day-rtx.jpg" alt="La aldea de día" width="100%"></td></tr>
+</table>
 
 Todas las capturas son del juego, en una RTX 5070.
 
