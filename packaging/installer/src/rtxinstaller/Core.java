@@ -85,6 +85,8 @@ final class Core {
     /** Has most of the third-party libraries, at the same path as in the loaders' own servers. */
     private static final String MAVEN_CENTRAL = "https://repo1.maven.org/maven2/";
     private static final int ATTEMPTS = 3;
+    /** Names the Fabric API this installer put among the player's mods. */
+    private static final String OUR_API = ".rtx-remix-fabric-api";
     private static final String FINISHED = "rtx-remix-installed";
     private static final int CONNECTIONS = 6;
     private static final long LARGE_BYTES = 32L << 20;
@@ -614,28 +616,33 @@ final class Core {
         return profiles;
     }
 
-    /** With {@code shared}, the mod goes straight into that folder's "mods", as launchers without profiles need. */
-    static void install(List<Target> targets, File minecraftDir, int ramGb, String javaArgs, boolean shared) throws IOException {
+    /**
+     * The mod goes into the "mods" folder the player already uses, beside the other mods. With
+     * {@code separate}, each version gets a game folder of its own, which only the official launcher knows.
+     */
+    static void install(List<Target> targets, File minecraftDir, int ramGb, String javaArgs, boolean separate) throws IOException {
         try (RandomAccessFile file = new RandomAccessFile(new File(cacheDir(), "installing.lock"), "rw");
              java.nio.channels.FileLock lock = file.getChannel().tryLock()) {
             if (lock == null) throw new InstallException(Tr.t("Ya hay otro instalador trabajando. Espera a que termine.",
                     "Another installer is already working. Wait until it finishes."));
-            installAll(targets, minecraftDir, ramGb, javaArgs, shared || otherLauncher(minecraftDir.getAbsoluteFile()));
+            installAll(targets, minecraftDir, ramGb, javaArgs, separate);
         }
     }
 
-    private static void installAll(List<Target> targets, File minecraftDir, int ramGb, String javaArgs, boolean other) throws IOException {
+    private static void installAll(List<Target> targets, File minecraftDir, int ramGb, String javaArgs, boolean separate) throws IOException {
         movedMods.clear();
         File chosen = minecraftDir.getAbsoluteFile();
-        File dir = other ? gameFolder(chosen) : chosen;
+        boolean official = !otherLauncher(chosen);
+        boolean own = separate && official;
+        File dir = official ? chosen : gameFolder(chosen);
         String[] content = dir.list();
         // An instance has its loader already; a folder with "versions", or a new empty one, needs it too.
-        boolean needsLoader = !other || !otherLauncher(dir) || content == null || content.length == 0 || new File(dir, "versions").isDirectory();
-        if (other && targets.size() != 1) {
-            throw new InstallException(Tr.t("Esa carpeta es de otro launcher y solo puede tener una versión. Marca solo la que usa.",
-                    "That folder belongs to another launcher and can only hold one version. Tick just the one it uses."));
+        boolean needsLoader = official || content == null || content.length == 0 || new File(dir, "versions").isDirectory();
+        if (!own && targets.size() != 1) {
+            throw new InstallException(Tr.t("La carpeta \"mods\" solo sirve para una versión a la vez. Marca una sola.",
+                    "The \"mods\" folder works for one version at a time. Tick just one."));
         }
-        List<File> profiles = other ? new ArrayList<>() : profileFiles(dir);
+        List<File> profiles = official ? profileFiles(dir) : new ArrayList<>();
         for (File file : profiles) replaceIfBroken(file);
         if (dir.getUsableSpace() < SPACE_PER_TARGET * targets.size() || cacheDir().getUsableSpace() < 1L << 30) {
             throw new InstallException(Tr.t("Falta espacio en disco: hacen falta unos %s GB.",
@@ -657,11 +664,12 @@ final class Core {
         int number = 0;
         for (Target target : targets) {
             log.accept(Tr.t("%s %s (%s de %s)", "%s %s (%s of %s)", target.minecraft, target.loader, ++number, targets.size()));
-            File gameDir = other ? dir : new File(dir, "rtx-remix/" + target.name());
+            File gameDir = own ? new File(dir, "rtx-remix/" + target.name()) : dir;
             File mods = new File(gameDir, "mods");
             Files.createDirectories(mods.toPath());
-            String versionId = !needsLoader ? null : otherLauncher(dir) ? installLoaderAlone(target, dir) : installLoader(target, dir, other ? officialProfiles(dir) : profiles);
+            String versionId = !needsLoader ? null : official ? installLoader(target, dir, profiles) : installLoaderAlone(target, dir);
             await(modFiles);
+            if (!own) forgetOtherVersions(dir, target);
             installMod(target, mods);
             installMaterials(target, gameDir);
             List<String> moved = Conflicts.setAside(mods);
@@ -670,9 +678,15 @@ final class Core {
                 log.accept(Tr.t("Apartados porque chocan con RTX Remix (están en %s): %s", "Set aside because they conflict with RTX Remix (they are in %s): %s",
                         new File(gameDir, Conflicts.ASIDE), String.join(", ", moved)));
             }
-            if (other && versionId != null) nameVersion(target, dir, versionId);
-            // A pack from another launcher may need the Fabric API it already has.
-            if (target.loader.equals("Fabric") && !(other && !files(mods, "fabric-api").isEmpty())) installFabricApi(target, mods);
+            if (!own && versionId != null) nameVersion(target, dir, versionId);
+            if (target.loader.equals("Fabric")) {
+                if (!own) movedMods.addAll(Conflicts.setAsideOldFabricApi(mods, target.minecraft));
+                // The Fabric API already there may be the one the other mods need.
+                if (own || files(mods, "fabric-api").isEmpty()) {
+                    installFabricApi(target, mods);
+                    if (!own) Files.write(new File(dir, OUR_API).toPath(), files(mods, "fabric-api-").get(0).getName().getBytes(StandardCharsets.UTF_8));
+                }
+            }
             if (needsOwnWindow(target)) {
                 Path config = new File(gameDir, "config/fml.toml").toPath();
                 Files.createDirectories(config.getParent());
@@ -680,7 +694,7 @@ final class Core {
                 Files.write(config, withoutEarlyWindow(old).getBytes(StandardCharsets.UTF_8));
             }
             for (File file : profiles) writeProfile(file, target, versionId, gameDir, ramGb, javaArgs);
-            log.accept(other ? whatToChoose(target, dir)
+            log.accept(!own ? whatToChoose(target, dir)
                     : Tr.t("Listo: perfil \"%s\"", "Done: profile \"%s\"", target.profileName()));
         }
     }
@@ -716,14 +730,52 @@ final class Core {
 
     /** What to pick in a launcher that does not read the official profiles. */
     static String whatToChoose(Target target, File minecraftDir) {
-        File named = namedVersion(target, otherLauncher(minecraftDir) ? gameFolder(minecraftDir) : minecraftDir);
-        return named.isFile() ? Tr.t("Instalado. En tu launcher elige la versión \"%s\".", "Installed. In your launcher, choose the version \"%s\".", named.getParentFile().getName())
-                : Tr.t("Instalado en tu instancia. Tiene que usar Minecraft %s con %s %s.", "Installed in your instance. It must use Minecraft %s with %s %s.",
-                target.minecraft, target.loader, target.loaderVersion);
+        boolean official = !otherLauncher(minecraftDir);
+        File named = namedVersion(target, official ? minecraftDir : gameFolder(minecraftDir));
+        String id = named.getParentFile().getName();
+        if (!named.isFile()) {
+            return Tr.t("Instalado en tu instancia. Tiene que usar Minecraft %s con %s %s.", "Installed in your instance. It must use Minecraft %s with %s %s.",
+                    target.minecraft, target.loader, target.loaderVersion);
+        }
+        return official ? Tr.t("Instalado en tu carpeta \"mods\". Elige el perfil \"%s\" (en otros launchers, la versión %s).",
+                "Installed in your \"mods\" folder. Choose the \"%s\" profile (in other launchers, the version %s).", target.profileName(), id)
+                : Tr.t("Instalado. En tu launcher elige la versión \"%s\".", "Installed. In your launcher, choose the version \"%s\".", id);
+    }
+
+    /** One "mods" folder holds one version of the mod, so the profile of the one being replaced goes too. */
+    private static void forgetOtherVersions(File dir, Target target) throws IOException {
+        for (File jar : files(new File(dir, "mods"), "RTX-Remix-")) {
+            if (jar.getName().equals(target.jarName())) continue;
+            forget(dir, jar.getName().replaceAll("^RTX-Remix-|\\.jar$", ""));
+            removeOurFabricApi(dir);
+        }
+    }
+
+    /** Fabric API goes with the mod only if this installer brought it. */
+    private static void removeOurFabricApi(File gameDir) throws IOException {
+        Path note = new File(gameDir, OUR_API).toPath();
+        if (!Files.isRegularFile(note)) return;
+        String name = new String(Files.readAllBytes(note), StandardCharsets.UTF_8).trim();
+        for (File jar : files(new File(gameDir, "mods"), "fabric-api-")) if (jar.getName().equals(name)) Files.delete(jar.toPath());
+        Files.delete(note);
+    }
+
+    /** Takes a version's profile and its named launcher entry away. */
+    private static void forget(File dir, String name) throws IOException {
+        String key = "rtx-remix-" + name.toLowerCase(Locale.ROOT);
+        for (File file : officialProfiles(dir)) {
+            Map<String, Object> root = Json.object(Json.parse(read(file)));
+            if (root.get("profiles") != null && Json.object(root.get("profiles")).remove(key) != null) write(file, Json.write(root));
+        }
+        deleteTree(new File(dir, "versions/RTX-Remix-" + name).toPath());
     }
 
     /** Whether installs bring NVIDIA's materials pack; unticking it takes the pack out. */
     static boolean materials = true;
+
+    static boolean hasMaterials() {
+        return assets.keySet().stream().anyMatch(file -> Materials.NAME.matcher(file).matches());
+    }
 
     private static void installMaterials(Target target, File gameDir) throws IOException {
         if (!materials) {
@@ -756,9 +808,10 @@ final class Core {
         for (File folder : folders) {
             for (File jar : files(new File(folder, "mods"), "RTX-Remix-")) {
                 Files.delete(jar.toPath());
-                deleteTree(new File(folder, "versions/" + jar.getName().replaceAll("\\.jar$", "")).toPath());
+                forget(folder, jar.getName().replaceAll("^RTX-Remix-|\\.jar$", ""));
             }
             Materials.remove(folder);
+            removeOurFabricApi(folder);
             Conflicts.restore(folder);
             log.accept(Tr.t("Devueltos los mods de %s", "Mods put back in %s", folder));
         }
@@ -1053,29 +1106,33 @@ final class Core {
      * mods, edited lights), so it stays.
      */
     static void uninstall(List<Target> targets, File minecraftDir) throws IOException {
-        File dir = minecraftDir.getAbsoluteFile();
-        List<File> profiles = profileFiles(dir);
+        File chosen = minecraftDir.getAbsoluteFile();
+        boolean official = !otherLauncher(chosen);
+        File dir = official ? chosen : gameFolder(chosen);
+        if (official) profileFiles(dir);
         for (Target target : targets) {
-            for (File file : profiles) {
-                Map<String, Object> root = Json.object(Json.parse(read(file)));
-                if (root.get("profiles") != null && Json.object(root.get("profiles")).remove(target.profileKey()) != null) {
-                    write(file, Json.write(root));
-                }
+            forget(dir, target.name());
+            File own = new File(dir, "rtx-remix/" + target.name());
+            if (own.isDirectory()) {
+                if (target.loader.equals("Fabric")) for (File jar : files(new File(own, "mods"), "fabric-api-")) Files.delete(jar.toPath());
+                removeMod(own);
             }
-            File gameDir = new File(dir, "rtx-remix/" + target.name());
-            File mods = new File(gameDir, "mods");
-            for (String prefix : target.loader.equals("Fabric") ? new String[] {"RTX-Remix-", "fabric-api-"} : new String[] {"RTX-Remix-"}) {
-                for (File jar : files(mods, prefix)) Files.delete(jar.toPath());
-            }
-            Materials.remove(gameDir);
-            for (String name : new String[] {"remix-sdk", "remix-sdk.staging", "java.dxvk-cache", ".rtx-remix-version"}) {
-                deleteTree(new File(gameDir, name).toPath());
-            }
+            if (new File(dir, "mods/" + target.jarName()).isFile()) removeMod(dir);
             log.accept(Tr.t("Desinstalada: %s", "Uninstalled: %s", target.name()));
         }
     }
 
-    /** Deletes a folder without following links out of it. */
+    /** Everything the mod put in a game folder, and back in place what it had set aside. */
+    private static void removeMod(File gameDir) throws IOException {
+        for (File jar : files(new File(gameDir, "mods"), "RTX-Remix-")) Files.delete(jar.toPath());
+        Materials.remove(gameDir);
+        for (String name : new String[] {"remix-sdk", "remix-sdk.staging", "java.dxvk-cache", ".rtx-remix-version"}) {
+            deleteTree(new File(gameDir, name).toPath());
+        }
+        removeOurFabricApi(gameDir);
+        Conflicts.restore(gameDir);
+    }
+
     private static void deleteTree(Path root) throws IOException {
         if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) return;
         Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
@@ -1104,7 +1161,9 @@ final class Core {
 
     /** Whether this version already has the mod in {@code minecraftDir}. */
     static boolean installed(Target target, File minecraftDir) {
-        return !files(new File(minecraftDir, "rtx-remix/" + target.name() + "/mods"), "RTX-Remix-").isEmpty();
+        File dir = otherLauncher(minecraftDir) ? gameFolder(minecraftDir) : minecraftDir;
+        return new File(dir, "mods/" + target.jarName()).isFile()
+                || !files(new File(dir, "rtx-remix/" + target.name() + "/mods"), "RTX-Remix-").isEmpty();
     }
 
     /** Starts Minecraft's own launcher; false when it is not where it is normally installed. */

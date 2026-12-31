@@ -57,10 +57,23 @@ final class Conflicts {
                 }
             }
         }
+        return move(mods, jars.stream().filter(moving::contains).collect(java.util.stream.Collectors.toList()));
+    }
+
+    /** Fabric API names the Minecraft it is for after a plus sign; one for another version stops the game. */
+    static List<String> setAsideOldFabricApi(File mods, String minecraft) throws IOException {
+        List<File> old = new ArrayList<>();
+        for (File jar : jars(mods)) {
+            Matcher name = Pattern.compile("fabric-api-.*\\+(\\d[\\d.]*)\\.jar").matcher(jar.getName());
+            if (name.matches() && !name.group(1).equals(minecraft) && !minecraft.startsWith(name.group(1) + ".")) old.add(jar);
+        }
+        return move(mods, old);
+    }
+
+    private static List<String> move(File mods, List<File> jars) throws IOException {
         List<String> names = new ArrayList<>();
         File aside = new File(mods.getParentFile(), ASIDE);
         for (File jar : jars) {
-            if (!moving.contains(jar)) continue;
             Files.createDirectories(aside.toPath());
             Files.move(jar.toPath(), free(aside, jar.getName()).toPath());
             names.add(jar.getName());

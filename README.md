@@ -25,12 +25,12 @@ All screenshots are from the game, on an RTX 5070.
 
 1. Open Minecraft's official launcher once, then close it.
 2. Download `RTX-Remix-Installer.jar` from the [latest release](https://github.com/millachorda/rtx-remix-minecraft/releases/latest) and open it. It needs Java 8 or newer. If double-clicking does nothing, run `java -jar RTX-Remix-Installer.jar`.
-3. Tick the versions you want and press **Install**.
+3. Close Minecraft and its launcher, tick a version and press **Install**.
 4. Open the launcher and choose the new **RTX Remix** profile.
 
 ![The installer](docs/images/installer.jpg)
 
-Each version gets its own profile and folder, so your worlds and other mods are not touched. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. If other mods that replace the graphics are in the same folder, such as Sodium or Iris, it sets them aside and can put them back. For a launcher other than the official one, tick **I play with another launcher**. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
+The mod goes into your usual `mods` folder, beside your other mods, and you play in your usual worlds. That folder works for one version at a time; to keep several, turn on **A separate folder for each version** under Advanced options. If you have mods that replace the graphics, such as Sodium or Iris, the installer sets them aside, and **Undo** puts them back. In launchers other than the official one, choose the version called `RTX-Remix-...`. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
 
 ## Requirements
 

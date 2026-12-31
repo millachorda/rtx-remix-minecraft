@@ -54,11 +54,11 @@ public final class Main {
     private final JPanel options;
     private final JLabel title = Ui.label(Tr.t("Elige qué instalar", "Choose what to install"), Ui.sign(28), Ui.INK);
     private final JTextArea subtitle = Ui.paragraph(
-            Tr.t("Puedes marcar varias. Cada una va en su propia carpeta: no toca tus mundos ni tus otros mods.",
-                    "You can tick several. Each goes in its own folder: your worlds and other mods are not touched."), Ui.text(13), Ui.DIM);
+            Tr.t("Marca una versión. El mod se instala en tu carpeta \"mods\", junto a los demás, y usa tus mundos de siempre.",
+                    "Tick a version. The mod goes into your \"mods\" folder, beside the others, and uses your usual worlds."), Ui.text(13), Ui.DIM);
     private final Ui.Button undo = new Ui.Button(Tr.t("Deshacer", "Undo"), false);
-    private final javax.swing.JCheckBox shared = new javax.swing.JCheckBox(Tr.t("Juego con otro launcher, no con el oficial de Minecraft  ",
-            "I play with another launcher, not Minecraft's official one  "));
+    private final javax.swing.JCheckBox separate = new javax.swing.JCheckBox(Tr.t("Una carpeta aparte para cada versión (permite varias; solo launcher oficial)  ",
+            "A separate folder for each version (allows several; official launcher only)  "));
     private final javax.swing.JCheckBox materials = new javax.swing.JCheckBox(Tr.t("Materiales de NVIDIA para bloques y criaturas (recomendado)  ",
             "NVIDIA's materials for blocks and mobs (recommended)  "), true);
     private final Ui.Button launch = new Ui.Button(Tr.t("Abrir el launcher", "Open the launcher"), false);
@@ -123,7 +123,7 @@ public final class Main {
         content.add(heading, BorderLayout.NORTH);
         list.add(Ui.label(Tr.t("Buscando versiones...", "Looking for versions..."), Ui.text(14), Ui.DIM));
         content.add(versions, BorderLayout.CENTER);
-        options = Ui.column(memory(max, recommended), Ui.gap(10), Ui.row(materials, Box.createHorizontalGlue()), Ui.gap(4), Ui.row(shared, Box.createHorizontalGlue()), Ui.gap(8), advanced(), Ui.gap(12));
+        options = Ui.column(memory(max, recommended), Ui.gap(10), Ui.row(materials, Box.createHorizontalGlue()), Ui.gap(8), advanced(), Ui.gap(12));
         content.add(Ui.column(options, footer()), BorderLayout.SOUTH);
 
         JPanel logo = Ui.column(new Ui.Logo());
@@ -186,7 +186,10 @@ public final class Main {
                         t.modSource != null, exists ? t.modSource == null ? Tr.t("El mod para esta versión todavía no está listo", "The mod for this version is not ready yet") : null
                         : Tr.t("%s nunca salió para Minecraft %s", "%s was never released for Minecraft %s", t.loader, t.minecraft));
                 pill.getAccessibleContext().setAccessibleName(t.minecraft + " " + pill.getText());
-                pill.addActionListener(e -> summary());
+                pill.addActionListener(e -> {
+                    if (pill.isSelected() && !separate.isSelected()) for (Ui.Pill other : pills.keySet()) if (other != pill) other.setSelected(false);
+                    summary();
+                });
                 if (pill.isEnabled()) pills.put(pill, t);
                 row.add(Ui.gap(8));
                 row.add(pill);
@@ -195,6 +198,7 @@ public final class Main {
             row.setAlignmentX(Component.LEFT_ALIGNMENT);
             list.add(row);
         }
+        materials.setVisible(Core.hasMaterials());
         markInstalled();
         list.revalidate();
         list.repaint();
@@ -287,14 +291,17 @@ public final class Main {
                 summary();
             }
         });
-        for (javax.swing.JCheckBox box : new javax.swing.JCheckBox[] {materials, shared}) {
+        for (javax.swing.JCheckBox box : new javax.swing.JCheckBox[] {materials, separate}) {
             box.setOpaque(false);
             box.setForeground(Ui.INK);
             box.setFont(Ui.text(13));
         }
-        shared.addActionListener(e -> summary());
+        separate.addActionListener(e -> {
+            if (!separate.isSelected()) for (Ui.Pill pill : pills.keySet()) pill.setSelected(false);
+            summary();
+        });
         JPanel options = Ui.column(Ui.gap(8), Ui.label(Tr.t("Carpeta de Minecraft. Con otro launcher, elige la de su perfil o instancia.", "Minecraft folder. With another launcher, choose its profile or instance folder."), Ui.text(13), Ui.DIM), Ui.gap(4),
-                Ui.row(folder, Ui.gap(8), browse), Ui.gap(10), Ui.label(Tr.t("Opciones de Java", "Java options"), Ui.text(13), Ui.DIM), Ui.gap(4),
+                Ui.row(folder, Ui.gap(8), browse), Ui.gap(6), Ui.row(separate, Box.createHorizontalGlue()), Ui.gap(10), Ui.label(Tr.t("Opciones de Java", "Java options"), Ui.text(13), Ui.DIM), Ui.gap(4),
                 Ui.row(javaArgs));
         return Ui.column(fold(Tr.t("Opciones avanzadas", "Advanced options"), options), options);
     }
@@ -374,17 +381,17 @@ public final class Main {
     private void startInstall() {
         List<Core.Target> chosen = chosen();
         File dir = new File(folder.getText().trim());
-        boolean other = shared.isSelected() || Core.otherLauncher(dir);
+        boolean own = separate.isSelected() && !Core.otherLauncher(dir);
         int gb = ram.getValue();
         String args = javaArgs.getText();
         Core.materials = materials.isSelected();
-        work(Tr.t("Instalando...", "Installing..."), () -> Core.install(chosen, dir, gb, args, other), () -> {
+        work(Tr.t("Instalando...", "Installing..."), () -> Core.install(chosen, dir, gb, args, own), () -> {
             for (Ui.Pill pill : pills.keySet()) pill.setSelected(false);
             install.setEnabled(false);
             install.setText(Tr.t("Instalar", "Install"));
-            launch.setVisible(!other);
+            launch.setVisible(!Core.otherLauncher(dir));
             markInstalled();
-            String done = other ? Core.whatToChoose(chosen.get(0), dir)
+            String done = !own ? Core.whatToChoose(chosen.get(0), dir)
                     : chosen.size() == 1 ? Tr.t("Instalado. Abre el launcher de Minecraft y elige el perfil \"%s\".",
                     "Installed. Open Minecraft's launcher and choose the \"%s\" profile.", chosen.get(0).profileName())
                     : Tr.t("Instaladas %s. Abre el launcher de Minecraft y elige un perfil \"RTX Remix\".",
@@ -483,7 +490,7 @@ public final class Main {
 
     /**
      * Without arguments opens the window. {@code --list}, or {@code --install VERSION-LOADER[,...]
-     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A] [--shared] [--no-materials]}, or {@code --undo VERSION-LOADER [--mc-dir D]}, or for builds {@code --split JAR THIN [PAYLOAD]}
+     * [--mc-dir D] [--jars D] [--ram GB] [--java-args A] [--separate] [--no-materials]}, or {@code --undo VERSION-LOADER [--mc-dir D]}, or for builds {@code --split JAR THIN [PAYLOAD]}
      * and {@code --merge THIN PAYLOAD OUT}, or {@code --self-test}.
      */
     public static void main(String[] args) throws Exception {
@@ -555,7 +562,7 @@ public final class Main {
         Core.materials = !Arrays.asList(args).contains("--no-materials");
         Core.install(chosen, new File(option(args, "--mc-dir", Core.defaultMinecraftDir().getPath())),
                 Integer.parseInt(option(args, "--ram", String.valueOf(Core.recommendedRamGb(Core.totalRamGb())))),
-                option(args, "--java-args", Core.DEFAULT_JAVA_ARGS), Arrays.asList(args).contains("--shared"));
+                option(args, "--java-args", Core.DEFAULT_JAVA_ARGS), Arrays.asList(args).contains("--separate"));
     }
 
     private static void selfTest() {
