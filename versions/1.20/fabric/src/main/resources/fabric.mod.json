@@ -33,5 +33,14 @@
         "fabric-api": "${apiVersionRange}",
         "minecraft": "${minecraftVersion}",
         "java": ">=17"
+    },
+    "breaks": {
+        "sodium": "*",
+        "iris": "*",
+        "indium": "*",
+        "canvas": "*",
+        "nvidium": "*",
+        "vulkanmod": "*",
+        "optifabric": "*"
     }
 }

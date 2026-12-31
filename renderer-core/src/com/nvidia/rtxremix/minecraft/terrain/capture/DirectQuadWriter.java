@@ -55,12 +55,9 @@ public final class DirectQuadWriter {
     private static final float DECAL_OVERLAP_EPSILON = 1.0E-4f;
 
     /**
-     * Worst-case quads per 16x16x16 section.  4096 blocks x 6 faces = 24576.
-     * Used as the growth ceiling for bucket buffers, not for initial sizing.
+     * Initial bucket capacity: 128 quads keeps small section buckets compact. Buffers grow as
+     * needed: a section of modded blocks can hold far more than six quads per block.
      */
-    private static final int MAX_SECTION_QUADS = 24576;
-    private static final int MAX_VERT_BUF_SIZE = MAX_SECTION_QUADS * 4 * STRIDE;
-    /** Initial bucket capacity: 128 quads keeps small section buckets compact. */
     private static final int INITIAL_QUADS    = 128;
     private static final int INITIAL_VERT_SIZE = INITIAL_QUADS * 4 * STRIDE;       // 32 KB
 
@@ -143,8 +140,7 @@ public final class DirectQuadWriter {
             if (requiredBytes <= vertices.capacity()) return;
             int oldCap = vertices.capacity();
             int newCap = oldCap;
-            while (newCap < requiredBytes) newCap *= 2;
-            if (newCap > MAX_VERT_BUF_SIZE) newCap = MAX_VERT_BUF_SIZE;
+            while (newCap < requiredBytes) newCap = Math.multiplyExact(newCap, 2);
             ByteBuffer grown = ByteBuffer.allocate(newCap).order(ByteOrder.LITTLE_ENDIAN);
             ByteBuffer src = vertices.duplicate().order(ByteOrder.LITTLE_ENDIAN);
             src.position(0).limit(vertexCount * STRIDE);

@@ -183,8 +183,10 @@ public final class Main {
             for (Core.Target t : version.getValue()) {
                 boolean exists = t.loaderVersion != null;
                 Ui.Pill pill = new Ui.Pill(!exists ? Tr.t("Sin %s", "No %s", t.loader)
-                        : t.modSource == null ? Tr.t("%s, pronto", "%s, soon", t.loader) : t.loader,
-                        t.modSource != null, exists ? t.modSource == null ? Tr.t("El mod para esta versión todavía no está listo", "The mod for this version is not ready yet") : null
+                        : t.modSource == null ? Tr.t("%s, pronto", "%s, soon", t.loader)
+                        : t.untested ? Tr.t("%s, sin probar", "%s, untested", t.loader) : t.loader,
+                        t.modSource != null, exists ? t.modSource == null ? Tr.t("El mod para esta versión todavía no está listo", "The mod for this version is not ready yet")
+                        : t.untested ? Tr.t("Compilada, pero todavía sin probar en el juego. Puede fallar.", "Built, but not checked in game yet. It may fail.") : null
                         : Tr.t("%s nunca salió para Minecraft %s", "%s was never released for Minecraft %s", t.loader, t.minecraft));
                 pill.getAccessibleContext().setAccessibleName(t.minecraft + " " + pill.getText());
                 pill.addActionListener(e -> {

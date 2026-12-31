@@ -125,6 +125,23 @@ class DirectQuadWriterTest {
     }
 
     @Test
+    void sectionsOfDetailedModdedBlocksGrowPastSixQuadsPerBlock() {
+        DirectQuadWriter writer = new DirectQuadWriter();
+        writer.beginSection();
+        int quads = 4096 * 6 + 1;
+        for (int i = 0; i < quads; i++) {
+            writeQuad(writer, 0.0f, 0xffffffff);
+        }
+
+        SectionMeshData meshData = writer.buildMeshData();
+        try {
+            assertEquals(quads * 4, meshData.surfaces().get(0).vertexCount());
+        } finally {
+            meshData.release();
+        }
+    }
+
+    @Test
     void oppositeCutoutFacesCollapseToFirstPlaneAndUvs() {
         DirectQuadWriter writer = new DirectQuadWriter();
         writer.beginSection();

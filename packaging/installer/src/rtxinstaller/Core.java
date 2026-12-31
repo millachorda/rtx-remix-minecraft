@@ -99,6 +99,8 @@ final class Core {
         final String loaderVersion;
         /** A local path or https URL; null when there is no build yet. */
         String modSource;
+        /** Published, but nobody has opened this build in the game yet. */
+        boolean untested;
         String modSha256;
 
         Target(String minecraft, String loader, String loaderVersion) {
@@ -396,10 +398,13 @@ final class Core {
                     "https://github.com/" + REPOSITORY + "/releases/download/mods/" + file.getKey(), (String) file.getValue()});
         }
         List<Target> targets = new ArrayList<>();
+        Set<Object> untested = index.get("untested") == null ? new HashSet<>() : new HashSet<>(Json.list(index.get("untested")));
         for (Object item : Json.list(index.get("versions"))) {
             Map<String, Object> version = Json.object(item);
             for (String loader : LOADERS) {
-                targets.add(new Target((String) version.get("minecraft"), loader, (String) version.get(loader)));
+                Target target = new Target((String) version.get("minecraft"), loader, (String) version.get(loader));
+                target.untested = untested.contains(target.minecraft + "-" + loader);
+                targets.add(target);
             }
         }
         if (targets.isEmpty()) throw new IOException("empty index");

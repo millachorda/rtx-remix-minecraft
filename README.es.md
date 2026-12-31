@@ -2,7 +2,7 @@
 
 *[Read it in English](README.md)*
 
-Trazado de rayos en tiempo real para Minecraft Java, con Fabric, Forge y NeoForge. El código cubre 34 versiones, de la 1.18 a la 26.4.1. El instalador ofrece las que ya han pasado una comprobación en el juego. Funciona con NVIDIA RTX Remix.
+Trazado de rayos en tiempo real para Minecraft Java, con Fabric, Forge y NeoForge. El código cubre 34 versiones, de la 1.18 a la 26.4.1. El instalador las ofrece todas. Las que todavía no se han abierto en el juego llevan "sin probar" y pueden fallar. Funciona con NVIDIA RTX Remix.
 
 ![Una aldea del desierto de noche, iluminada solo por sus antorchas](docs/images/village-night-rtx.jpg)
 
@@ -54,7 +54,7 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 |---|---|---|---|
 | 26.4.1 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 26.4 | Probada en el juego | Probada en el juego | Compilada |
-| 26.3 | Compilada | Probada en el juego | Probada en el juego |
+| 26.3 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 26.2 | Compilada | Compilada | Compilada |
 | 26.1.2 | Probada en el juego | Probada en el juego | Compilada |
 | 26.1.1 | Probada en el juego | Probada en el juego | Probada en el juego |
@@ -62,10 +62,10 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 | 1.21.11 | Probada en el juego | Probada en el juego | Compilada |
 | 1.21.10 | Probada en el juego | Probada en el juego | Compilada |
 | 1.21.9 | Compilada | Compilada | Compilada |
-| 1.21.8 | Compilada | Compilada | Compilada |
-| 1.21.7 | Compilada | Compilada | Compilada |
-| 1.21.6 | Compilada | Compilada | Compilada |
-| 1.21.5 | Compilada | Compilada | Compilada |
+| 1.21.8 | Compilada | Probada en el juego | Probada en el juego |
+| 1.21.7 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 1.21.6 | Probada en el juego | Probada en el juego | Probada en el juego |
+| 1.21.5 | Probada en el juego | Compilada | Compilada |
 | 1.21.4 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21.3 | Probada en el juego | Probada en el juego | Probada en el juego |
 | 1.21.2 | Probada en el juego | - | Probada en el juego |
@@ -74,7 +74,7 @@ Las tres se pueden cambiar en los Controles de Minecraft.
 | 1.20.6 | Probada en el juego | Compilada | Compilada |
 | 1.20.5 | Compilada | - | Compilada |
 | 1.20.4 | Compilada | Compilada | Compilada |
-| 1.20.3 | Compilada | Compilada | Compilada |
+| 1.20.3 | Probada en el juego | Compilada | Compilada |
 | 1.20.2 | Compilada | Compilada | Compilada |
 | 1.20.1 | Compilada | Compilada | Compilada |
 | 1.20 | Compilada | Compilada | - |

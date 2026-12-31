@@ -2,7 +2,7 @@
 
 *[Léelo en español](README.es.md)*
 
-Real-time path tracing for Minecraft Java Edition, with Fabric, Forge and NeoForge. The code covers 34 versions from 1.18 to 26.4.1. The installer offers the builds that have passed a check in game, listed under [Versions](#versions). Powered by NVIDIA RTX Remix.
+Real-time path tracing for Minecraft Java Edition, with Fabric, Forge and NeoForge. The code covers 34 versions from 1.18 to 26.4.1. The installer offers every build. The ones nobody has opened in game yet are marked "untested" there and "Built" under [Versions](#versions), and they may fail. Powered by NVIDIA RTX Remix.
 
 ![A desert village at night, lit only by its torches](docs/images/village-night-rtx.jpg)
 
@@ -56,7 +56,7 @@ All three can be changed in Minecraft's Controls.
 |---|---|---|---|
 | 26.4.1 | Tested in game | Tested in game | Tested in game |
 | 26.4 | Tested in game | Tested in game | Built |
-| 26.3 | Built | Tested in game | Tested in game |
+| 26.3 | Tested in game | Tested in game | Tested in game |
 | 26.2 | Built | Built | Built |
 | 26.1.2 | Tested in game | Tested in game | Built |
 | 26.1.1 | Tested in game | Tested in game | Tested in game |
@@ -64,10 +64,10 @@ All three can be changed in Minecraft's Controls.
 | 1.21.11 | Tested in game | Tested in game | Built |
 | 1.21.10 | Tested in game | Tested in game | Built |
 | 1.21.9 | Built | Built | Built |
-| 1.21.8 | Built | Built | Built |
-| 1.21.7 | Built | Built | Built |
-| 1.21.6 | Built | Built | Built |
-| 1.21.5 | Built | Built | Built |
+| 1.21.8 | Built | Tested in game | Tested in game |
+| 1.21.7 | Tested in game | Tested in game | Tested in game |
+| 1.21.6 | Tested in game | Tested in game | Tested in game |
+| 1.21.5 | Tested in game | Built | Built |
 | 1.21.4 | Tested in game | Tested in game | Tested in game |
 | 1.21.3 | Tested in game | Tested in game | Tested in game |
 | 1.21.2 | Tested in game | - | Tested in game |
@@ -76,7 +76,7 @@ All three can be changed in Minecraft's Controls.
 | 1.20.6 | Tested in game | Built | Built |
 | 1.20.5 | Built | - | Built |
 | 1.20.4 | Built | Built | Built |
-| 1.20.3 | Built | Built | Built |
+| 1.20.3 | Tested in game | Built | Built |
 | 1.20.2 | Built | Built | Built |
 | 1.20.1 | Built | Built | Built |
 | 1.20 | Built | Built | - |

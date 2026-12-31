@@ -28,3 +28,35 @@ type="required"
 versionRange="${minecraftVersionRange}"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.rtx_remix_renderer]]
+modId="sodium"
+type="incompatible"
+reason="Both replace how Minecraft draws the world. Remove one of the two."
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.rtx_remix_renderer]]
+modId="iris"
+type="incompatible"
+reason="Both replace how Minecraft draws the world. Remove one of the two."
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.rtx_remix_renderer]]
+modId="embeddium"
+type="incompatible"
+reason="Both replace how Minecraft draws the world. Remove one of the two."
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.rtx_remix_renderer]]
+modId="oculus"
+type="incompatible"
+reason="Both replace how Minecraft draws the world. Remove one of the two."
+versionRange="[0,)"
+ordering="NONE"
+side="CLIENT"
