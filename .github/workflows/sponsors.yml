@@ -11,6 +11,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      idea:
+        description: "An idea from a Patreon member, to put to the vote; empty only updates the rewards"
+        default: ""
 
 permissions: {}
 
@@ -34,4 +38,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SPONSORS_TOKEN: ${{ secrets.SPONSORS_TOKEN }}
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          IDEA: ${{ inputs.idea }}
           RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}

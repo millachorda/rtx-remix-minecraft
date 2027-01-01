@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 import sponsors as sp
 
 NOW = datetime(2027, 3, 1, tzinfo=timezone.utc)
-IDS = {"Supporter": "1", "Early Access": "2", "Big Supporter": "3", "Project Sponsor": "4", "Moderator": "9"}
+IDS = {"Supporter": "1", "Early Access": "2", "Big Supporter": "3", "Project Sponsor": "4", "Moderator": "9",
+       **{role: str(20 + n) for n, (role, _) in enumerate(sp.PATREON)}}
 
 
 def paid(user, dollars, once=False, days=1, active=True, privacy="PUBLIC"):
@@ -87,6 +88,8 @@ class World:
 
 class Sponsors(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(setattr, sp, "NAMES", sp.NAMES)
+        sp.NAMES = ""  # each test that needs the channel sets its own
         self.w = World()
         self.w.join("100", "ana", "Moderator")
 
@@ -165,6 +168,55 @@ class Sponsors(unittest.TestCase):
         self.w.run(paid(1, 50))
         self.assertEqual(len(self.w.messages), 1)
         self.assertTrue(self.w.messages[0]["content"].endswith("\nScore: 3"))
+
+    def patreon(self):
+        """A patron of each kind, and someone who pays nothing, all react to the bot's message."""
+        self.w.join("1", "top_one", "Patreon Project Sponsor", "Patreon Supporter")
+        self.w.join("2", "first", "Patreon Supporter")
+        self.w.join("3", "free")
+        sp.NAMES = "77"
+        self.w.run()
+        self.assertEqual(len(self.w.messages), 1)
+        self.w.votes["1"] = [{"id": i, "username": self.w.members[i]["user"]["username"]} for i in "123"] + [{"id": "9", "username": "x", "bot": True}]
+
+    def test_patreon_names_follow_the_role(self):
+        self.patreon()
+        self.w.run()
+        self.assertEqual(len(self.w.messages), 1)  # the question is asked once
+        readme = self.w.files["README.md"]
+        self.assertIn("**top\\_one**", readme)
+        self.assertIn("**Supporters:** **first**", readme)
+        self.assertNotIn("free", readme)
+        self.assertEqual(self.w.has("1"), {"Patreon Project Sponsor", "Patreon Supporter"})  # Patreon's bot owns them
+        self.w.members["1"]["roles"] = []
+        self.w.run()
+        self.assertNotIn("top", self.w.files["README.md"].split("Supporters")[0])
+        self.w.votes["1"] = []
+        self.w.run()
+        self.assertNotIn("first", self.w.files["README.md"])
+
+    def test_paying_in_both_places_keeps_both(self):
+        self.w.join("100", "ana", "Patreon Supporter")
+        self.w.ask(1, "ana")
+        self.w.run(paid(1, 50))
+        self.w.run(paid(1, 50, active=False))
+        self.assertEqual(self.w.has("100"), {"Patreon Supporter"})
+
+    def test_patreon_votes_and_ideas(self):
+        self.w.join("1", "one", "Patreon Priority")
+        self.w.join("2", "two", "Patreon Voter")
+        self.w.run().post_idea("  better\nrain ")
+        self.assertTrue(self.w.messages[0]["content"].startswith("**Idea from a supporter:** better rain\n"))
+        self.w.votes["1"] = [{"id": "1"}, {"id": "2"}]
+        self.w.run()
+        self.assertTrue(self.w.messages[0]["content"].endswith("\nScore: 3"))
+
+    def test_patreon_sponsors_are_thanked(self):
+        self.patreon()
+        self.w.releases = [{"id": 1, "tag_name": "v2", "draft": False, "body": "New", "published_at": "2027-02-28T12:00:00Z"}]
+        self.w.run().thank("v2")
+        self.assertIn("**top\\_one**", self.w.releases[0]["body"])
+        self.assertNotIn("first", self.w.releases[0]["body"])
 
     def test_strangers_cannot_forge_the_link(self):
         issue = self.w.ask(2, "ana")

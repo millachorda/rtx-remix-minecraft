@@ -23,6 +23,12 @@ LABEL = "sponsor-claim"
 BOT = "github-actions[bot]"
 EARLY_ACCESS_OPEN = False  # turn on together with the $10 tier
 ROLES = ("Supporter", "Early Access", "Big Supporter", "Project Sponsor")
+# Patreon's own bot gives and removes these. They are only read here, best first: (role, README list).
+PATREON = (("Patreon Project Sponsor", "top"), ("Patreon Big Supporter", "big"), ("Patreon Priority", "all"),
+           ("Patreon Early Access", "all"), ("Patreon Voter", "all"), ("Patreon Supporter", "all"))
+DOUBLE = ("Big Supporter", "Patreon Priority", "Patreon Big Supporter", "Patreon Project Sponsor")
+NAMES = "1588599625340813342"  # the channel where Patreon members choose to appear in the README
+ASK = "**Want your name in the README?**"
 MONTH = timedelta(days=31)
 START, END = "<!-- sponsors:start -->", "<!-- sponsors:end -->"
 QUERY = """query($after:String){viewer{sponsorshipsAsMaintainer(first:100,after:$after,includePrivate:true,activeOnly:false){
@@ -61,19 +67,29 @@ def field(body, title):
     return "" if text == "_No response_" else text
 
 
+def plain(name):
+    """A Discord name in bold, without its @ so that GitHub does not notify a stranger."""
+    return "**" + name[1:].replace("_", "\\_") + "**"
+
+
+def link(name):
+    return plain(name) if name[0] == "@" else f"[{name}](https://github.com/{name})"
+
+
 def readme_block(people, spanish):
-    """people: (login, list name). Only GitHub names and pictures: nothing a sponsor typed goes in."""
+    """people: (login, list name), with @ before a Discord name. Only account names and GitHub pictures go in."""
     if not people:
         return f"{START}\n{END}"
     names = {"top": "", "big": "**Big Supporters:** ", "all": "**Supporters:** "}
     lines = ["## Patrocinadores" if spanish else "## Sponsors", "",
              "Gracias por hacer posible este proyecto." if spanish else "Thank you for making this project possible.", ""]
     for kind in names:
-        group = sorted({p for p, k in people if k == kind}, key=str.lower)
+        group = sorted({p for p, k in people if k == kind}, key=lambda p: p.lstrip("@").lower())
         if group and kind == "top":
-            lines += [" ".join(f'<a href="https://github.com/{p}"><img src="https://github.com/{p}.png?size=96" width="64" alt="{p}"></a>' for p in group), ""]
+            lines += [" ".join(plain(p) if p[0] == "@" else f'<a href="https://github.com/{p}"><img src="https://github.com/{p}.png?size=96" width="64" alt="{p}"></a>'
+                               for p in group), ""]
         elif group:
-            lines += [names[kind] + ", ".join(f"[{p}](https://github.com/{p})" for p in group), ""]
+            lines += [names[kind] + ", ".join(link(p) for p in group), ""]
     return "\n".join([START, *lines, END])
 
 
@@ -134,10 +150,12 @@ class Sync:
             if author in sponsored:
                 wanted[person] |= rewards(sponsored[author], self.now)[0]
         changed = self.roles(wanted)
-        self.scores(wanted)
+        self.seen = {}
+        self.scores()
+        self.patrons = self.patreon_names()
         shown = [(sponsored[a]["sponsorEntity"]["login"], rewards(sponsored[a], self.now)[1]) for a, (_, public) in links.items()
                  if public and a in sponsored and sponsored[a]["privacyLevel"] == "PUBLIC"]
-        self.readmes([p for p in shown if p[1]])
+        self.readmes([p for p in shown if p[1]] + self.patrons)
         self.linked, self.sponsored = links, sponsored
         print(f"linked {len(links)}, role changes {changed}")
 
@@ -175,6 +193,7 @@ class Sync:
 
     def roles(self, wanted):
         ids = {r["name"]: r["id"] for r in self.discord("GET", f"/guilds/{GUILD}/roles")}
+        self.names = {i: name for name, i in ids.items() if name in ROLES or name.startswith("Patreon ")}
         managed = {ids[name] for name in ROLES}  # a missing role stops the run
         plan = []
         for person, names in wanted.items():
@@ -186,13 +205,49 @@ class Sync:
             self.discord(method, f"/guilds/{GUILD}/members/{person}/roles/{role}")
         return len(plan)
 
-    def scores(self, wanted):
-        """A vote from a Big Supporter counts double: the total is written under each idea."""
+    def role_names(self, person):
+        """The names of the reward roles a person has now; empty once they leave the server."""
+        if person not in self.seen:
+            member = self.discord("GET", f"/guilds/{GUILD}/members/{person}")
+            self.seen[person] = {self.names[r] for r in member["roles"] if r in self.names} if member else set()
+        return self.seen[person]
+
+    def patreon_names(self):
+        """(@name, README list) of each Patreon member who reacted to the bot's message. Without the role, the name goes."""
+        if not NAMES:
+            return []
+        check = urllib.parse.quote("✅")
+        asked = next((m for m in self.discord("GET", f"/channels/{NAMES}/messages?limit=50")
+                      if m["author"].get("bot") and m["content"].startswith(ASK)), None)
+        if not asked:
+            asked = self.discord("POST", f"/channels/{NAMES}/messages", {"allowed_mentions": {"parse": []}, "content":
+                                 f"{ASK}\nReact with ✅ to show your Discord name there. Remove the reaction to take it off. "
+                                 "It can take up to an hour.\nThis is for Patreon members. On GitHub Sponsors you choose it in the form."})
+            self.discord("PUT", f"/channels/{NAMES}/messages/{asked['id']}/reactions/{check}/@me")
+        people, after = [], "0"
+        while after:
+            part = self.discord("GET", f"/channels/{NAMES}/messages/{asked['id']}/reactions/{check}?limit=100&after={after}")
+            for user in part:
+                kind = None if user.get("bot") else next((k for role, k in PATREON if role in self.role_names(user["id"])), None)
+                if kind and re.fullmatch(r"[a-z0-9_.]{2,32}", user["username"]):
+                    people.append(("@" + user["username"], kind))
+            after = part[-1]["id"] if len(part) == 100 else None
+        return people
+
+    def post_idea(self, text):
+        """An idea a Patreon member sent in a message: the owner passes it on, and it is voted on like the others."""
+        text = re.sub(r"\s+", " ", text).strip()[:300]
+        sent = self.discord("POST", f"/channels/{VOTES}/messages", {"allowed_mentions": {"parse": []}, "content":
+                            f"**Idea from a supporter:** {text}\nReact with 👍 to vote."})
+        self.discord("PUT", f"/channels/{VOTES}/messages/{sent['id']}/reactions/{urllib.parse.quote('👍')}/@me")
+
+    def scores(self):
+        """Some tiers vote double: the total is written under each idea."""
         for message in self.discord("GET", f"/channels/{VOTES}/messages?limit=50"):
             if not message["author"].get("bot") or not message["content"].startswith("**Idea from a supporter:**"):
                 continue
             voters = self.discord("GET", f"/channels/{VOTES}/messages/{message['id']}/reactions/{urllib.parse.quote('👍')}?limit=100")
-            total = sum(2 if "Big Supporter" in wanted.get(v["id"], ()) else 1 for v in voters if not v.get("bot"))
+            total = sum(2 if self.role_names(v["id"]) & set(DOUBLE) else 1 for v in voters if not v.get("bot"))
             text = message["content"].split("\nScore:")[0] + (f"\nScore: {total}" if total else "")
             if text != message["content"]:
                 self.discord("PATCH", f"/channels/{VOTES}/messages/{message['id']}", {"content": text, "allowed_mentions": {"parse": []}})
@@ -222,8 +277,9 @@ class Sync:
                     and when(s["tierSelectedAt"] or s["createdAt"]) > before
                 if new or rewards(s, self.now)[3]:
                     names.add(s["sponsorEntity"]["login"])
+        names |= {name for name, kind in self.patrons if kind == "top"}
         if names:
-            line = "Thanks / Gracias: " + ", ".join(f"[{n}](https://github.com/{n})" for n in sorted(names, key=str.lower))
+            line = "Thanks / Gracias: " + ", ".join(link(n) for n in sorted(names, key=lambda n: n.lstrip("@").lower()))
             self.gh("PATCH", f"/repos/{REPO}/releases/{release['id']}", {"body": f"{release['body'] or ''}\n\n{START}\n{line}\n{END}\n"})
 
 
@@ -285,6 +341,8 @@ def main():
     discord = caller("https://discord.com/api/v10", {"Authorization": f"Bot {bot}", "User-Agent": f"DiscordBot (https://github.com/{REPO}, 1)"}, "DISCORD_TOKEN")
     sync = Sync(sponsorships(sponsor), gh, discord, datetime.now(timezone.utc))
     sync.run()
+    if os.environ.get("IDEA", "").strip():
+        sync.post_idea(os.environ["IDEA"])
     if os.environ.get("RELEASE_TAG"):
         sync.thank(os.environ["RELEASE_TAG"])
 
