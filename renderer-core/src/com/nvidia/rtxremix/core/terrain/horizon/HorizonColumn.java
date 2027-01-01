@@ -60,6 +60,32 @@ public final class HorizonColumn {
         return z * SIZE + x;
     }
 
+    /**
+     * This column's surface standing at {@code (toCx, toCz)}. Along an axis an odd number of chunks away it is
+     * mirrored, so a row of copies meets this column, and each other, at equal heights.
+     */
+    public HorizonColumn continuedAt(int toCx, int toCz) {
+        boolean flipX = (toCx - cx & 1) != 0;
+        boolean flipZ = (toCz - cz & 1) != 0;
+        HorizonColumn out = new HorizonColumn(toCx, toCz);
+        for (int z = 0; z < SIZE; z++) {
+            for (int x = 0; x < SIZE; x++) {
+                int from = index(flipX ? SIZE - 1 - x : x, flipZ ? SIZE - 1 - z : z);
+                int to = index(x, z);
+                out.topHeight[to] = topHeight[from];
+                out.topState[to] = topState[from];
+                out.floorHeight[to] = floorHeight[from];
+                out.floorState[to] = floorState[from];
+                out.biome[to] = biome[from];
+                out.subState[to] = subState[from];
+                out.canopyHeight[to] = canopyHeight[from];
+                out.canopyState[to] = canopyState[from];
+                out.canopyBottom[to] = canopyBottom[from];
+            }
+        }
+        return out;
+    }
+
     /** Whether no block column has a surface. */
     public boolean isEmpty() {
         for (short height : topHeight) {
