@@ -46,6 +46,21 @@ class MovingBlockHoldTest {
     }
 
     @Test
+    void anotherPistonOfTheColumnDoesNotReleaseIt() {
+        TerrainEditsAccess.captured(CX, CZ, 7);
+        moveOneFrame();
+        TerrainEditsAccess.captured(CX, CZ, 8);
+        TerrainEditsAccess.captured(CX, CZ, 9);
+        TerrainEditsAccess.published(CX, CZ, 8);
+        assertTrue(hold.heldAtEndOfFrame(block), "change 8 was the other piston's");
+        hold.endFrame();
+        now[0] += MovingBlockHold.PLACING_NANOS;
+        TerrainEditsAccess.captured(CX, CZ, 10);
+        TerrainEditsAccess.published(CX, CZ, 9);
+        assertFalse(hold.heldAtEndOfFrame(block), "later changes are not waited for");
+    }
+
+    @Test
     void givesUpWhenNoMeshFollows() {
         moveOneFrame();
         now[0] += MovingBlockHold.LONGEST_HOLD_NANOS;

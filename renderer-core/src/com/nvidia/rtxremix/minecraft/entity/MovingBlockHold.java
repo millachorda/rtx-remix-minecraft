@@ -21,6 +21,11 @@ final class MovingBlockHold {
     static final String TYPE_KEY = "minecraft:piston";
     /** Bounds the hold when no mesh follows, as when the moved block was broken on arrival. */
     static final long LONGEST_HOLD_NANOS = 750_000_000L;
+    /**
+     * How long after its last frame a block still waits for changes captured later. Another piston of the same column
+     * can change it in the same tick, before this block is placed, and a mesh with only that change lacks this block.
+     */
+    static final long PLACING_NANOS = 100_000_000L;
 
     private static final class Block {
         int cx;
@@ -71,6 +76,9 @@ final class MovingBlockHold {
     }
 
     private boolean released(Block block) {
+        if (clock.getAsLong() - block.seenAt < PLACING_NANOS) {
+            block.awaitedEdit = Math.max(block.awaitedEdit, TerrainEdits.captured(block.cx, block.cz));
+        }
         return TerrainEdits.published(block.cx, block.cz) >= block.awaitedEdit
                 || clock.getAsLong() - block.seenAt > LONGEST_HOLD_NANOS;
     }
