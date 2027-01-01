@@ -448,14 +448,12 @@ with the code, since the squashed commit is composed from them.
 Every commit needs a `Signed-off-by` trailer. See
 [Developer Certificate of Origin](#developer-certificate-of-origin) below.
 
-Pull requests and pushes run manifest-derived workflows on GitHub-hosted Windows
-runners. [`check`](.github/workflows/check.yml) installs uv and runs
-`tools\rtx.bat check --tests`: Ruff formatting and lint, ty, the Python tests,
-and the public-boundary gate. On a pull request it also scans the commit
-messages from the base SHA to the head SHA.
-[`build`](.github/workflows/build.yml) validates `project-state.json`, then
-builds, tests, packages, and verifies every declared Minecraft-version/loader
-target. Each compiles the shared `renderer-core/` and its version-specific
+Pull requests and pushes run [`check`](.github/workflows/check.yml) on
+GitHub-hosted runners: it validates `project-state.json`, builds and tests the mod
+on a few representative Minecraft versions, and builds the installer on Windows,
+macOS and Linux. Run `tools\rtx.bat check --tests` locally for the Python tools.
+[`build`](.github/workflows/build.yml) builds, tests, packages, and verifies every
+declared Minecraft-version/loader target once a week. Each compiles the shared `renderer-core/` and its version-specific
 Minecraft integration through a thin adapter.
 Both workflows use read-only repository permissions and no secrets, including
 for fork pull requests. The builds fetch the pinned runtime from public

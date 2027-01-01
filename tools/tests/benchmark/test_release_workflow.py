@@ -106,28 +106,28 @@ class ReleaseWorkflowTests(unittest.TestCase):
         for action in ("actions/checkout", "actions/setup-java"):
             self.assertEqual(build[action], release[action], action)
 
-    def test_ci_uses_the_manifest_target_matrix_on_main(self):
+    def test_ci_uses_the_manifest_target_matrix(self):
         build = BUILD.read_text(encoding="utf-8")
         check = CHECK.read_text(encoding="utf-8")
 
         self.assertIn("validate-project-state.ps1", build)
         self.assertIn("-GitHubOutput $env:GITHUB_OUTPUT", build)
-        self.assertIn("branches: [main]", build)
+        self.assertIn("schedule:", build)
         self.assertIn("fromJSON(needs.catalog.outputs.matrix)", build)
         self.assertIn("TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}", build)
         self.assertIn('"-PmcVersion=$env:TARGET_MINECRAFT_VERSION"', build)
         self.assertIn('"-Ploader=$env:TARGET_LOADER"', build)
         self.assertIn("validate-project-state.ps1", check)
-        self.assertIn("branches: [main]", check)
+        self.assertIn("branches: [limpia", check)
         self.assertIn("fromJSON(needs.catalog.outputs.matrix)", check)
         self.assertNotIn('"mc/**"', build + check)
         self.assertRegex(build, r"(?m)^  build:\n    name: build$")
         self.assertIn("needs: [catalog, targets]", build)
         self.assertRegex(check, r"(?m)^  check:\n    name: check$")
-        self.assertIn("needs: [catalog, targets, tooling]", check)
+        self.assertIn("needs: [catalog, targets, installer, scripts]", check)
         for workflow in (build, check):
             self.assertIn("if: always()", workflow)
-            self.assertIn("-ne 'success'", workflow)
+            self.assertRegex(workflow, r"-ne 'success'|!= success")
         for workflow in (build, check):
             run_bodies = _run_bodies(workflow.splitlines())
             self.assertEqual([], [body for body in run_bodies if "${{" in body])

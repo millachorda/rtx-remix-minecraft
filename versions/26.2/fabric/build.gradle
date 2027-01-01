@@ -121,6 +121,8 @@ def fabricTest = tasks.register('fabricTest', Test) {
         includeTags 'fabric'
     }
     systemProperty 'fabric.side', 'client'
+    // The mixins under test stay off without an RTX card, and build servers have none.
+    systemProperty 'rtxremix.skipGpuCheck', 'true'
     workingDir = repoRoot
 }
 

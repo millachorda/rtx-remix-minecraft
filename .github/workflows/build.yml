@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+# Every Minecraft version and loader, once a week and from the Actions tab. The check workflow covers each change.
+
 name: build
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,8 +31,10 @@ jobs:
     name: target (${{ matrix.minecraftVersion }}, ${{ matrix.loader }})
     strategy:
       fail-fast: false
+      max-parallel: 10
       matrix: ${{ fromJSON(needs.catalog.outputs.matrix) }}
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,19 +50,45 @@ jobs:
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: ${{ matrix.javaTarget }}
+          java-version: |
+            17
+            21
+            25
+      - name: Choose the Java and Gradle of this target
+        env:
+          TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
+          TARGET_LOADER: ${{ matrix.loader }}
+        run: |
+          & "$env:GITHUB_WORKSPACE\.github\scripts\use-gradle.ps1" -MinecraftVersion $env:TARGET_MINECRAFT_VERSION -ModLoader $env:TARGET_LOADER
+      # Forge's servers time out now and then, and Gradle does not retry what its plugins download.
+      # No daemon: ForgeGradle 6 fails when a second run reuses it.
+      - name: Prepare Minecraft
+        env:
+          CI: "false"
+          TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
+          TARGET_LOADER: ${{ matrix.loader }}
+        run: |
+          foreach ($try in 1..3) {
+            & "$env:GITHUB_WORKSPACE\gradlew.bat" --no-daemon help "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 20
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # The pinned runtime comes from public Packman; no credentials are used.
       - name: Build, test, and package target
         env:
+          # On a build server NeoForge skips the recompilation that 1.20.1 needs.
+          CI: "false"
           TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
           TARGET_LOADER: ${{ matrix.loader }}
           TARGET_BUILD_TASK: ${{ matrix.buildTask }}
           TARGET_TEST_TASK: ${{ matrix.testTask }}
           TARGET_PACKAGE_TASK: ${{ matrix.packageTask }}
         run: |
-          & "$env:GITHUB_WORKSPACE\gradlew.bat" `
+          & "$env:GITHUB_WORKSPACE\gradlew.bat" --no-daemon `
             $env:TARGET_BUILD_TASK $env:TARGET_TEST_TASK $env:TARGET_PACKAGE_TASK `
-            "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64
+            "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64 `
+            "-Dorg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   build:

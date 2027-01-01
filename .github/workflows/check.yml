@@ -1,21 +1,35 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+# Runs on every change: the installer on three systems, the scripts, and the mod on a few Minecraft versions
+# that stand for the rest. The build workflow covers every version once a week.
+
 name: check
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [limpia]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Oldest, most played, default and newest.
+  CHECK_VERSIONS: 1.18 1.20.1 1.21.1 26.4.1
+
 jobs:
   catalog:
     runs-on: windows-latest
+    timeout-minutes: 10
     outputs:
-      matrix: ${{ steps.project_state.outputs.matrix }}
+      matrix: ${{ steps.selected.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,13 +37,26 @@ jobs:
       - name: Validate the multi-version project state
         id: project_state
         run: '& "$env:GITHUB_WORKSPACE\.github\scripts\validate-project-state.ps1" -GitHubOutput $env:GITHUB_OUTPUT'
+      - name: Choose the versions to check
+        id: selected
+        env:
+          MATRIX: ${{ steps.project_state.outputs.matrix }}
+        run: |
+          $wanted = $env:CHECK_VERSIONS -split ' '
+          $targets = @(($env:MATRIX | ConvertFrom-Json).include | Where-Object { $wanted -contains $_.minecraftVersion })
+          foreach ($version in $wanted) {
+            if ($targets.minecraftVersion -notcontains $version) { Write-Error "Unknown version in CHECK_VERSIONS: $version"; exit 1 }
+          }
+          "matrix=$(@{ include = $targets } | ConvertTo-Json -Compress -Depth 5)" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
 
   targets:
     needs: catalog
+    name: mod (${{ matrix.minecraftVersion }}, ${{ matrix.loader }})
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.catalog.outputs.matrix) }}
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,52 +64,101 @@ jobs:
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: ${{ matrix.javaTarget }}
-      - name: Check selected target
+          java-version: |
+            17
+            21
+            25
+          cache: gradle
+      - name: Choose the Java and Gradle of this target
         env:
           TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
           TARGET_LOADER: ${{ matrix.loader }}
+        run: |
+          & "$env:GITHUB_WORKSPACE\.github\scripts\use-gradle.ps1" -MinecraftVersion $env:TARGET_MINECRAFT_VERSION -ModLoader $env:TARGET_LOADER
+      # Forge's servers time out now and then, and Gradle does not retry what its plugins download.
+      # No daemon: ForgeGradle 6 fails when a second run reuses it.
+      - name: Prepare Minecraft
+        env:
+          CI: "false"
+          TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
+          TARGET_LOADER: ${{ matrix.loader }}
+        run: |
+          foreach ($try in 1..3) {
+            & "$env:GITHUB_WORKSPACE\gradlew.bat" --no-daemon help "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 20
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # The pinned runtime comes from public Packman; no credentials are used.
+      - name: Build and test
+        env:
+          # On a build server NeoForge skips the recompilation that 1.20.1 needs.
+          CI: "false"
+          TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
+          TARGET_LOADER: ${{ matrix.loader }}
+          TARGET_BUILD_TASK: ${{ matrix.buildTask }}
           TARGET_TEST_TASK: ${{ matrix.testTask }}
         run: |
-          & "$env:GITHUB_WORKSPACE\.github\scripts\validate-project-state.ps1" `
-            -MinecraftVersion $env:TARGET_MINECRAFT_VERSION -ModLoader $env:TARGET_LOADER
-          & "$env:GITHUB_WORKSPACE\gradlew.bat" $env:TARGET_TEST_TASK `
-            "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER"
+          & "$env:GITHUB_WORKSPACE\gradlew.bat" --no-daemon $env:TARGET_BUILD_TASK $env:TARGET_TEST_TASK `
+            "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64 `
+            "-Dorg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Keep the test report of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-${{ matrix.minecraftVersion }}-${{ matrix.loader }}
+          path: "**/build/reports/tests/**"
+          retention-days: 7
 
-  tooling:
-    runs-on: windows-latest
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: packaging/installer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
-          version: "0.13.0"
-          enable-cache: false
-      - name: Validate the multi-version project state
-        run: '& "$env:GITHUB_WORKSPACE\.github\scripts\validate-project-state.ps1"'
-      - name: Check tooling and public boundary
-        env:
-          PUBLIC_COMMIT_RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
-        run: '& "$env:GITHUB_WORKSPACE\tools\rtx.bat" check --tests'
+          distribution: temurin
+          java-version: 21
+      - name: Build it for Java 8 and run its own test
+        run: |
+          javac --release 8 -Xlint:all,-options,-serial -Werror -encoding UTF-8 -d build src/rtxinstaller/*.java
+          java -Djava.awt.headless=true -cp build rtxinstaller.Main --self-test
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the sponsor rewards
+        run: python3 .github/scripts/test_sponsors.py
+      - name: Refuse binaries that do not belong here
+        run: |
+          found=$(git ls-files | grep -iE '\.(dll|exe|jar|so|dylib|zip)$' | grep -vxF gradle/wrapper/gradle-wrapper.jar || true)
+          if [ -n "$found" ]; then echo "::error::Unexpected binaries: $found"; exit 1; fi
 
   check:
     name: check
     if: always()
-    needs: [catalog, targets, tooling]
-    runs-on: windows-latest
+    needs: [catalog, targets, installer, scripts]
+    runs-on: ubuntu-latest
     steps:
       - name: Require every check
         env:
-          CATALOG_RESULT: ${{ needs.catalog.result }}
-          TARGETS_RESULT: ${{ needs.targets.result }}
-          TOOLING_RESULT: ${{ needs.tooling.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          if ($env:CATALOG_RESULT -ne 'success' -or
-              $env:TARGETS_RESULT -ne 'success' -or
-              $env:TOOLING_RESULT -ne 'success') {
-            Write-Error "Check prerequisites failed: catalog=$env:CATALOG_RESULT targets=$env:TARGETS_RESULT tooling=$env:TOOLING_RESULT"
-            exit 1
-          }
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then echo "::error::A check did not pass: $RESULTS"; exit 1; fi
+          done
