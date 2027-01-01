@@ -281,7 +281,24 @@ public final class RtxSettingsFactory {
                     "rtx.reflexMode", 0, 2,
                     upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
                     .ifPresent(list::add);
+        } else {
+            // Remix's XeSSPreset counts like its DLSSProfile up to Quality, so the profiles' DLSS value fits.
+            remixInt(PerformanceProfile.DLSS_QUALITY_ID, SettingGroup.UPSCALING,
+                    "rtxremix.setting.xess.quality",
+                    "rtx.xess.preset", PerformanceProfile.DLSS_ULTRA_PERFORMANCE,
+                    PerformanceProfile.DLSS_QUALITY,
+                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    .map(RtxSetting::deferSliderApply)
+                    .ifPresent(list::add);
         }
+
+        // --- Memory ---
+        remixInt(RtxOptionFactory.TEXTURE_VRAM_ID, SettingGroup.MEMORY,
+                "rtxremix.setting.memory.textureVram",
+                "rtx.texturemanager.budgetPercentageOfAvailableVram", 10, 95,
+                presetRemix::getConfigVariableResolved, presetRemix::setConfigVariable)
+                .map(RtxSetting::deferSliderApply)
+                .ifPresent(list::add);
 
         // --- Materials ---
         BlockTextureManager textures = renderer.getTextureManager();

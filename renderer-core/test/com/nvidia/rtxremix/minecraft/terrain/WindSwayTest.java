@@ -4,9 +4,11 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain;
 
+import com.nvidia.rtxremix.ErrorCode;
 import com.nvidia.rtxremix.HardcodedVertex;
 import com.nvidia.rtxremix.Transform;
 import com.nvidia.rtxremix.core.terrain.TerrainSectionSnapshot;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.minecraft.terrain.capture.DirectQuadWriter;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionMeshData;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WindSwayTest {
     private static final int PLANT = DirectQuadWriter.FLAG_SWAY | DirectQuadWriter.FLAG_SWAY_ROOTED;
+    private static final RenderOrigin WORLD_ZERO = new RenderOrigin((x, y, z) -> ErrorCode.SUCCESS);
+
+    @Test
+    void clustersStandWhereTheirColumnDoesWhereverTheOriginIs() {
+        RenderOrigin moved = new RenderOrigin((x, y, z) -> ErrorCode.SUCCESS);
+        assertTrue(moved.update(new Object(), -377, 300, 1030));
+        for (int cluster : new int[] {clusterOf(0, 2, 70, 2),
+                clusterOf(DirectQuadWriter.FLAG_SWAY_ROOTED, 3, 70, 5)}) {
+            Transform still = Transform.identity();
+            Transform t = Transform.identity();
+            storm().pose(cluster, -384, 1024, WORLD_ZERO, still);
+            storm().pose(cluster, -384, 1024, moved, t);
+            float[] a = moved(still, 3, 70, 5);
+            float[] b = moved(t, 3, 70, 5);
+            assertEquals(a[0] - moved.x(), b[0], 1e-3);
+            assertEquals(a[1] - moved.y(), b[1], 1e-3);
+            assertEquals(a[2] - moved.z(), b[2], 1e-3);
+        }
+    }
 
     @Test
     void rainAndThunderStrengthenTheWind() {
@@ -106,7 +127,7 @@ class WindSwayTest {
             assertEquals(low, clusterOf(rooted | DirectQuadWriter.FLAG_SWAY_FAR_HALF, 3, y + 1, 5),
                     "both halves share a cluster at " + y);
             Transform t = Transform.identity();
-            storm().pose(low, 32, -48, t);
+            storm().pose(low, 32, -48, WORLD_ZERO, t);
             assertEquals(0f, shift(t, 3.5f, y, 5.5f), 1e-4f, "rooted at " + y);
             assertEquals(y, moved(t, 3.5f, y, 5.5f)[1], 1e-4f);
             float tip = shift(t, 3.5f, y + 1, 5.5f);
@@ -115,7 +136,7 @@ class WindSwayTest {
         }
         int hanging = clusterOf(rooted | DirectQuadWriter.FLAG_SWAY_HANGS, 3, 40, 5);
         Transform t = Transform.identity();
-        storm().pose(hanging, 32, -48, t);
+        storm().pose(hanging, 32, -48, WORLD_ZERO, t);
         assertEquals(0f, shift(t, 3.5f, 41, 5.5f), 1e-4f, "held at the top");
         assertTrue(shift(t, 3.5f, 40, 5.5f) > 0.01f);
     }
@@ -127,8 +148,8 @@ class WindSwayTest {
         Transform east = Transform.identity();
         for (int i = 0; i < 200; i++) {
             wind.advance(0.05, 1f, 1f);
-            wind.pose(clusterOf(0, 2, 70, 2), 32, -48, west);
-            wind.pose(clusterOf(0, 10, 70, 2), 32, -48, east);
+            wind.pose(clusterOf(0, 2, 70, 2), 32, -48, WORLD_ZERO, west);
+            wind.pose(clusterOf(0, 10, 70, 2), 32, -48, WORLD_ZERO, east);
             float[] a = moved(west, 8, 70, 4);
             float[] b = moved(east, 8, 70, 4);
             assertTrue(Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.012, "seam in a storm");
@@ -142,7 +163,7 @@ class WindSwayTest {
         WindSway.lean(3, 4, 5, 0f, none);
         assertEquals(0f, none[0]);
         Transform t = Transform.identity();
-        wind.pose(clusterOf(DirectQuadWriter.FLAG_SWAY_FAINT, 9, 70, 9), 32, -48, t);
+        wind.pose(clusterOf(DirectQuadWriter.FLAG_SWAY_FAINT, 9, 70, 9), 32, -48, WORLD_ZERO, t);
         assertTrue(shift(t, 9, 70, 9) < 0.0625f, "vines stay off their wall");
     }
 

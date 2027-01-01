@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.terrain;
 import com.nvidia.rtxremix.HardcodedVertex;
 import com.nvidia.rtxremix.Transform;
 import com.nvidia.rtxremix.core.terrain.TerrainSectionSnapshot;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.minecraft.terrain.capture.DirectQuadWriter;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionMeshData;
 
@@ -129,9 +130,10 @@ public final class WindSway {
 
     /**
      * Writes the transform of a cluster in the column whose corner is block
-     * {@code (blockX, blockZ)}: its place, moved by the wind now.
+     * {@code (blockX, blockZ)}: its place relative to {@code origin}, like every
+     * other terrain page, moved by the wind now.
      */
-    void pose(int cluster, int blockX, int blockZ, Transform out) {
+    void pose(int cluster, int blockX, int blockZ, RenderOrigin origin, Transform out) {
         int kind = cluster & 3;
         double x = blockX + ((cluster >> 2 & 1) + 0.5) * CELL;
         double z = blockZ + ((cluster >> 3 & 1) + 0.5) * CELL;
@@ -149,7 +151,8 @@ public final class WindSway {
             m[1] = shearX;
             m[9] = shearZ;
             m[5] = 1f - shrink;
-            out.setTranslation(blockX - shearX * root, shrink * root, blockZ - shearZ * root);
+            out.setTranslation(origin.relativeX(blockX) - shearX * root, origin.relativeY(0.0) + shrink * root,
+                    origin.relativeZ(blockZ) - shearZ * root);
             return;
         }
         float reach = kind == LEAVES ? LEAF_REACH : VINE_REACH;
@@ -166,8 +169,8 @@ public final class WindSway {
         m[2] = xz;
         m[8] = zx;
         m[10] = 1f + zz;
-        out.setTranslation(blockX + here[0] * reach - xx * localX - xz * localZ, 0f,
-                blockZ + here[1] * reach - zx * localX - zz * localZ);
+        out.setTranslation(origin.relativeX(blockX) + here[0] * reach - xx * localX - xz * localZ,
+                origin.relativeY(0.0), origin.relativeZ(blockZ) + here[1] * reach - zx * localX - zz * localZ);
     }
 
     /**

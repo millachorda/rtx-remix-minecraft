@@ -22,6 +22,7 @@ final class RtxOptionFactory {
     static final String SUN_INTENSITY_ID = "sky.sunIntensity";
     static final String PROCEDURAL_CLOUDS_ID = "clouds.procedural";
     static final String TERRAIN_EMISSION_MULTIPLIER_ID = "materials.terrainEmissionMultiplier";
+    static final String TEXTURE_VRAM_ID = "memory.textureVram";
     static final String UNFOCUSED_FRAMERATE_ID = "framerate.unfocused";
 
     /** Value names by Remix's {@code rtx.graphicsPreset} value. */
@@ -140,6 +141,9 @@ final class RtxOptionFactory {
                 // Vanilla's own Max Framerate wording, so the two read alike.
                 return number >= setting.max() ? host.text("options.framerateLimit.max")
                         : host.text("options.framerate", number);
+            }
+            if (TEXTURE_VRAM_ID.equals(setting.id())) {
+                return number + "%";
             }
             return number == 0 && zeroIsAuto(setting)
                     ? host.text("rtxremix.settings.value.auto") : Integer.toString(number);

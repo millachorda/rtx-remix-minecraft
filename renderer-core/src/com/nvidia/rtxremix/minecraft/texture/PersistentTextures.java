@@ -11,6 +11,7 @@ import com.nvidia.rtxremix.TextureFormat;
 import com.nvidia.rtxremix.TexturePatch;
 import com.nvidia.rtxremix.TexturePatchInfo;
 import com.nvidia.rtxremix.TexturePurpose;
+import com.nvidia.rtxremix.minecraft.asset.MipmappedTextureFiles;
 import com.nvidia.rtxremix.minecraft.asset.RemixTexture;
 import com.nvidia.rtxremix.minecraft.asset.RemixTextureStore;
 import com.nvidia.rtxremix.minecraft.util.DirectBufferPool;
@@ -43,6 +44,11 @@ public final class PersistentTextures {
         /** Creates a texture, or returns null when the runtime refuses. */
         RemixTexture create(String name, byte[] pixels, int width, int height, int format, int purpose);
 
+        /** Creates a texture that is rewritten while in use, so it must not go through a file. */
+        default RemixTexture createLive(String name, byte[] pixels, int width, int height, int format, int purpose) {
+            return create(name, pixels, width, height, format, purpose);
+        }
+
         /** Replaces every pixel of a texture of the same size and format; throws when the runtime refuses. */
         void overwrite(RemixTexture texture, byte[] pixels, int width, int height, int format);
     }
@@ -54,6 +60,7 @@ public final class PersistentTextures {
         int format;
         int purpose;
         boolean claimed;
+        boolean live;
     }
 
     private final Uploader uploader;
@@ -75,7 +82,15 @@ public final class PersistentTextures {
      * @return the texture now holding the pixels, or null when the runtime refused to create one
      */
     public RemixTexture upload(String name, byte[] pixels, int width, int height, int format, int purpose) {
-        if (purpose == TexturePurpose.NORMAL_DX && format == TextureFormat.RGBA8_UNORM) {
+        return upload(name, pixels, width, height, format, purpose, false);
+    }
+
+    /** As above; {@code live} marks a texture that is rewritten while in use. */
+    public RemixTexture upload(String name, byte[] pixels, int width, int height, int format, int purpose,
+            boolean live) {
+        // A file takes the normal map as it is and encodes every mip itself.
+        if (purpose == TexturePurpose.NORMAL_DX && format == TextureFormat.RGBA8_UNORM
+                && (live || !MipmappedTextureFiles.handles(width, height, format, purpose))) {
             pixels = OctahedralNormals.fromDirectX(pixels, width * height);
             format = TextureFormat.RG8_UNORM;
             purpose = TexturePurpose.NORMAL_OTH;
@@ -95,7 +110,9 @@ public final class PersistentTextures {
             destroy(slot);
             slots.remove(name);
         }
-        RemixTexture texture = uploader.create(name, pixels, width, height, format, purpose);
+        RemixTexture texture = live
+                ? uploader.createLive(name, pixels, width, height, format, purpose)
+                : uploader.create(name, pixels, width, height, format, purpose);
         if (texture == null) {
             return null;
         }
@@ -106,6 +123,7 @@ public final class PersistentTextures {
         created.format = format;
         created.purpose = purpose;
         created.claimed = true;
+        created.live = live;
         slots.put(name, created);
         return texture;
     }
@@ -142,7 +160,9 @@ public final class PersistentTextures {
 
     private static boolean canOverwrite(Slot slot, int width, int height, int format, int purpose) {
         // The runtime stores a DirectX or OpenGL normal map in another encoding and refuses to patch it.
+        // An overwrite reaches the first mip only, so a texture that came from a file would keep its old distant ones.
         return !slot.texture.isDeleted()
+                && (slot.live || !MipmappedTextureFiles.handles(width, height, format, purpose))
                 && slot.width == width
                 && slot.height == height
                 && slot.format == format
@@ -166,10 +186,23 @@ public final class PersistentTextures {
 
         @Override
         public RemixTexture create(String name, byte[] pixels, int width, int height, int format, int purpose) {
+            return create(name, pixels, width, height, format, purpose, false);
+        }
+
+        @Override
+        public RemixTexture createLive(String name, byte[] pixels, int width, int height, int format, int purpose) {
+            return create(name, pixels, width, height, format, purpose, true);
+        }
+
+        private static RemixTexture create(String name, byte[] pixels, int width, int height, int format, int purpose,
+                boolean live) {
             ByteBuffer pixelData = DirectBufferPool.acquire(pixels.length);
             pixelData.put(pixels).flip();
             try {
                 RemixTexture texture = new RemixTexture(width, height, format, purpose, pixelData);
+                if (live) {
+                    texture.keepInMemory();
+                }
                 return RemixTextureStore.get().create(texture);
             } catch (RemixException e) {
                 LOGGER.error("Failed to upload texture {}: {}", name, e.getMessage());

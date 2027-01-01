@@ -24,6 +24,7 @@ public class RemixTexture extends RemixAssetBase {
     private int format;
     private int purpose;
     private ByteBuffer pixelData;
+    private boolean inMemory;
 
     public RemixTexture(int width, int height, int format, int purpose, ByteBuffer pixelData) {
         this.width = width;
@@ -33,8 +34,20 @@ public class RemixTexture extends RemixAssetBase {
         this.pixelData = pixelData;
     }
 
+    /** Marks a texture that is rewritten while in use, so it never goes through {@link MipmappedTextureFiles}. */
+    public RemixTexture keepInMemory() {
+        inMemory = true;
+        return this;
+    }
+
     @Override
     protected long doCreate(RemixAPI api, long hash) {
+        if (!inMemory && MipmappedTextureFiles.handles(width, height, format, purpose)) {
+            long handle = MipmappedTextureFiles.create(api, pixelData, width, height, format, purpose);
+            if (handle != 0L) {
+                return handle;
+            }
+        }
         TextureFromMemoryInfo info = new TextureFromMemoryInfo();
         info.hash = hash;
         info.width = width;

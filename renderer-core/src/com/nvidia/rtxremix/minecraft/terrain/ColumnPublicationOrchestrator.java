@@ -392,7 +392,7 @@ public final class ColumnPublicationOrchestrator {
                 for (int i = 0; i < state.activePages.size(); i++) {
                     InstalledMeshPage page = state.activePages.get(i);
                     if (page.windTransform == null || page.hidden || page.instance.isDeletedFast()) continue;
-                    wind.pose(page.cluster, cx * 16, cz * 16, page.windTransform);
+                    wind.pose(page.cluster, cx * 16, cz * 16, renderOrigin, page.windTransform);
                     page.instance.setTransform(page.windTransform);
                     page.instance.drawFast(api);
                     swayingClusters++;

@@ -70,6 +70,9 @@
   "rtxremix.settings.group.heldLights": "手持ちの光源",
   "rtxremix.settings.group.tonemapping": "トーンマッピング",
   "rtxremix.settings.group.eyeAdaptation": "明暗順応",
+  "rtxremix.settings.group.memory": "メモリ",
+  "rtxremix.setting.memory.textureVram": "テクスチャVRAM上限",
+  "rtxremix.setting.memory.textureVram.tip": "空きビデオメモリのうちテクスチャが使える割合です。FPSは上がりません。",
   "rtxremix.settings.group.materials": "マテリアル",
 
   "rtxremix.setting.dist.autoFade": "自動遠景フェード",

@@ -11,6 +11,7 @@ public enum SettingGroup {
     RENDER_DISTANCE(SettingCategory.PERFORMANCE, "rtxremix.settings.group.renderDistance"),
     TERRAIN_DETAIL(SettingCategory.PERFORMANCE, "rtxremix.settings.group.terrainDetail"),
     FRAMERATE(SettingCategory.PERFORMANCE, "rtxremix.settings.group.framerate"),
+    MEMORY(SettingCategory.PERFORMANCE, "rtxremix.settings.group.memory"),
     SUNLIGHT(SettingCategory.LIGHTING, "rtxremix.settings.group.sunlight"),
     SKY(SettingCategory.SKY, "rtxremix.settings.group.sky"),
     CLOUDS(SettingCategory.SKY, "rtxremix.settings.group.clouds"),

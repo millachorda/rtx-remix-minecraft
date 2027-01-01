@@ -12,11 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nvidia.rtxremix.TextureFormat;
 import com.nvidia.rtxremix.TexturePurpose;
+import com.nvidia.rtxremix.minecraft.asset.MipmappedTextureFiles;
 import com.nvidia.rtxremix.minecraft.asset.RemixTexture;
 import com.nvidia.rtxremix.minecraft.util.DirectBufferPool;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class PersistentTexturesTest {
     private static final int RGBA = TextureFormat.RGBA8_UNORM;
@@ -53,6 +56,25 @@ class PersistentTexturesTest {
 
     private static byte[] rgba(int width, int height) {
         return new byte[width * height * 4];
+    }
+
+    @Test
+    void aTextureFromAFileIsReplacedAndALiveOneIsOverwritten(@TempDir Path cache) {
+        MipmappedTextureFiles.start(cache, true);
+        try {
+            Recorder runtime = new Recorder();
+            PersistentTextures slots = new PersistentTextures(runtime);
+
+            RemixTexture file = slots.upload("skin", rgba(16, 16), 16, 16, RGBA, COLOR);
+            RemixTexture live = slots.upload("skin", rgba(16, 16), 16, 16, RGBA, COLOR, true);
+            assertNotSame(file, live);
+            assertSame(live, slots.upload("skin", rgba(16, 16), 16, 16, RGBA, COLOR, true));
+
+            slots.upload("normal", rgba(16, 16), 16, 16, RGBA, TexturePurpose.NORMAL_DX);
+            assertEquals(TexturePurpose.NORMAL_DX, runtime.lastPurpose, "the file encodes its own normals");
+        } finally {
+            MipmappedTextureFiles.start(cache, false);
+        }
     }
 
     @Test

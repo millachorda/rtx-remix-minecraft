@@ -19,6 +19,7 @@ class ExperimentalGpuConfigTest {
         assertEquals("0", overrides.get("rtx.reflexMode"));
         assertEquals("False", overrides.get("rtx.enableRayReconstruction"));
         assertEquals("1", overrides.get("rtx.raytraceModePreset"));
+        assertEquals("2", overrides.get("rtx.dlssPreset"), "any other preset puts the upscaler back to DLSS");
         assertEquals(ExperimentalGpuConfig.XESS_VALUE, overrides.get(ExperimentalGpuConfig.UPSCALER_OPTION));
     }
 

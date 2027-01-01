@@ -16,6 +16,7 @@ import com.nvidia.rtxremix.minecraft.texture.detail.DetailSynthesizer;
 import com.nvidia.rtxremix.minecraft.texture.detail.DetailTable;
 import com.nvidia.rtxremix.minecraft.texture.detail.TextureDetail;
 import com.nvidia.rtxremix.minecraft.profiling.PerformanceTimer;
+import com.nvidia.rtxremix.minecraft.asset.MipmappedTextureFiles;
 import com.nvidia.rtxremix.minecraft.asset.RemixTexture;
 import com.nvidia.rtxremix.minecraft.asset.RemixMeshSurface;
 import com.nvidia.rtxremix.minecraft.asset.RemixMeshStore;
@@ -2477,6 +2478,7 @@ public class RemixEntitySubmitter {
         }
 
         EntityTextureSet textures = new EntityTextureSet();
+        creatingLiveTexture = liveTextures.contains(textureId);
         try {
             if (sourceTexture != null && sourceTexture.normal == null && sourceTexture.specular == null
                     && populateDetail(textures, textureId, pixels, width, height)) {
@@ -2490,6 +2492,7 @@ public class RemixEntitySubmitter {
             textures.destroy();
             throw e;
         } finally {
+            creatingLiveTexture = false;
             if (sourceTexture != null) sourceTexture.close();
         }
 
@@ -2686,6 +2689,10 @@ public class RemixEntitySubmitter {
         }
     }
 
+    /** Dynamic textures seen to change after their first upload; see {@link MipmappedTextureFiles}. */
+    private final Set<EntityTextureKey> liveTextures = new HashSet<>();
+    private boolean creatingLiveTexture;
+
     private final MovingBlockHold movingBlocks = new MovingBlockHold(System::nanoTime);
 
     private void refreshDynamicTexture(EntityTextureKey textureId) {
@@ -2707,6 +2714,14 @@ public class RemixEntitySubmitter {
 
         TextureSize oldSize = dynamicTextureSizes.get(textureId);
         if (oldSize == null || oldSize.width != pixels.width || oldSize.height != pixels.height) {
+            invalidateMaterialTexture(textureId);
+            return;
+        }
+
+        if (MipmappedTextureFiles.handles(
+                pixels.width, pixels.height, TextureFormat.RGBA8_UNORM, TexturePurpose.COLOR)
+                && liveTextures.add(textureId)) {
+            // A skin arrives once and keeps its file's mips; a texture that changes again moves to memory.
             invalidateMaterialTexture(textureId);
             return;
         }
@@ -3094,7 +3109,7 @@ public class RemixEntitySubmitter {
     }
 
     private RemixTexture uploadPixels(String name, byte[] data, int w, int h, int format, int purpose) {
-        return persistentTextures.upload(name, data, w, h, format, purpose);
+        return persistentTextures.upload(name, data, w, h, format, purpose, creatingLiveTexture);
     }
 
     private Transform buildWorldTransform(double x, double y, double z) {
