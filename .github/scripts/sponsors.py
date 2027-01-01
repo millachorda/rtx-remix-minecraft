@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 REPO = "millachorda/rtx-remix-minecraft"
 GUILD = "1588315689020825655"
+APPLICATION = "1588498897892937773"
 VOTES = "1588359818375209201"
 LABEL = "sponsor-claim"
 BOT = "github-actions[bot]"
@@ -226,6 +227,18 @@ class Sync:
             self.gh("PATCH", f"/repos/{REPO}/releases/{release['id']}", {"body": f"{release['body'] or ''}\n\n{START}\n{line}\n{END}\n"})
 
 
+def token_problem(token):
+    """What is wrong with the shape of a bot token, without showing any of it. Its first part is the public application id."""
+    parts = token.split(".")
+    if len(parts) != 3 or not re.fullmatch(r"[\w.-]{50,100}", token, re.A):
+        return "DISCORD_TOKEN is not a bot token: copy it from the Bot page, after Reset Token"
+    try:
+        owner = base64.urlsafe_b64decode(parts[0] + "=" * (-len(parts[0]) % 4)).decode("ascii", "replace")
+    except ValueError:
+        owner = ""
+    return "" if owner == APPLICATION else "DISCORD_TOKEN belongs to another application, or a part is missing"
+
+
 def caller(base, headers, token):
     def call(method, path, data=None):
         for _ in range(5):
@@ -266,6 +279,8 @@ def main():
     if not sponsor or not bot:
         print("SPONSORS_TOKEN or DISCORD_TOKEN is not set: nothing to do")
         return
+    if problem := token_problem(bot):
+        raise RuntimeError(problem)
     gh = caller("https://api.github.com", {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}, "GITHUB_TOKEN")
     discord = caller("https://discord.com/api/v10", {"Authorization": f"Bot {bot}", "User-Agent": f"DiscordBot (https://github.com/{REPO}, 1)"}, "DISCORD_TOKEN")
     sync = Sync(sponsorships(sponsor), gh, discord, datetime.now(timezone.utc))

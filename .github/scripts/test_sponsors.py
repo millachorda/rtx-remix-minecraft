@@ -172,6 +172,14 @@ class Sponsors(unittest.TestCase):
         self.w.run(paid(1, 100))
         self.assertEqual(self.w.has("100"), {"Moderator"})
 
+    def test_token_shape(self):
+        def token(app):
+            return base64.urlsafe_b64encode(app.encode()).decode().rstrip("=") + ".AbCdEf." + "x" * 38
+        self.assertEqual(sp.token_problem(token(sp.APPLICATION)), "")
+        self.assertIn("another application", sp.token_problem(token("1" * 19)))
+        for wrong in (sp.APPLICATION, "a" * 64, "\x16" + token(sp.APPLICATION), token(sp.APPLICATION) * 2):
+            self.assertIn("not a bot token", sp.token_problem(wrong))
+
     def test_release_thanks_once(self):
         self.w.releases = [{"id": 1, "tag_name": "v2", "draft": False, "body": "New", "published_at": "2027-02-28T12:00:00Z"},
                            {"id": 0, "tag_name": "v1", "draft": False, "body": "", "published_at": "2027-01-01T00:00:00Z"}]
