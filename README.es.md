@@ -10,6 +10,10 @@ Es una adaptación hecha por la comunidad del proyecto [rtx-remix-minecraft](htt
 
 **[Entra en el Discord](https://discord.gg/UpkzcJmt47)**: ayuda, novedades y capturas. Hay un canal en español.
 
+[![Mira el vídeo: castillo y catedral sin y con RTX](docs/images/video.jpg)](https://youtu.be/3Bex2LxBZ04)
+
+El vídeo está grabado con una versión anticipada: parte de lo que enseña aún está de camino a la versión gratuita.
+
 [![Apóyanos en Patreon](docs/images/sponsor-us.png)](https://www.patreon.com/millachorda)
 
 <table>

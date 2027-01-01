@@ -10,6 +10,10 @@ This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NV
 
 **[Join the Discord](https://discord.gg/UpkzcJmt47)** for help, news and screenshots.
 
+[![Watch the video: castle and cathedral with RTX off and on](docs/images/video.jpg)](https://youtu.be/3Bex2LxBZ04)
+
+The video was recorded with an early build: some of what it shows is still on its way to the free release.
+
 [![Sponsor us on Patreon](docs/images/sponsor-us.png)](https://www.patreon.com/millachorda)
 
 <table>
