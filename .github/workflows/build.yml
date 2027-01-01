@@ -9,6 +9,10 @@ on:
   schedule:
     - cron: "23 3 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Regular expression on version-loader, as 1.21.1-forge; empty builds everything"
+        default: ""
 
 permissions:
   contents: read
@@ -17,7 +21,8 @@ jobs:
   catalog:
     runs-on: windows-latest
     outputs:
-      matrix: ${{ steps.project_state.outputs.matrix }}
+      forge: ${{ steps.split.outputs.forge }}
+      others: ${{ steps.split.outputs.others }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,17 +30,31 @@ jobs:
       - name: Validate the multi-version project state
         id: project_state
         run: '& "$env:GITHUB_WORKSPACE\.github\scripts\validate-project-state.ps1" -GitHubOutput $env:GITHUB_OUTPUT'
+      - name: Choose the targets
+        id: split
+        env:
+          MATRIX: ${{ steps.project_state.outputs.matrix }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          $targets = @((ConvertFrom-Json $env:MATRIX).include | Where-Object { "$($_.minecraftVersion)-$($_.loader)" -match $env:ONLY })
+          if ($targets.Count -eq 0) { Write-Error "No target matches '$env:ONLY'"; exit 1 }
+          foreach ($group in 'forge', 'others') {
+              $part = @($targets | Where-Object { ($_.loader -eq 'forge') -eq ($group -eq 'forge') })
+              $json = if ($part.Count) { @{ include = $part } | ConvertTo-Json -Compress -Depth 5 } else { '' }
+              "$group=$json" >> $env:GITHUB_OUTPUT
+          }
 
   targets:
     needs: catalog
+    if: needs.catalog.outputs.others != ''
     name: target (${{ matrix.minecraftVersion }}, ${{ matrix.loader }})
     strategy:
       fail-fast: false
       max-parallel: 10
-      matrix: ${{ fromJSON(needs.catalog.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.catalog.outputs.others) }}
     runs-on: windows-latest
     timeout-minutes: 60
-    steps:
+    steps: &target-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -95,18 +114,32 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Forge's server refuses downloads when many builds ask at once.
+  forge:
+    needs: catalog
+    if: needs.catalog.outputs.forge != ''
+    name: target (${{ matrix.minecraftVersion }}, ${{ matrix.loader }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.catalog.outputs.forge) }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps: *target-steps
+
   build:
     name: build
     if: always()
-    needs: [catalog, targets]
+    needs: [catalog, targets, forge]
     runs-on: windows-latest
     steps:
       - name: Require every target build
         env:
           CATALOG_RESULT: ${{ needs.catalog.result }}
           TARGETS_RESULT: ${{ needs.targets.result }}
+          FORGE_RESULT: ${{ needs.forge.result }}
         run: |
-          if ($env:CATALOG_RESULT -ne 'success' -or $env:TARGETS_RESULT -ne 'success') {
-            Write-Error "Build prerequisites failed: catalog=$env:CATALOG_RESULT targets=$env:TARGETS_RESULT"
+          if ($env:CATALOG_RESULT -ne 'success' -or $env:TARGETS_RESULT -notin 'success', 'skipped' -or $env:FORGE_RESULT -notin 'success', 'skipped') {
+            Write-Error "Build prerequisites failed: catalog=$env:CATALOG_RESULT targets=$env:TARGETS_RESULT forge=$env:FORGE_RESULT"
             exit 1
           }
