@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Every Minecraft version and loader, once a week and from the Actions tab. The check workflow covers each change.
+# Every Minecraft version and loader, once a day and from the Actions tab. The check workflow covers each change.
 
 name: build
 
 on:
   schedule:
-    - cron: "23 3 * * 1"
+    - cron: "23 3 * * *"
   workflow_dispatch:
 
 permissions:

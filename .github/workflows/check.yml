@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Runs on every change: the installer on three systems, the scripts, and the mod on a few Minecraft versions
-# that stand for the rest. The build workflow covers every version once a week.
+# that stand for the rest. The build workflow covers every version once a day.
 
 name: check
 

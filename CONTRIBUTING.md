@@ -453,7 +453,7 @@ GitHub-hosted runners: it validates `project-state.json`, builds and tests the m
 on a few representative Minecraft versions, and builds the installer on Windows,
 macOS and Linux. Run `tools\rtx.bat check --tests` locally for the Python tools.
 [`build`](.github/workflows/build.yml) builds, tests, packages, and verifies every
-declared Minecraft-version/loader target once a week. Each compiles the shared `renderer-core/` and its version-specific
+declared Minecraft-version/loader target once a day. Each compiles the shared `renderer-core/` and its version-specific
 Minecraft integration through a thin adapter.
 Both workflows use read-only repository permissions and no secrets, including
 for fork pull requests. The builds fetch the pinned runtime from public

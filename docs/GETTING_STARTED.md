@@ -381,7 +381,7 @@ Pull requests and pushes run the GitHub
 [`check`](../.github/workflows/check.yml) workflow: it builds and tests the mod
 on a few representative Minecraft versions, and the installer on Windows, macOS
 and Linux. The [`build`](../.github/workflows/build.yml) workflow builds, tests
-and packages every declared Minecraft-version/loader target once a week. Both use
+and packages every declared Minecraft-version/loader target once a day. Both use
 read-only repository permissions and no secrets. Run `tools\rtx.bat check --tests`
 locally for the Python tools. These workflows do not launch a GPU client, run
 benchmarks, or produce a release archive; run those locally when relevant. The
