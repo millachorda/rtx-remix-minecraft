@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 
@@ -89,7 +90,7 @@ def send(url, header, token, field, data, jar):
     body, _, code = result.stdout.rpartition("\n")
     if result.returncode or code != "200":
         # No second try here: a lost answer may hide a finished upload, and a repeat would leave it twice.
-        sys.exit(f"The site answered {code or 'nothing'}: {body[:600]} {result.stderr[:300]}")
+        raise OSError(f"The site answered {code or 'nothing'}: {body[:600]} {result.stderr[:300]}")
     return json.loads(body)
 
 
@@ -118,8 +119,12 @@ def main(args):
     if site == "modrinth":
         project = get(f"{MODRINTH}/project/{MODRINTH_PROJECT}", "Authorization", token)["id"]
         data = modrinth_data(project, name, version, notes)
-        there = get(f"{MODRINTH}/project/{project}/version?include_changelog=false", "Authorization", token)
-        if any(v["version_number"] == data["version_number"] for v in there):
+
+        def there():
+            found = get(f"{MODRINTH}/project/{project}/version?include_changelog=false", "Authorization", token)
+            return any(v["version_number"] == data["version_number"] for v in found)
+
+        if there():
             print(f"{name}: already there")
             return
         known = {v["version"] for v in get(f"{MODRINTH}/tag/game_version", "Authorization", token)}
@@ -141,7 +146,17 @@ def main(args):
     if check:
         print(f"{name}: would fit")
         return
-    print(f"{name}: uploaded as {send(*call, data, jar)['id']}")
+    try:
+        print(f"{name}: uploaded as {send(*call, data, jar)['id']}")
+    except OSError as error:
+        print(error)
+        # Modrinth often stops waiting (524) and still finishes the upload, so its list decides.
+        for _ in range(10 if site == "modrinth" else 0):
+            time.sleep(30)
+            if there():
+                print(f"{name}: it arrived")
+                return
+        sys.exit(1)
 
 
 if __name__ == "__main__":
