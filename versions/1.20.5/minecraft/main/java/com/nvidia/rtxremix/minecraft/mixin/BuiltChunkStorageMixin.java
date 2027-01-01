@@ -74,6 +74,11 @@ public abstract class BuiltChunkStorageMixin
     }
 
     @Override
+    public int rtxremix$getOriginY(int slotIndex) {
+        return sections[slotIndex].getOrigin().getY();
+    }
+
+    @Override
     public int rtxremix$getOriginZ(int slotIndex) {
         return sections[slotIndex].getOrigin().getZ();
     }

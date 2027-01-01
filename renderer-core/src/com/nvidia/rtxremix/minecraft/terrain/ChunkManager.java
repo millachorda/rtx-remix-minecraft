@@ -129,6 +129,15 @@ public class ChunkManager {
             this.pendingMeshBytes = pendingMeshBytes;
         }
 
+        /** The still shot session logs this. */
+        @Override
+        public String toString() {
+            return "columns=" + columns + " published=" + columnsPublished + " withGeometry=" + columnsWithGeometry
+                    + " missingGeometry=" + columnsMissingGeometry + " missingSections=" + missingGeometrySections
+                    + " pages=" + retainedPages + " sections=" + knownSections + " builds=" + pendingBuilds
+                    + " ready=" + readyMeshes + " captureQueue=" + captureQueue + " meshBytes=" + pendingMeshBytes;
+        }
+
         public int columns() { return columns; }
         public int columnsPublished() { return columnsPublished; }
         public int columnsWithGeometry() { return columnsWithGeometry; }

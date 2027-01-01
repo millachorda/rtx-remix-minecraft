@@ -178,7 +178,10 @@ public abstract class ChunkDataSenderMixin {
         List<LevelChunk> selected = LocalChunkBatchPacing.takeNearest(pending, batch,
                 key -> {
                     ChunkHolder holder = getVisibleChunkIfPresent(key);
-                    return holder == null ? null : holder.getTickingChunk();
+                    // Vanilla sends a column the moment it starts ticking. One that stopped ticking while it
+                    // waited here must still go out: a hole beside the camera hides all terrain behind it.
+                    return holder == null ? null : holder.getFullChunkFuture()
+                            .getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null);
                 },
                 chunk -> chunk.getPos().toLong(),
                 chunk -> {
