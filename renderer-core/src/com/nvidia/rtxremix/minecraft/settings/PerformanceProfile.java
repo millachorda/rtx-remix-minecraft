@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * <pre>
  *                               Low        Medium     High       Ultra
  * quality.graphicsPreset        3 Low      2 Medium   1 High     0 Ultra     rtx.graphicsPreset
- * dlss.quality                  0 UltraP   1 Perf     2 Balanced 3 Quality   rtx.qualityDLSS
+ * dlss.quality                  0 UltraP   1 Perf     2 Balanced 3 Quality   rtx.qualityDLSS; on AMD and Intel rtx.xess.preset
  * dlss.frameGeneration          on         on         on         on          rtx.dlfg.enable
  * dlss.generatedFrames          1          1          2          2           rtx.dlfg.maxInterpolatedFrames
  * dlss.reflex                   2 On+Boost 2          2          2           rtx.reflexMode

@@ -16,4 +16,9 @@ public interface CapturedEntity {
     float[] boneData();
     int boneCount();
     boolean firstPersonLocalPlayer();
+
+    /** The game's registry name for this entity or block entity, such as {@code minecraft:piston}. */
+    default String entityTypeKey() {
+        return "";
+    }
 }

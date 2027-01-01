@@ -385,6 +385,7 @@ public final class ColumnPublicationOrchestrator {
     public void removeColumn(int cx, int cz) {
         ColumnRenderState state = renderColumns.remove(packChunkKey(cx, cz));
         if (state == null) return;
+        TerrainEdits.forget(cx, cz);
         if (state.presenceReported) {
             state.presenceReported = false;
             if (presenceListener != null) presenceListener.presenceChanged(cx, cz, false);
@@ -498,6 +499,7 @@ public final class ColumnPublicationOrchestrator {
             state.dirtyMask &= ~requestedMask;
             clearDirtyTimingIfClean(state);
             state.buildInFlight = true;
+            result.edits = state.edits;
             pendingResults.incrementAndGet();
             pendingMeshBytes.addAndGet(estimatedBytes);
             try {
@@ -749,6 +751,7 @@ public final class ColumnPublicationOrchestrator {
         }
         owner.hasPublishedState = true;
         owner.buildInFlight = false;
+        TerrainEdits.published(owner.cx, owner.cz, result.edits);
         if (result.restoresFull) owner.fullRetired = false;
         pendingMeshBytes.addAndGet(-result.accountedBytes);
         // Re-sync pages whose band was culled or revealed while they were staged,
@@ -1121,6 +1124,7 @@ public final class ColumnPublicationOrchestrator {
             state.lodPages.clear();
         }
         renderColumns.clear();
+        TerrainEdits.clear();
         zoneConfigured = false;
         lodColumnsShown = 0;
         lodTrianglesShown = 0;
@@ -1191,7 +1195,12 @@ public final class ColumnPublicationOrchestrator {
             }
             return state;
         }
-        state.generation++;
+        // An edit to a column already on screen does not void the build in flight: that build is newer than
+        // what shows, and a redstone clock that edits faster than a build installs would otherwise keep every
+        // one of them off the screen. The dirty mask set below still rebuilds with the edit.
+        if (!immediate || !state.hasPublishedState) state.generation++;
+        state.edits++;
+        TerrainEdits.captured(cx, cz, state.edits);
         state.lodDirty = true;
         state.lodSettleUntilFrame = frame + COLUMN_STREAM_SETTLE_FRAMES;
         if (state.dirtyMask == 0) state.dirtySinceFrame = frame;
@@ -1396,6 +1405,8 @@ public final class ColumnPublicationOrchestrator {
         final List<InstalledMeshPage> activePages = new ArrayList<InstalledMeshPage>();
         final int[] categoryFingerprints = new int[TerrainCategory.COUNT];
         int generation;
+        /** Changes captured so far, for {@link TerrainEdits}. */
+        long edits;
         int dirtyMask;
         boolean buildInFlight;
         boolean hasPublishedState;
@@ -1433,6 +1444,8 @@ public final class ColumnPublicationOrchestrator {
     private static final class MeshBuildResult {
         final ColumnRenderState owner;
         final int generation;
+        /** The owner's {@code edits} when this build was submitted. */
+        long edits;
         final int categoryMask;
         final int[] categoryFingerprints;
         final int epoch;
