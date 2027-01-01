@@ -226,7 +226,7 @@ class Sync:
             self.gh("PATCH", f"/repos/{REPO}/releases/{release['id']}", {"body": f"{release['body'] or ''}\n\n{START}\n{line}\n{END}\n"})
 
 
-def caller(base, headers):
+def caller(base, headers, token):
     def call(method, path, data=None):
         for _ in range(5):
             request = urllib.request.Request(base + path, None if data is None else json.dumps(data).encode(),
@@ -239,6 +239,8 @@ def caller(base, headers):
             except urllib.error.HTTPError as error:
                 if error.code == 404 and method == "GET" and re.search(r"/members/\d+$", path):
                     return None  # left the server
+                if error.code == 401:
+                    raise RuntimeError(f"{token} was refused: save it again") from None
                 if error.code != 429:
                     raise RuntimeError(f"{method} failed with {error.code}") from None  # the path holds ids
                 time.sleep(min(float(error.headers.get("Retry-After") or 2), 60))
@@ -247,7 +249,7 @@ def caller(base, headers):
 
 
 def sponsorships(token):
-    call, after, out = caller("https://api.github.com", {"Authorization": f"Bearer {token}"}), None, []
+    call, after, out = caller("https://api.github.com", {"Authorization": f"Bearer {token}"}, "SPONSORS_TOKEN"), None, []
     while True:
         answer = call("POST", "/graphql", {"query": QUERY, "variables": {"after": after}})
         if answer.get("errors"):
@@ -260,12 +262,12 @@ def sponsorships(token):
 
 
 def main():
-    sponsor, bot = os.environ.get("SPONSORS_TOKEN"), os.environ.get("DISCORD_TOKEN")
+    sponsor, bot = (os.environ.get(name, "").strip() for name in ("SPONSORS_TOKEN", "DISCORD_TOKEN"))
     if not sponsor or not bot:
         print("SPONSORS_TOKEN or DISCORD_TOKEN is not set: nothing to do")
         return
-    gh = caller("https://api.github.com", {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"})
-    discord = caller("https://discord.com/api/v10", {"Authorization": f"Bot {bot}", "User-Agent": f"DiscordBot (https://github.com/{REPO}, 1)"})
+    gh = caller("https://api.github.com", {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}, "GITHUB_TOKEN")
+    discord = caller("https://discord.com/api/v10", {"Authorization": f"Bot {bot}", "User-Agent": f"DiscordBot (https://github.com/{REPO}, 1)"}, "DISCORD_TOKEN")
     sync = Sync(sponsorships(sponsor), gh, discord, datetime.now(timezone.utc))
     sync.run()
     if os.environ.get("RELEASE_TAG"):
