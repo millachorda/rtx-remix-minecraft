@@ -10,6 +10,8 @@ This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NV
 
 **[Join the Discord](https://discord.gg/UpkzcJmt47)** for help, news and screenshots.
 
+[![Sponsor us on Patreon](docs/images/sponsor-us.png)](https://www.patreon.com/millachorda)
+
 <table>
 <tr><th>Minecraft</th><th>With RTX Remix</th></tr>
 <tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="The village without RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="The village with RTX" width="100%"></td></tr>

@@ -10,6 +10,8 @@ Es una adaptación hecha por la comunidad del proyecto [rtx-remix-minecraft](htt
 
 **[Entra en el Discord](https://discord.gg/UpkzcJmt47)**: ayuda, novedades y capturas. Hay un canal en español.
 
+[![Apóyanos en Patreon](docs/images/sponsor-us.png)](https://www.patreon.com/millachorda)
+
 <table>
 <tr><th>Minecraft</th><th>Con RTX Remix</th></tr>
 <tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="La aldea sin RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="La aldea con RTX" width="100%"></td></tr>
