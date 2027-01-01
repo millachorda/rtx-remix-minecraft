@@ -151,4 +151,4 @@ Los dos tienen licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/
 
 ## Licencia
 
-Apache 2.0, como el proyecto original. Mira [LICENSE](LICENSE), [NOTICE](NOTICE) y [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+El port tiene su propia [licencia](LICENSE): jugarlo, grabarlo y meterlo en modpacks de Modrinth o CurseForge es gratis; publicar copias o versiones cambiadas necesita permiso. Está basado en [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft) y en el motor RTX Remix, los dos de NVIDIA; su código original sigue con la [Apache 2.0](packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt). Mira también [NOTICE](NOTICE) y [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -17,6 +17,7 @@ locations given.
 
 The Forge release JAR embeds MixinExtras 0.4.1:
 
+- [packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt](packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt)
 - [packaging/licenses/mixinextras/LICENSE.txt](packaging/licenses/mixinextras/LICENSE.txt)
   covers MixinExtras, Copyright (c) 2022-present LlamaLad7, MIT License
 

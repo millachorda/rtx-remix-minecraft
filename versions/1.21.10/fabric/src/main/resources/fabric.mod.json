@@ -12,7 +12,7 @@
         "sources": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft",
         "issues": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues"
     },
-    "license": "Apache-2.0",
+    "license": "All-Rights-Reserved",
     "environment": "*",
     "entrypoints": {
         "main": [
