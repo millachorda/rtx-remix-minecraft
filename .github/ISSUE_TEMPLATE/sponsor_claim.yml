@@ -1,0 +1,30 @@
+name: Sponsor rewards
+description: Only for sponsors. Get your Discord role and the other rewards of your tier.
+title: "Sponsor rewards"
+labels: ["sponsor-claim"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public**, and so is the Discord user name you write here. If your sponsorship is private, open a ticket on Discord instead.
+
+        Join the [Discord](https://discord.gg/UpkzcJmt47) first. Your rewards arrive in a few minutes, and they update on their own if your tier changes.
+  - type: input
+    id: discord
+    attributes:
+      label: Discord user name
+      description: The user name, not the display name. For example, `steve_01`.
+    validations:
+      required: true
+  - type: dropdown
+    id: readme
+    attributes:
+      label: Show my GitHub name in the README
+      options: ["Yes", "No"]
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: An idea for the vote
+      description: For one-time sponsors from $25 and monthly sponsors from $50. Send this form again next month for a new idea.
