@@ -850,7 +850,8 @@ public class RemixEntitySubmitter {
         // The frame closes even when a native destroy fails: leaving it open would make
         // every later beginFrame a no-op and every later endFrame throw.
         try {
-            retainedEntityParts.endFrame(RemixEntitySubmitter::destroyRetainedPart);
+            retainedEntityParts.endFrame(RemixEntitySubmitter::destroyRetainedPart, movingBlocks::heldAtEndOfFrame);
+            movingBlocks.endFrame();
             retireUnseenBeaconLensAssets();
             retireTransientMeshes();
             evictColdRigidMeshesIfNeeded();
@@ -962,6 +963,9 @@ public class RemixEntitySubmitter {
                       PartCategoryPolicy policy) {
         if (result.layers().isEmpty()) return;
 
+        if (MovingBlockHold.TYPE_KEY.equals(result.entityTypeKey())) {
+            movingBlocks.seen(result.owner(), (int) Math.floor(result.worldX()), (int) Math.floor(result.worldZ()));
+        }
         collectCanvasBases(result);
         // The layer carries the ordinal it was assigned when the entity first
         // requested it. Counting position in this list instead would shift every
@@ -2581,6 +2585,8 @@ public class RemixEntitySubmitter {
         }
     }
 
+    private final MovingBlockHold movingBlocks = new MovingBlockHold(System::nanoTime);
+
     private void refreshDynamicTexture(EntityTextureKey textureId) {
         EntityTextureSource.DynamicTextureSnapshot pixels =
                 textureSource.dynamicTexture(textureId);
@@ -2978,6 +2984,7 @@ public class RemixEntitySubmitter {
 
     /** Invalidates all resource-derived assets while retaining downloaded skin pixels. */
     public void reloadMaterials() {
+        movingBlocks.clear();
         retainedEntityParts.clear(RemixEntitySubmitter::destroyRetainedPart);
         frameOpen = false;
         clearBeaconLensAssets();

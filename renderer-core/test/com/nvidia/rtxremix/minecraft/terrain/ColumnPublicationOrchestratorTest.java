@@ -151,6 +151,28 @@ class ColumnPublicationOrchestratorTest {
     }
 
     @Test
+    void editsToAShownColumnDoNotVoidTheBuildInFlight() throws Exception {
+        ColumnPublicationOrchestrator manager = manager();
+        try {
+            terrain(manager).addSection(4, 3, 4, 1, "shown");
+            Object owner = markColumnDirty(manager, 4, 4, 1 << TerrainCategory.SOLID);
+            Object result = newResult(owner, intField(owner, "generation"),
+                    1 << TerrainCategory.SOLID, new int[TerrainCategory.COUNT],
+                    intField(manager, "epoch"), 0);
+
+            set(owner, "hasPublishedState", true);
+            set(owner, "dirtyMask", 0);
+            manager.markColumnDirty(4, 4, 1 << TerrainCategory.SOLID, true);
+            assertFalse(isStale(manager, result),
+                    "A redstone clock must not keep its column from ever publishing");
+            assertEquals(1 << TerrainCategory.SOLID, intField(owner, "dirtyMask"));
+            assertTrue(booleanField(owner, "urgentBuild"));
+        } finally {
+            manager.destroy();
+        }
+    }
+
+    @Test
     void categoryReplacementPreservesUnchangedPageIdentities() throws Exception {
         ColumnPublicationOrchestrator manager = manager();
         try {
