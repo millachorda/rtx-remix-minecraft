@@ -97,7 +97,7 @@ All three can be changed in Minecraft's Controls.
 | 1.18.1 | Built | Built | - |
 | 1.18 | Built | Built | - |
 
-*Tested in game* means that this exact build was opened on an RTX 5070, joined a world, drew it by day, by night and with RTX off, and closed cleanly. It is not a full playthrough. *Built* means it compiles and passes its unit tests, but has not passed that check yet, so the installer marks it "untested".
+*Tested in game* means that this version was opened, with this release or the one before it, on an RTX 5070, joined a world, drew it by day, by night and with RTX off, and closed cleanly. It is not a full playthrough. *Built* means it compiles and passes its unit tests, but has not passed that check yet, so the installer marks it "untested".
 
 ## What it does
 

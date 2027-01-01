@@ -11,6 +11,7 @@ public enum SettingGroup {
     TERRAIN_DETAIL(SettingCategory.PERFORMANCE, "rtxremix.settings.group.terrainDetail"),
     FRAMERATE(SettingCategory.PERFORMANCE, "rtxremix.settings.group.framerate"),
     UPSCALING(SettingCategory.PERFORMANCE, "rtxremix.settings.group.upscaling"),
+    MEMORY(SettingCategory.PERFORMANCE, "rtxremix.settings.group.memory"),
     SKY(SettingCategory.LIGHTING, "rtxremix.settings.group.sky"),
     CLOUDS(SettingCategory.LIGHTING, "rtxremix.settings.group.clouds"),
     BLOCK_LIGHTS(SettingCategory.LIGHTING, "rtxremix.settings.group.blockLights"),

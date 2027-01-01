@@ -789,6 +789,9 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             if (len > 0f) { fnx /= len; fny /= len; fnz /= len; }
         }
 
+        if (EntityRenderContext.get().isFaceHidden(quad.getDirection().get3DDataValue())) {
+            return;
+        }
         // Flush any open streamed vertex first, so vertexCount is exactly
         // where this quad's four vertices will land.
         flushOpenVertex();

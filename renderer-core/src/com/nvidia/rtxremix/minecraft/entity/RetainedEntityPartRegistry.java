@@ -174,11 +174,18 @@ final class RetainedEntityPartRegistry<O, V> {
     }
 
     void endFrame(Consumer<? super V> retire) {
+        endFrame(retire, owner -> false);
+    }
+
+    /** @param held owners whose parts stay in the scene, unmoved, although this frame did not submit them */
+    void endFrame(Consumer<? super V> retire, Predicate<? super O> held) {
         requireOpenFrame();
         try {
             Iterator<Map.Entry<O, Map<Slot, Entry<V>>>> ownerIt = owners.entrySet().iterator();
             while (ownerIt.hasNext()) {
-                Map<Slot, Entry<V>> parts = ownerIt.next().getValue();
+                Map.Entry<O, Map<Slot, Entry<V>>> ownerParts = ownerIt.next();
+                if (held.test(ownerParts.getKey())) continue;
+                Map<Slot, Entry<V>> parts = ownerParts.getValue();
                 Iterator<Entry<V>> partIt = parts.values().iterator();
                 while (partIt.hasNext()) {
                     Entry<V> entry = partIt.next();

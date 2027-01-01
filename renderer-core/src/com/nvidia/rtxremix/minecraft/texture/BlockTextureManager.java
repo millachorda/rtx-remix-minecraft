@@ -123,6 +123,7 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
         private final BitSet transparentPixels;
         RemixTexture albedo, normal, roughness, metallic, height, emissive, sss, sssAlbedo;
         public boolean hasPBR, hasSSS;
+        private boolean nearlyCutout;
         float[] lightColor;
 
         SpriteEntry(int i, SpriteData sprite) {
@@ -177,6 +178,21 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
         @Override
         public boolean hasSss() {
             return hasSSS;
+        }
+
+        @Override
+        public boolean isNearlyCutout() {
+            return nearlyCutout;
+        }
+
+        /** At most one texel in fifty is neither clear nor opaque; stained glass and ice are so all over. */
+        static boolean nearlyCutout(byte[] rgba) {
+            int partial = 0;
+            for (int i = 3; i < rgba.length; i += 4) {
+                int alpha = rgba[i] & 0xFF;
+                if (alpha != 0 && alpha != 255) partial++;
+            }
+            return partial * 50L <= rgba.length / 4;
         }
 
         private static int uvToMinTexel(float uv, float spriteMin, float spriteMax, int size) {
@@ -264,6 +280,7 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
         for (SpriteData sprite : atlas.sprites) {
             SpriteEntry se = new SpriteEntry(idx++, sprite);
             byte[] alb = extractRGBA(se.pixX, se.pixY, se.pixW, se.pixH);
+            se.nearlyCutout = SpriteEntry.nearlyCutout(alb);
             Integer mappedLuminance = lumMap.get(se.name);
             int luminance = mappedLuminance == null ? 0 : mappedLuminance;
 

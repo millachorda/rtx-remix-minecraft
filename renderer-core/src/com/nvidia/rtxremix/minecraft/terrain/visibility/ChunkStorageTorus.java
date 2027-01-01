@@ -28,6 +28,7 @@ public final class ChunkStorageTorus {
             int bottomY,
             double cameraX,
             double cameraZ) {
+        boolean freshStorage = workspace.targetX.length == 0;
         workspace.resize(sizeX, sizeZ);
 
         for (int x = 0; x < sizeX; x++) {
@@ -44,10 +45,13 @@ public final class ChunkStorageTorus {
         int movedSlots = 0;
         // BuiltChunkStorage maintains one X origin per storage column and one Z
         // origin per storage row. Horizontal camera movement therefore changes
-        // complete planes; slot Y never changes without rebuilding the storage.
+        // complete planes; slot Y never changes without rebuilding the storage. Before 1.21
+        // vanilla creates the slots as if the world's bottom were at 0, so a fresh storage
+        // also moves the columns that are already in place horizontally.
         for (int x = 0; x < sizeX; x++) {
             for (int z = 0; z < sizeZ; z++) {
-                if (!workspace.changedX[x] && !workspace.changedZ[z]) {
+                if (!workspace.changedX[x] && !workspace.changedZ[z]
+                        && !(freshStorage && storage.rtxremix$getOriginY(index(x, 0, z, sizeX, sizeY)) != bottomY)) {
                     continue;
                 }
                 int targetX = workspace.targetX[x];
@@ -82,6 +86,8 @@ public final class ChunkStorageTorus {
 
     public interface StorageAccess {
         int rtxremix$getOriginX(int slotIndex);
+
+        int rtxremix$getOriginY(int slotIndex);
 
         int rtxremix$getOriginZ(int slotIndex);
 

@@ -33,6 +33,19 @@ class ChunkStorageTorusTest {
         assertEquivalent("negative coordinates", new Camera(-97.01, -64.0), -128.0, -31.999);
     }
 
+    /** Before 1.21 vanilla creates the slots from height 0, and a column near the origin never moves sideways. */
+    @Test
+    void firstUpdateLiftsColumnsCreatedAtTheWrongHeight() {
+        for (double camera : new double[] {SIZE_X * 8.0, 0.0, -500.0}) {
+            FakeStorage expected = new FakeStorage(SIZE_X, SIZE_Y, SIZE_Z, 0);
+            FakeStorage actual = expected.copy();
+            vanillaReposition(expected, SIZE_X, SIZE_Y, SIZE_Z, -64, camera, camera);
+            ChunkStorageTorus.reposition(actual, new ChunkStorageTorus.Workspace(),
+                    SIZE_X, SIZE_Y, SIZE_Z, -64, camera, camera);
+            assertEquals(expected.moves, actual.moves, "camera at " + camera);
+        }
+    }
+
     @Test
     void targetOriginMatchesVanillaAtCeilBoundariesAndExtremes() {
         double[] coordinates = {
@@ -206,6 +219,11 @@ class ChunkStorageTorusTest {
         public int rtxremix$getOriginX(int slotIndex) {
             originReads++;
             return origins.get(slotIndex).x;
+        }
+
+        @Override
+        public int rtxremix$getOriginY(int slotIndex) {
+            return origins.get(slotIndex).y;
         }
 
         @Override
