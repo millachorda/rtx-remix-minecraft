@@ -1,0 +1,8 @@
+{
+  "tests/benchmark/test_installer_loaders.py::test_release_jar_is_selected_from_the_requested_loader_directory": true,
+  "tests/benchmark/test_installer_loaders.py::test_microsoft_loader_downloads_verifies_and_runs_the_pinned_installer[Forge-1.21.1-forge-52.1.20-forge-1.21.1-52.1.20-installer.jar-1.21.1-52.1.20---installClient]": true,
+  "tests/benchmark/test_installer_loaders.py::test_microsoft_loader_downloads_verifies_and_runs_the_pinned_installer[NeoForge-neoforge-21.1.265-neoforge-21.1.265-installer.jar-21.1.265---install-client]": true,
+  "tests/benchmark/test_installer_loaders.py::test_legacy_loader_artifact_inference_handles_all_loaders[rtx-remix-renderer-0.1.0.jar-Fabric]": true,
+  "tests/benchmark/test_installer_loaders.py::test_legacy_loader_artifact_inference_handles_all_loaders[rtx-remix-renderer-forge-0.1.0-all.jar-Forge]": true,
+  "tests/benchmark/test_installer_loaders.py::test_legacy_loader_artifact_inference_handles_all_loaders[rtx-remix-renderer-neoforge-0.1.0.jar-NeoForge]": true
+}

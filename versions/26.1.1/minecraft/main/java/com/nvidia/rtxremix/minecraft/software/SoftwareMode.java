@@ -5,28 +5,29 @@
 package com.nvidia.rtxremix.minecraft.software;
 
 import com.nvidia.rtxremix.core.GpuSupport;
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.file.Files;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
 import java.nio.file.Path;
-import java.util.Properties;
 import java.util.function.Consumer;
 import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL33C;
+import org.lwjgl.opengl.GL11C;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Whether software ray tracing is offered, whether the player turned it on, and the renderer.
  *
- * <p>It is offered only where no GPU has ray tracing hardware; everywhere else RTX Remix, or
+ * <p>It runs only where no GPU has ray tracing hardware; everywhere else RTX Remix, or
  * vanilla, is left alone. The first half of that decision is made before the window exists, from
  * the display adapters, and lets the software mixins apply. The second is made from the GPU the
- * OpenGL context is really on. It starts off, and any failure turns it off for the session.
+ * OpenGL context is really on. It starts on at every launch; F8 turns it off and on for the
+ * session. Any failure turns it off until the next launch, and a launch that follows a crash while
+ * starting leaves it off once.
  */
 public final class SoftwareMode {
-    /** {@code -Drtxremix.software=true} runs software ray tracing, not Remix, on any GPU, for development. */
+    /**
+     * {@code -Drtxremix.software=true} runs software ray tracing, not Remix, on any GPU, for
+     * development; {@code false} never runs it, for support.
+     */
     public static final String FORCE_PROPERTY = "rtxremix.software";
 
     /** What became of a request to turn the renderer on or off; {@code key} is its translation. */
@@ -35,6 +36,7 @@ public final class SoftwareMode {
         OFF("rtxremix.software.off"),
         NEEDS_OPENGL("rtxremix.software.needs_opengl"),
         FAILED("rtxremix.software.failed"),
+        TOO_SLOW("rtxremix.software.too_slow"),
         UNAVAILABLE("rtxremix.software.unavailable");
 
         private final String key;
@@ -48,18 +50,42 @@ public final class SoftwareMode {
         }
     }
 
+    /** The one chat line of a session's first world; {@code key} is its translation, null for none. */
+    public enum Notice {
+        ON("rtxremix.software.notice.on"),
+        /** Left off because the last launch died while starting it. */
+        AFTER_CRASH("rtxremix.software.notice.after_crash"),
+        NEEDS_OPENGL("rtxremix.software.needs_opengl"),
+        /** Neither renderer runs on this machine. */
+        VANILLA("rtxremix.software.notice.vanilla"),
+        /** Remix could run here but is off; its own reason says more. */
+        REMIX_REASON(null),
+        NONE(null);
+
+        private final String key;
+
+        Notice(String key) {
+            this.key = key;
+        }
+
+        public String key() {
+            return key;
+        }
+    }
+
     private static final Logger LOGGER = LoggerFactory.getLogger("RTX Software");
-    private static final String FILE = "rtxremix-software.properties";
+    private static final String START_MARK = "rtxremix-software.starting";
 
     private static volatile boolean candidate;
     private static volatile boolean hooked;
-    private static Path file;
+    private static StartGuard guard;
     private static SectionSource source;
     private static Consumer<Outcome> announce = outcome -> { };
     private static Outcome obstacle;
     private static boolean checked;
     private static boolean enabled;
     private static boolean failed;
+    private static boolean heldBack;
     private static Thread renderThread;
     private static boolean pendingReset;
     private static boolean pendingMaterials;
@@ -70,12 +96,12 @@ public final class SoftwareMode {
 
     /** Whether the development flag asks for software ray tracing whatever the GPU. */
     public static boolean forced() {
-        return Boolean.getBoolean(FORCE_PROPERTY);
+        return "true".equalsIgnoreCase(System.getProperty(FORCE_PROPERTY));
     }
 
     /** Marks this machine as one where software ray tracing may be offered. */
     public static void setCandidate() {
-        candidate = true;
+        candidate = !"false".equalsIgnoreCase(System.getProperty(FORCE_PROPERTY));
     }
 
     public static boolean isCandidate() {
@@ -88,23 +114,31 @@ public final class SoftwareMode {
     }
 
     /**
-     * Supplies the version's blocks and reads the player's choice.
+     * Supplies the version's blocks and decides how this launch starts.
      *
-     * @param onFailure told when the renderer turns itself off
+     * @param onFailure told when the renderer turns itself off or proves too slow
      */
     public static void configure(Path configDirectory, SectionSource sectionSource, Consumer<Outcome> onFailure) {
-        file = configDirectory.resolve(FILE);
+        guard = new StartGuard(configDirectory.resolve(START_MARK));
         source = sectionSource;
         announce = onFailure;
-        enabled = forced() || readEnabled(file);
+        heldBack = guard.takeFailure();
+        enabled = !heldBack;
+        if (candidate && heldBack) {
+            LOGGER.warn("Minecraft closed unexpectedly while software ray tracing was starting; it stays off this launch");
+        }
     }
 
-    /** Whether F8 can turn it on here. Render thread, once the window exists. */
+    static boolean startsOn() {
+        return enabled;
+    }
+
+    /** Whether F8 works here. Render thread, once the window exists. */
     public static boolean isAvailable() {
         return hooked && source != null && obstacle() == null;
     }
 
-    /** Turns it on or off and remembers the choice. Render thread. */
+    /** Turns it on or off for this session. Render thread. */
     public static Outcome toggle() {
         if (!hooked || source == null) {
             return Outcome.UNAVAILABLE;
@@ -116,7 +150,6 @@ public final class SoftwareMode {
             return obstacle();
         }
         enabled = !enabled;
-        writeEnabled(file, enabled);
         if (!enabled) {
             closeRenderer();
         }
@@ -133,8 +166,9 @@ public final class SoftwareMode {
         run(() -> {
             if (renderer == null) {
                 renderThread = Thread.currentThread();
+                guard.starting();
                 renderer = new SoftwareRenderer(source);
-                LOGGER.info("Software ray tracing started on {}", GL33C.glGetString(GL33C.GL_RENDERER));
+                LOGGER.info("Software ray tracing started on {}", GL11C.glGetString(GL11C.GL_RENDERER));
             }
             if (pendingReset) {
                 renderer.reset(pendingMaterials);
@@ -147,7 +181,14 @@ public final class SoftwareMode {
 
     public static void light(SoftwareFrame frame) {
         if (renderer != null) {
-            run(() -> renderer.light(frame));
+            run(() -> {
+                renderer.light(frame);
+                guard.frameDrawn();
+                if (renderer.takeUnusable()) {
+                    LOGGER.warn("Software ray tracing is very slow here, even at its lowest resolution");
+                    announce.accept(Outcome.TOO_SLOW);
+                }
+            });
         }
     }
 
@@ -190,6 +231,7 @@ public final class SoftwareMode {
     }
 
     private static void closeRenderer() {
+        guard.settled();
         SoftwareRenderer old = renderer;
         renderer = null;
         if (old == null) {
@@ -208,10 +250,10 @@ public final class SoftwareMode {
             return obstacle;
         }
         try {
-            if (GL.getCapabilities().OpenGL33) {
-                obstacle = refusal(forced(), GL33C.glGetString(GL33C.GL_RENDERER));
+            if (SoftwareRenderer.supports(GL.getCapabilities())) {
+                obstacle = refusal(forced(), GL11C.glGetString(GL11C.GL_RENDERER));
                 LOGGER.info("Software ray tracing is {} on {}", obstacle == null ? "available (F8)" : "not offered",
-                        GL33C.glGetString(GL33C.GL_RENDERER));
+                        GL11C.glGetString(GL11C.GL_RENDERER));
             } else {
                 obstacle = Outcome.NEEDS_OPENGL;
             }
@@ -229,29 +271,32 @@ public final class SoftwareMode {
                 ? null : Outcome.UNAVAILABLE;
     }
 
-    static boolean readEnabled(Path from) {
-        if (!Files.isRegularFile(from)) {
-            return false;
-        }
-        Properties properties = new Properties();
-        try (Reader reader = Files.newBufferedReader(from)) {
-            properties.load(reader);
-        } catch (IOException | IllegalArgumentException e) {
-            LOGGER.warn("Could not read {}; software ray tracing stays off", from, e);
-        }
-        return Boolean.parseBoolean(properties.getProperty("enabled"));
+    /** What to tell the player in the session's first world. Render thread. */
+    public static Notice notice() {
+        return notice(hooked && source != null, hooked && source != null ? obstacle() : null, enabled, failed, heldBack,
+                RemixSupport.isDisabled() ? RemixSupport.disabled().reason() : null);
     }
 
-    static void writeEnabled(Path to, boolean value) {
-        Properties properties = new Properties();
-        properties.setProperty("enabled", Boolean.toString(value));
-        try {
-            Files.createDirectories(to.getParent());
-            try (Writer writer = Files.newBufferedWriter(to)) {
-                properties.store(writer, "Software ray tracing for GPUs without ray tracing hardware (F8 in game)");
-            }
-        } catch (IOException e) {
-            LOGGER.warn("Could not save {}", to, e);
+    static Notice notice(boolean offered, Outcome obstacle, boolean enabled, boolean failed, boolean heldBack,
+            RemixSupport.Reason remixOff) {
+        if (offered && obstacle == null) {
+            // A failure was already told when it happened.
+            return failed ? Notice.NONE : enabled ? Notice.ON : heldBack ? Notice.AFTER_CRASH : Notice.NONE;
+        }
+        if (offered && obstacle == Outcome.NEEDS_OPENGL) {
+            return Notice.NEEDS_OPENGL;
+        }
+        if (remixOff == null || remixOff == RemixSupport.Reason.KILL_SWITCH) {
+            return Notice.NONE;
+        }
+        return remixOff == RemixSupport.Reason.UNSUPPORTED_PLATFORM || remixOff == RemixSupport.Reason.UNSUPPORTED_GPU
+                ? Notice.VANILLA : Notice.REMIX_REASON;
+    }
+
+    /** The game is closing in good order. */
+    public static void onClientStopping() {
+        if (guard != null) {
+            guard.settled();
         }
     }
 }

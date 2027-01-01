@@ -18,11 +18,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Ray traced lighting without ray tracing hardware, for the OpenGL 3.3 every Minecraft 1.21 and
- * later machine has, macOS included.
+ * Ray traced lighting without ray tracing hardware, on the OpenGL 3.2 context Minecraft itself asks
+ * for, plus sampler objects, which every driver of the last decade has, macOS included.
  *
  * <p>Minecraft keeps drawing the world, so every block shape, texture, entity and depth value is
  * its own. A frame goes like this:
@@ -38,7 +40,7 @@ import org.lwjgl.system.MemoryUtil;
  */
 public final class SoftwareRenderer implements AutoCloseable {
     private static final String SHADERS = "/assets/rtx-remix-renderer/software/";
-    private static final String VERTEX = "#version 330 core\nvoid main() {"
+    private static final String VERTEX = "#version 150 core\nvoid main() {"
             + " vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);"
             + " gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }";
     /** GPU time the renderer aims to stay under. */
@@ -62,7 +64,9 @@ public final class SoftwareRenderer implements AutoCloseable {
     private final MaterialTable materials = new MaterialTable();
     private final VoxelWindow window = new VoxelWindow();
     private final SkyLight sky = new SkyLight();
-    private final ResolutionGovernor governor = new ResolutionGovernor(GPU_BUDGET_MS);
+    private final ResolutionGovernor governor;
+    private long lastFrameNanos;
+    private boolean unusable;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "RTX software voxels");
         thread.setDaemon(true);
@@ -88,6 +92,8 @@ public final class SoftwareRenderer implements AutoCloseable {
     private final int vertexArray;
     private final int sampler;
     private final int voxelTexture;
+    private final int gameLightTexture;
+    private final int smoothSampler;
     private final int materialTexture;
     private final int lightTexture;
     private final int cellTexture;
@@ -111,6 +117,7 @@ public final class SoftwareRenderer implements AutoCloseable {
     private double gpuMilliseconds;
 
     private final float[] unproject = new float[16];
+    private final float[] entityBoxes = new float[SoftwareFrame.MAX_ENTITIES * 8];
     private final float[] previousProject = new float[16];
     private double previousX;
     private double previousY;
@@ -143,6 +150,14 @@ public final class SoftwareRenderer implements AutoCloseable {
             glBindTexture(GL_TEXTURE_3D, voxelTexture);
             glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAX_LEVEL, 0);
             glTexImage3D(GL_TEXTURE_3D, 0, GL_R16UI, SIZE, SIZE, SIZE, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, 0L);
+            gameLightTexture = glGenTextures();
+            glBindTexture(GL_TEXTURE_3D, gameLightTexture);
+            glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAX_LEVEL, 0);
+            glTexImage3D(GL_TEXTURE_3D, 0, GL_RG8, SIZE, SIZE, SIZE, 0, GL_RG, GL_UNSIGNED_BYTE, 0L);
+            // Repeating, as sections wrap around the texture's edges.
+            smoothSampler = glGenSamplers();
+            glSamplerParameteri(smoothSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glSamplerParameteri(smoothSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             cellTexture = glGenTextures();
             glBindTexture(GL_TEXTURE_3D, cellTexture);
             glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAX_LEVEL, 0);
@@ -153,13 +168,21 @@ public final class SoftwareRenderer implements AutoCloseable {
             hostFramebuffer = glGenFramebuffers();
             copyFramebuffer = glGenFramebuffers();
             clearWindow();
-            canTime = glGetQueryi(GL_TIMESTAMP, GL_QUERY_COUNTER_BITS) >= 32;
+            GLCapabilities capabilities = GL.getCapabilities();
+            canTime = (capabilities.OpenGL33 || capabilities.GL_ARB_timer_query)
+                    && glGetQueryi(GL_TIMESTAMP, GL_QUERY_COUNTER_BITS) >= 32;
+            governor = new ResolutionGovernor(GPU_BUDGET_MS, canTime);
             glGenQueries(timers);
             checkErrors("setup");
         } catch (Throwable failure) {
             worker.shutdownNow();
             throw failure;
         }
+    }
+
+    /** Whether a context has everything used here. */
+    static boolean supports(GLCapabilities capabilities) {
+        return capabilities.OpenGL33 || capabilities.OpenGL32 && capabilities.GL_ARB_sampler_objects;
     }
 
     // ---- what Minecraft tells us ----
@@ -192,6 +215,13 @@ public final class SoftwareRenderer implements AutoCloseable {
         return governor.scale();
     }
 
+    /** True once, when this computer proved too slow even at the lowest resolution. */
+    public boolean takeUnusable() {
+        boolean result = unusable;
+        unusable = false;
+        return result;
+    }
+
     /** Sections still to read or encode; 0 once the surroundings are complete. */
     public int pendingSections() {
         return window.dirtyCount() + inFlight + (lightsStale || lightsBuilding ? 1 : 0);
@@ -211,6 +241,21 @@ public final class SoftwareRenderer implements AutoCloseable {
             updateWorld(frame);
             whitenLightMap(frame.lightMapTexture);
             began = true;
+        }
+        timeFrame(frame.focused);
+    }
+
+    /** Follows the time between frames; pauses, and windows Minecraft itself slows down, do not count. */
+    private void timeFrame(boolean focused) {
+        long now = System.nanoTime();
+        double milliseconds = (now - lastFrameNanos) / 1e6;
+        boolean counts = lastFrameNanos != 0 && focused && milliseconds < 1000;
+        lastFrameNanos = now;
+        if (counts) {
+            unusable |= governor.becameUnusable(milliseconds);
+            if (!canTime) {
+                governor.sample(milliseconds);
+            }
         }
     }
 
@@ -314,7 +359,25 @@ public final class SoftwareRenderer implements AutoCloseable {
         glUniform1i(trace.at("uBounce"), governor.bounce() ? 1 : 0);
         glUniform1i(trace.at("uReset"), historyValid ? 0 : 1);
         glUniform3fv(trace.at("uAmbient"), sky.ambient);
+        trace.sampler("uLightMap", 9, GL_TEXTURE_2D, savedLightMap);
+        glBindSampler(9, smoothSampler);
+        entityBoxes(frame);
         glDrawArrays(GL_TRIANGLES, 0, 3);
+    }
+
+    private void entityBoxes(SoftwareFrame frame) {
+        for (int i = 0; i < frame.entityCount; i++) {
+            entityBoxes[i * 8] = (float) (frame.entities[i * 6] - window.originX() * 16.0);
+            entityBoxes[i * 8 + 1] = (float) (frame.entities[i * 6 + 1] - window.originY() * 16.0);
+            entityBoxes[i * 8 + 2] = (float) (frame.entities[i * 6 + 2] - window.originZ() * 16.0);
+            entityBoxes[i * 8 + 3] = (float) frame.entities[i * 6 + 3];
+            entityBoxes[i * 8 + 4] = (float) frame.entities[i * 6 + 4];
+            entityBoxes[i * 8 + 5] = (float) frame.entities[i * 6 + 5];
+        }
+        glUniform1i(trace.at("uEntityCount"), frame.entityCount);
+        if (frame.entityCount > 0) {
+            glUniform4fv(trace.at("uEntities[0]"), entityBoxes);
+        }
     }
 
     /** Blurs the traced light, leaving it untouched as history, and returns the result. */
@@ -339,6 +402,8 @@ public final class SoftwareRenderer implements AutoCloseable {
         program.sampler("uMaterials", 1, GL_TEXTURE_2D, materialTexture);
         program.sampler("uAtlas", 2, GL_TEXTURE_2D, frame.atlasTexture);
         program.sampler("uDepth", 3, GL_TEXTURE_2D, frame.depthTexture);
+        program.sampler("uGameLight", 8, GL_TEXTURE_3D, gameLightTexture);
+        glBindSampler(8, smoothSampler);
         glUniform3i(program.at("uWrap"), window.originX() * 16 & SIZE - 1,
                 window.originY() * 16 & SIZE - 1, window.originZ() * 16 & SIZE - 1);
         glUniform3f(program.at("uCamera"), (float) (frame.cameraX - window.originX() * 16.0),
@@ -361,7 +426,6 @@ public final class SoftwareRenderer implements AutoCloseable {
         int cameraY = (int) Math.floor(frame.cameraY) >> 4;
         int cameraZ = (int) Math.floor(frame.cameraZ) >> 4;
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_3D, voxelTexture);
         if (!window.contains(cameraX, cameraY, cameraZ)) {
             // First frame, or a teleport: one clear beats four thousand small ones.
             window.follow(cameraX, cameraY, cameraZ, slot -> slotLights[slot] = null);
@@ -369,7 +433,7 @@ public final class SoftwareRenderer implements AutoCloseable {
             lightsStale = true;
         } else if (window.follow(cameraX, cameraY, cameraZ, slot -> {
             slotLights[slot] = null;
-            uploadSection(slot, null);
+            uploadSection(slot, Voxels.Section.EMPTY);
         })) {
             lightsStale = true;
         }
@@ -383,7 +447,7 @@ public final class SoftwareRenderer implements AutoCloseable {
             inFlight--;
             // The window may have moved on while this section was being encoded.
             if (window.contains(ready.x, ready.y, ready.z)) {
-                uploadSection(ready.slot, ready.section.voxels());
+                uploadSection(ready.slot, ready.section);
                 int[] lights = ready.section.lights().length == 0 ? null : ready.section.lights();
                 if (!Arrays.equals(slotLights[ready.slot], lights)) {
                     slotLights[ready.slot] = lights;
@@ -416,41 +480,68 @@ public final class SoftwareRenderer implements AutoCloseable {
         worker.execute(() -> {
             try {
                 int[] ids = new int[Voxels.VOLUME];
-                source.read(copy, ids, materials);
-                encoded.add(new Encoded(current, slot, x, y, z, Voxels.encode(ids, materials)));
+                byte[] light = new byte[Voxels.VOLUME];
+                source.read(copy, ids, light, materials);
+                encoded.add(new Encoded(current, slot, x, y, z, Voxels.encode(ids, light, materials)));
             } catch (Throwable failure) {
                 workerFailure = failure;
             }
         });
     }
 
-    private void uploadSection(int slot, short[] voxels) {
-        ShortBuffer buffer = MemoryUtil.memAllocShort(Voxels.VOLUME);
+    private void uploadSection(int slot, Voxels.Section section) {
+        int edge = VoxelWindow.EDGE;
+        int x = slot % edge * 16;
+        int y = slot / edge % edge * 16;
+        int z = slot / edge / edge * 16;
+        // Two bytes per block for the voxels, and then for the light.
+        ByteBuffer buffer = MemoryUtil.memAlloc(Voxels.VOLUME * 2);
         try {
-            if (voxels == null) {
-                for (int i = 0; i < Voxels.VOLUME; i++) {
-                    buffer.put(i, Voxels.EMPTY_SECTION);
-                }
+            if (section.voxels() == null) {
+                fillEmpty(buffer);
             } else {
-                buffer.put(voxels).flip();
+                buffer.asShortBuffer().put(section.voxels());
             }
-            int edge = VoxelWindow.EDGE;
-            glTexSubImage3D(GL_TEXTURE_3D, 0, slot % edge * 16, slot / edge % edge * 16, slot / edge / edge * 16,
-                    16, 16, 16, GL_RED_INTEGER, GL_UNSIGNED_SHORT, buffer);
+            glBindTexture(GL_TEXTURE_3D, voxelTexture);
+            glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 16, 16, 16, GL_RED_INTEGER, GL_UNSIGNED_SHORT, buffer);
+            if (section.light() == null) {
+                fillOpenSky(buffer);
+            } else {
+                buffer.put(section.light()).rewind();
+            }
+            glBindTexture(GL_TEXTURE_3D, gameLightTexture);
+            glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 16, 16, 16, GL_RG, GL_UNSIGNED_BYTE, buffer);
         } finally {
             MemoryUtil.memFree(buffer);
         }
     }
 
+    private static void fillEmpty(ByteBuffer buffer) {
+        ShortBuffer voxels = buffer.asShortBuffer();
+        for (int i = 0; i < voxels.capacity(); i++) {
+            voxels.put(i, Voxels.EMPTY_SECTION);
+        }
+    }
+
+    /** No block light, full sky light. */
+    private static void fillOpenSky(ByteBuffer buffer) {
+        for (int i = 0; i < buffer.capacity(); i += 2) {
+            buffer.put(i, (byte) 0).put(i + 1, (byte) 255);
+        }
+    }
+
     private void clearWindow() {
-        glBindTexture(GL_TEXTURE_3D, voxelTexture);
-        ShortBuffer slab = MemoryUtil.memAllocShort(SIZE * SIZE * 16);
+        ByteBuffer slab = MemoryUtil.memAlloc(SIZE * SIZE * 16 * 2);
         try {
-            for (int i = 0; i < slab.capacity(); i++) {
-                slab.put(i, Voxels.EMPTY_SECTION);
-            }
+            fillEmpty(slab);
+            glBindTexture(GL_TEXTURE_3D, voxelTexture);
             for (int z = 0; z < SIZE; z += 16) {
                 glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, z, SIZE, SIZE, 16, GL_RED_INTEGER, GL_UNSIGNED_SHORT, slab);
+            }
+            fillOpenSky(slab);
+            glBindTexture(GL_TEXTURE_3D, gameLightTexture);
+            for (int z = 0; z < SIZE; z += 16) {
+                glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, z, SIZE, SIZE, 16, GL_RG, GL_UNSIGNED_BYTE, slab);
             }
         } finally {
             MemoryUtil.memFree(slab);
@@ -637,6 +728,7 @@ public final class SoftwareRenderer implements AutoCloseable {
             glDeleteTextures(colorCopy);
             colorCopy = image(GL_RGBA8, width, height);
         }
+        drainErrors();
         sizedLevel = governor.level();
         lowWidth = Math.max(1, Math.round(width * governor.scale()));
         lowHeight = Math.max(1, Math.round(height * governor.scale()));
@@ -659,6 +751,7 @@ public final class SoftwareRenderer implements AutoCloseable {
             }
         }
         historyValid = false;
+        checkErrors("resizing"); // out of video memory shows up here
     }
 
     private static int image(int format, int width, int height) {
@@ -728,9 +821,12 @@ public final class SoftwareRenderer implements AutoCloseable {
             id = glCreateProgram();
             int vertexShader = compile(GL_VERTEX_SHADER, "vertex", VERTEX);
             int fragmentShader = compile(GL_FRAGMENT_SHADER, fragment,
-                    "#version 330 core\n" + common + "#line 1\n" + resource(fragment));
+                    "#version 150 core\n" + common + "#line 1\n" + resource(fragment));
             glAttachShader(id, vertexShader);
             glAttachShader(id, fragmentShader);
+            // GLSL 1.50 cannot number its outputs itself.
+            glBindFragDataLocation(id, 0, fragment.equals("trace.frag") || fragment.equals("filter.frag") ? "oLight" : "oColor");
+            glBindFragDataLocation(id, 1, "oSurface");
             glLinkProgram(id);
             glDeleteShader(vertexShader);
             glDeleteShader(fragmentShader);
@@ -813,13 +909,14 @@ public final class SoftwareRenderer implements AutoCloseable {
         for (Program program : new Program[] {trace, filter, composite, water}) {
             glDeleteProgram(program.id);
         }
-        glDeleteTextures(new int[] {voxelTexture, materialTexture, lightTexture, cellTexture, savedLightMap, colorCopy});
+        glDeleteTextures(new int[] {voxelTexture, gameLightTexture, materialTexture, lightTexture, cellTexture, savedLightMap, colorCopy});
         glDeleteTextures(lightImages);
         glDeleteTextures(surfaceImages);
         glDeleteFramebuffers(lowFramebuffers);
         glDeleteFramebuffers(new int[] {hostFramebuffer, copyFramebuffer});
         glDeleteVertexArrays(vertexArray);
         glDeleteSamplers(sampler);
+        glDeleteSamplers(smoothSampler);
         glDeleteQueries(timers);
     }
 }

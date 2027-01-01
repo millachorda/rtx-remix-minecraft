@@ -113,7 +113,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("validate-project-state.ps1", build)
         self.assertIn("-GitHubOutput $env:GITHUB_OUTPUT", build)
         self.assertIn("schedule:", build)
-        self.assertIn("fromJSON(needs.catalog.outputs.matrix)", build)
+        self.assertIn("fromJSON(needs.catalog.outputs.others)", build)
         self.assertIn("TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}", build)
         self.assertIn('"-PmcVersion=$env:TARGET_MINECRAFT_VERSION"', build)
         self.assertIn('"-Ploader=$env:TARGET_LOADER"', build)
@@ -122,7 +122,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("fromJSON(needs.catalog.outputs.matrix)", check)
         self.assertNotIn('"mc/**"', build + check)
         self.assertRegex(build, r"(?m)^  build:\n    name: build$")
-        self.assertIn("needs: [catalog, targets]", build)
+        self.assertIn("needs: [catalog, targets, forge]", build)
         self.assertRegex(check, r"(?m)^  check:\n    name: check$")
         self.assertIn("needs: [catalog, targets, installer, scripts]", check)
         for workflow in (build, check):

@@ -15,7 +15,7 @@ import org.lwjgl.system.MemoryStack;
  */
 final class GlStateGuard implements AutoCloseable {
     /** Texture units the renderer binds, from unit 0. */
-    static final int UNITS = 8;
+    static final int UNITS = 10;
     private static final int[] SWITCHES = {GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE, GL_SCISSOR_TEST,
         GL_STENCIL_TEST, GL_COLOR_LOGIC_OP, GL_SAMPLE_ALPHA_TO_COVERAGE, GL_RASTERIZER_DISCARD};
     private static final int[] UNPACK = {GL_UNPACK_ALIGNMENT, GL_UNPACK_ROW_LENGTH, GL_UNPACK_SKIP_ROWS,

@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.nvidia.rtxremix.minecraft.MixinContractAssertions;
+import com.nvidia.rtxremix.minecraft.RemixSupport;
+import com.nvidia.rtxremix.minecraft.software.SoftwareMode.Notice;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -45,7 +47,9 @@ class SoftwareIntegrationTest {
             for (SoftwareMode.Outcome outcome : SoftwareMode.Outcome.values()) {
                 assertTrue(texts.has(outcome.key()), language + " " + outcome.key());
             }
-            assertTrue(texts.has("rtxremix.software.title") && texts.has("rtxremix.software.message"));
+            for (Notice notice : Notice.values()) {
+                assertTrue(notice.key() == null || texts.has(notice.key()), language + " " + notice);
+            }
         }
     }
 
@@ -77,15 +81,47 @@ class SoftwareIntegrationTest {
     }
 
     @Test
-    void theChoiceStartsOffAndIsRemembered(@TempDir Path directory) throws IOException {
-        Path file = directory.resolve("config/rtxremix-software.properties");
-        assertFalse(SoftwareMode.readEnabled(file));
-        SoftwareMode.writeEnabled(file, true);
-        assertTrue(SoftwareMode.readEnabled(file));
-        SoftwareMode.writeEnabled(file, false);
-        assertFalse(SoftwareMode.readEnabled(file));
-        Files.writeString(file, "enabled=\\uZZ");
-        assertFalse(SoftwareMode.readEnabled(file));
+    void itStartsOnUnlessTheLastStartDied(@TempDir Path directory) throws IOException {
+        SectionSource none = new SectionSource() {
+            @Override
+            public Object copy(int x, int y, int z) {
+                return null;
+            }
+
+            @Override
+            public void read(Object copy, int[] materials, byte[] light, MaterialTable table) {
+            }
+        };
+        SoftwareMode.configure(directory, none, outcome -> { });
+        assertTrue(SoftwareMode.startsOn());
+        Files.writeString(directory.resolve("rtxremix-software.properties"), "enabled=false");
+        SoftwareMode.configure(directory, none, outcome -> { });
+        assertTrue(SoftwareMode.startsOn(), "an old remembered choice no longer counts");
+        Files.writeString(directory.resolve("rtxremix-software.starting"), "");
+        SoftwareMode.configure(directory, none, outcome -> { });
+        assertFalse(SoftwareMode.startsOn(), "after a crash, once");
+        SoftwareMode.configure(directory, none, outcome -> { });
+        assertTrue(SoftwareMode.startsOn());
+    }
+
+    @Test
+    void theFirstWorldSaysWhatDrawsTheGame() {
+        RemixSupport.Reason mac = RemixSupport.Reason.UNSUPPORTED_PLATFORM;
+        assertEquals(Notice.ON, SoftwareMode.notice(true, null, true, false, false, mac));
+        assertEquals(Notice.AFTER_CRASH, SoftwareMode.notice(true, null, false, false, true, mac));
+        assertEquals(Notice.NONE, SoftwareMode.notice(true, null, false, false, false, mac), "the player pressed F8");
+        assertEquals(Notice.NONE, SoftwareMode.notice(true, null, true, true, false, mac), "the failure was told");
+        assertEquals(Notice.NEEDS_OPENGL,
+                SoftwareMode.notice(true, SoftwareMode.Outcome.NEEDS_OPENGL, true, false, false, mac));
+        assertEquals(Notice.VANILLA,
+                SoftwareMode.notice(true, SoftwareMode.Outcome.UNAVAILABLE, true, false, false, mac), "Mac with M3");
+        assertEquals(Notice.VANILLA,
+                SoftwareMode.notice(false, null, true, false, false, RemixSupport.Reason.UNSUPPORTED_GPU));
+        assertEquals(Notice.REMIX_REASON,
+                SoftwareMode.notice(false, null, true, false, false, RemixSupport.Reason.DRIVER_TOO_OLD));
+        assertEquals(Notice.NONE,
+                SoftwareMode.notice(false, null, true, false, false, RemixSupport.Reason.KILL_SWITCH));
+        assertEquals(Notice.NONE, SoftwareMode.notice(false, null, true, false, false, null), "Remix runs");
     }
 
     private static JsonObject json(String resource) throws IOException {

@@ -15,9 +15,11 @@ import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -108,6 +110,8 @@ public final class SoftwareHooks {
         }
         frame.nightVision = state.lightmapRenderState.nightVisionEffectIntensity;
         frame.brightness = state.lightmapRenderState.brightness;
+        collectEntities(client, level, frame, state.levelRenderState.worldPartialTicks);
+        frame.focused = client.isWindowActive();
         frame.timeSeconds = (state.levelRenderState.gameTime % 24000L + state.levelRenderState.worldPartialTicks) / 20;
     }
 
@@ -116,5 +120,23 @@ public final class SoftwareHooks {
         to[1] = from.y;
         to[2] = from.z;
         to[3] = from.w;
+    }
+
+    /** Entities near enough for their shadow to be noticed, the player's own included. */
+    private static void collectEntities(Minecraft client, ClientLevel level, SoftwareFrame frame, float partial) {
+        frame.entityCount = 0;
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity.isInvisible() || entity.isSpectator()) {
+                continue;
+            }
+            Vec3 at = entity.getPosition(partial);
+            double x = at.x - frame.cameraX;
+            double y = at.y - frame.cameraY;
+            double z = at.z - frame.cameraZ;
+            if (x * x + y * y + z * z < 48 * 48) {
+                boolean moving = entity.getPosition(0).distanceToSqr(entity.getPosition(1)) > 1e-6;
+                frame.addEntity(at.x, at.y, at.z, entity.getBbWidth(), entity.getBbHeight(), moving);
+            }
+        }
     }
 }

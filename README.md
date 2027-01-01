@@ -1,97 +1,85 @@
 # RTX Remix for Minecraft
 
-*[Léelo en español](README.es.md)*
+Play Minecraft Java Edition 1.21.1 with real-time path tracing on a GeForce RTX
+GPU, powered by NVIDIA RTX Remix.
 
-Real-time path tracing for Minecraft Java Edition, with Fabric, Forge and NeoForge. The code covers 34 versions from 1.18 to 26.4.1. The installer offers every build. The ones nobody has opened in game yet are marked "untested" there and "Built" under [Versions](#versions), and they may fail. Powered by NVIDIA RTX Remix.
+## What To Expect
 
-![A desert village at night, lit only by its torches](docs/images/village-night-rtx.jpg)
+This is a beta. It was built as a technology showcase, but we love Minecraft
+and want it to succeed as a rendering mod. We tuned it against one showcase
+world, built for this project by [BlockWorks](https://www.blockworks.uk/) (see
+[Showcase World And Materials Pack](#showcase-world-and-materials-pack)), and the places
+that world visits are where it looks and runs best. We have worked hard to fix
+as many issues as we could, but it ships with
+[known issues](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues),
+and there are certainly bugs yet to be discovered.
 
-This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft). It is not made or endorsed by NVIDIA, Mojang or Microsoft. It is free, and always will be.
+Three areas have had less attention than the rest:
 
-**[Join the Discord](https://discord.gg/UpkzcJmt47)** for help, news and screenshots.
+- **Other mods.** It has had limited testing alongside other mods, and a
+  renderer that takes over the scene the way this one does is likely to
+  conflict with anything that changes rendering or the chunk pipeline.
+- **A full playthrough.** Blocks, mobs, dimensions, and situations the showcase
+  never reaches have had less care, and some will look wrong or run slowly.
+- **Other versions.** The complete renderer targets Minecraft 1.21.1, chosen
+  because that is where the modding community is today. The repository keeps
+  each Minecraft target under `versions/<version>/`; 1.21.1 currently declares
+  Fabric, Forge, and NeoForge without copying the canonical renderer.
 
-<table>
-<tr><th>Minecraft</th><th>With RTX Remix</th></tr>
-<tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="The village without RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="The village with RTX" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/images/lake-day-vanilla.jpg" alt="The lake without RTX" width="100%"></td><td width="50%"><img src="docs/images/lake-day-rtx.jpg" alt="The lake with RTX" width="100%"></td></tr>
-</table>
+We hope the community helps fill it out. If something breaks,
+[report it](docs/PLAYING.md#reporting-a-bug); if you can fix it, see
+[Contributing](#contributing).
 
-<table>
-<tr><td width="50%"><img src="docs/images/stained-glass.jpg" alt="Stained glass reflected in a water channel, in a room built for the photo" width="100%"></td><td width="50%"><img src="docs/images/village-night-2.jpg" alt="A desert village by torchlight" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/images/reflections.jpg" alt="Red hills reflected in a lake" width="100%"></td><td width="50%"><img src="docs/images/village-day-rtx.jpg" alt="The village by day" width="100%"></td></tr>
-</table>
+## Download
 
-All screenshots are from the game, on an RTX 5070.
+Download the installer bundle,
+`rtx-remix-renderer-mc<minecraft-version>-<mod-version>-installer.zip`,
+from the
+[Releases page](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/latest).
+It holds one self-contained JAR for each loader declared by the release
+(currently Fabric, Forge, and NeoForge), the
+[RTX Remix Materials pack and the RTX Remix Showcase World](#showcase-world-and-materials-pack),
+and the installer that sets them up. The installer asks which loader to use;
+JARs are under `mods/<loader-id>/` for manual installation.
 
-## Install
+## Install in four steps
 
-1. Open Minecraft's official launcher once, then close it.
-2. Download `RTX-Remix-Installer.jar` from the [latest release](https://github.com/millachorda/rtx-remix-minecraft/releases/latest) and open it. It needs Java 8 or newer. If double-clicking does nothing, run `java -jar RTX-Remix-Installer.jar`.
-3. Close Minecraft and its launcher, tick a version and press **Install**.
-4. Open the launcher and choose the new **RTX Remix** profile.
+1. Extract the installer bundle.
+2. Double-click `install.bat` and follow the menu. Pick a launcher, keep
+   RTX Remix Renderer, RTX Remix Materials, and RTX Remix Showcase World
+   ticked, choose a loader offered by the release, and press Enter on Continue.
+3. Sign in, and launch the **NVIDIA RTX Remix for Minecraft** profile from
+   your launcher.
+4. Open Singleplayer and choose **NVIDIA RTX Demo**.
 
-![The installer](docs/images/installer.jpg)
-
-The mod goes into your usual `mods` folder, beside your other mods, and you play in your usual worlds. That folder works for one version at a time; to keep several, turn on **A separate folder for each version** under Advanced options. If you have mods that replace the graphics, such as Sodium or Iris, the installer sets them aside, and **Undo** puts them back. In launchers other than the official one, choose the version called `RTX-Remix-...`. To put the mod in place yourself, press **Download the .jar**: it saves the complete mod for that version in your Downloads folder and tells you what else it needs. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
+The step-by-step version, with launcher advice and troubleshooting, is in
+[Playing](docs/PLAYING.md).
 
 ## Requirements
 
-- Windows 10 or 11.
-- For full RTX, a GeForce RTX 30 series card or newer with a recent driver.
-- Radeon RX 6000 or newer and Intel Arc are accepted as experimental, without DLSS. Nobody has confirmed them yet: reports are welcome.
-- On any other card, and on macOS or Linux, the mod is made to switch itself off and leave normal Minecraft.
-- About 2 GB of disk per version, and 16 GB of memory recommended.
+- Windows 10 or 11, x64 or ARM64.
+- Minecraft Java Edition 1.21.1, on a Microsoft account that owns the game.
+- A GeForce RTX 30-series or newer GPU with NVIDIA driver 616.92 or newer.
+- About 5 GB of free disk space while installing; about 3 GB stays in use.
+- An internet connection while the installer runs.
+- 16 GB of system memory is recommended.
 
-## Keys
+Java 21, the selected mod loader, and the RTX Remix runtime are installed for
+you by the release installer. Fabric API is installed only when you choose
+Fabric; Forge and NeoForge do not use it.
 
-| Key | What it does |
-|---|---|
-| F9 | Opens the RTX Remix settings in a window over the game |
-| F8 | Turns RTX on and off |
-| G | Turns the lights of held items on and off |
+Building and running from source has its own
+[prerequisites](docs/GETTING_STARTED.md#prerequisites), including Prism
+Launcher, signed in to a Microsoft account that owns Minecraft: Java Edition.
 
-All three can be changed in Minecraft's Controls.
+## Crash Reports And Privacy
 
-## Versions
-
-| Minecraft | Fabric | Forge | NeoForge |
-|---|---|---|---|
-| 26.4.1 | Tested in game | Tested in game | Tested in game |
-| 26.4 | Tested in game | Tested in game | Built |
-| 26.3 | Tested in game | Tested in game | Tested in game |
-| 26.2 | Built | Built | Built |
-| 26.1.2 | Tested in game | Tested in game | Built |
-| 26.1.1 | Tested in game | Tested in game | Tested in game |
-| 26.1 | Tested in game | Tested in game | Tested in game |
-| 1.21.11 | Tested in game | Tested in game | Built |
-| 1.21.10 | Tested in game | Tested in game | Tested in game |
-| 1.21.9 | Tested in game | Built | Built |
-| 1.21.8 | Built | Tested in game | Tested in game |
-| 1.21.7 | Tested in game | Tested in game | Tested in game |
-| 1.21.6 | Tested in game | Tested in game | Tested in game |
-| 1.21.5 | Tested in game | Built | Built |
-| 1.21.4 | Tested in game | Tested in game | Tested in game |
-| 1.21.3 | Tested in game | Tested in game | Tested in game |
-| 1.21.2 | Tested in game | - | Tested in game |
-| 1.21.1 | Tested in game | Tested in game | Tested in game |
-| 1.21 | Tested in game | Built | Tested in game |
-| 1.20.6 | Tested in game | Built | Built |
-| 1.20.5 | Tested in game | - | Tested in game |
-| 1.20.4 | Built | Built | Built |
-| 1.20.3 | Tested in game | Built | Built |
-| 1.20.2 | Built | Built | Built |
-| 1.20.1 | Built | Built | Built |
-| 1.20 | Tested in game | Built | - |
-| 1.19.4 | Built | Built | - |
-| 1.19.3 | Tested in game | Built | - |
-| 1.19.2 | Built | Built | - |
-| 1.19.1 | Built | Built | - |
-| 1.19 | Built | Built | - |
-| 1.18.2 | Built | Built | - |
-| 1.18.1 | Built | Built | - |
-| 1.18 | Built | Built | - |
-
-*Tested in game* means that this exact build was opened on an RTX 5070, joined a world, drew it by day, by night and with RTX off, and closed cleanly. It is not a full playthrough. *Built* means it compiles and passes its unit tests, but has not passed that check yet, so the installer marks it "untested".
+The mod collects no data of its own. The RTX Remix runtime it carries can send
+basic session information and crash reports to NVIDIA. Its First Use Guide asks
+about both, with both on by default, and the Permissions tab of the RTX Remix
+Graphics Settings menu changes them at any time.
+[Crash Reports And Privacy](docs/PLAYING.md#crash-reports-and-privacy) lists
+what is sent.
 
 ## What it does
 
@@ -111,55 +99,77 @@ standing in it.
 **Camera flythroughs.** Record a path by walking it, then replay it, for a video
 or for an exact before-and-after comparison.
 
-## Crash Reports And Privacy
+**A settings screen in the game.** Distances, framerate, sky, lighting,
+exposure, and materials, all in Options, with no config files to edit, and a
+button into Remix's own Graphics Settings for the quality tier.
 
-The mod collects no data of its own. The RTX Remix runtime it carries can send
-basic session information and crash reports to NVIDIA. Its First Use Guide asks
-about both, with both on by default, and the Permissions tab of the RTX Remix
-Graphics Settings menu changes them at any time.
-[Crash Reports And Privacy](docs/PLAYING.md#crash-reports-and-privacy) lists
-what is sent.
+## Showcase World And Materials Pack
 
-## Mods that do not work with it
+Two extras go with the mod. Each release carries both, inside the installer
+bundle and as files of their own, and the installer puts them in place. The
+developer launcher in [`tools/`](tools/README.md) downloads both the first
+time it runs and launches into the world with the pack on.
 
-This mod replaces how Minecraft draws the world, so no other mod that does the same can run beside it. The installer sets the ones below aside, and **Undo** puts them back.
+- **RTX Remix Materials**, a texture resource pack created by an art team at
+  NVIDIA, is the look the renderer was made for, and the recommended way to
+  play. The installer turns it on above the textures built into the mod and
+  below your own packs. Without it, the mod's built-in baseline textures give
+  vanilla's textures simpler materials. Its normal and specular maps follow the
+  [LabPBR standard](https://shaderlabs.org/wiki/LabPBR_Material_Standard), so
+  other renderers and shader packs that read LabPBR may be able to use it too,
+  but it has only been tested with this mod. Its `_sss` subsurface maps are
+  this mod's own addition, described in
+  [Resource Packs](docs/RESOURCE_PACKS.md).
+- **RTX Remix Showcase World**, the map the renderer was tuned against, was
+  built for this project by BlockWorks: [website](https://www.blockworks.uk/),
+  [YouTube](https://www.youtube.com/@BlockWorksYT),
+  [X](https://x.com/BlockWorksYT), and
+  [Instagram](https://www.instagram.com/blockworks/). The installer unpacks it
+  as **NVIDIA RTX Demo** under Singleplayer, and never overwrites a copy you
+  already have.
 
-| Mod | What happens | How we know |
-|---|---|---|
-| Sodium | Nearby terrain disappears | Seen in game |
-| Iris | The game closes while starting | Seen in game |
-| Embeddium, Rubidium, Magnesium | Same as Sodium: they are versions of it | Not tested |
-| Oculus | Same as Iris: it is a version of it | Not tested |
-| OptiFine, OptiFabric | They replace the renderer | Not tested |
-| Indium, Nvidium, Canvas, VulkanMod | They replace the renderer or need Sodium | Not tested |
-| Sodium Extra, Reese's Sodium Options and other Sodium add-ons | They need Sodium | They are set aside with it |
+To add either by hand, take `RTX-Remix-Materials-<version>.zip` or
+`RTX-Remix-Showcase-World-<version>.zip` from the release and follow
+[Installing Without The Installer](docs/PLAYING.md#installing-without-the-installer).
 
-Shader packs do not work either, since they need Iris, Oculus or OptiFine.
+## Start Here
 
-**Works, with limits**
+| You want to | Read |
+|---|---|
+| Play with path tracing | [Playing](docs/PLAYING.md) |
+| Check the known issues | [Issue tracker](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues) |
+| Play on a server | [Multiplayer](docs/PLAYING.md#multiplayer) |
+| Configure the renderer | [Settings](docs/SETTINGS.md) |
+| Look up a command, a key, or a mod-added block | [In-Game Guide](docs/IN_GAME_GUIDE.md) |
+| Give your own map its own lighting | [Gameplay-driven profiles](packaging/rtx-remix/mods/minecraft-logic/README.md) |
+| Make a texture pack this renderer understands | [Resource Packs](docs/RESOURCE_PACKS.md) |
+| Record a camera flythrough | [Camera Paths](docs/CAMERA_PATHS.md) |
+| Install, repair, or uninstall in detail | [packaging/INSTALL.md](packaging/INSTALL.md) |
+| Build and run from source | [Getting Started](docs/GETTING_STARTED.md) |
+| Understand loader and version ownership | [Multi-Loader Architecture](docs/MULTI_LOADER_ARCHITECTURE.md) |
+| Tune the developer knobs behind the renderer | [Tuning](docs/TUNING.md) |
+| Diagnose a rendering or native integration problem | [Rendering Diagnostics](docs/RENDERING_DIAGNOSTICS.md) |
+| Contribute a change | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Report a bug | [Reporting a Bug](docs/PLAYING.md#reporting-a-bug) |
+| Report a security vulnerability | [SECURITY.md](SECURITY.md) |
+| See what changed | [Releases](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases) |
 
-- **Distant Horizons** loads, but this mod has no support for its far terrain yet. NVIDIA has an [open request](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/107) for it and Voxy.
-- Mods with their own models can show them in the wrong place or not at all ([report](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/72)).
-- The Stratum and Yitality resource packs have open reports on NVIDIA's mod ([Stratum](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/104), [Yitality](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues/82)).
+## Source And Tooling Layout
 
-**Opened together once without problems,** on 26.3 NeoForge: Biomes O' Plenty, Continuity, Distant Horizons, Falling Tree, Jade, JEI, Macaw's Doors, Fences, Furniture, Trapdoors and Windows, ModernFix, Mutants and Zombies, Not Enough Animations, SecurityCraft, 3D Skin Layers, Waystones, Xaero's Minimap and World Map, Moog's structure mods, and Zoomify.
+| Path | Purpose |
+|---|---|
+| `renderer-core/` | Loader-neutral renderer behavior, resources, frame ordering, and core tests |
+| `versions/<version>/minecraft/` | Capture, game integration, UI, and tests shared by that Minecraft target |
+| `versions/<version>/<loader>/` | Thin declared loader adapter for that Minecraft target |
+| `rtxremix-java/` | Minecraft-agnostic Java facade and JNI bridge over the RTX Remix C API |
+| `tools/` | Developer launcher, benchmarks, profiling, SDK staging, and development installation |
+| `packman/` | Packman bootstrap and runtime package pins |
+| `packaging/` | Multi-loader release installer, runtime defaults, and distribution payload |
+| `docs/` | Player, authoring, and source-build guides |
 
-This cannot be a complete list: there are thousands of mods, and most have not been tried. If one fails, [open an issue](https://github.com/millachorda/rtx-remix-minecraft/issues) with its name, your versions and `latest.log`, or ask on [Discord](https://discord.gg/UpkzcJmt47).
-
-## Known limits
-
-- The first time you enter a world the game can freeze for several seconds, while the graphics card prepares its shaders.
-- Lava looks too white up close.
-- In versions before 1.19.4 there are no lights from display entities, because Minecraft did not have them.
-
-## NVIDIA's materials and showcase world
-
-NVIDIA publishes two extras for its own mod, in the [releases of rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases). The installer adds the first one.
-
-- **RTX Remix Materials** is a texture pack by an art team at NVIDIA, with detailed materials for more than 500 blocks and many mobs. It was made for 1.21.1, so newer blocks keep the simpler built-in materials. It goes below your own packs. Untick **NVIDIA's materials** in the installer to leave it out, or turn it off in Options, Resource Packs.
-- **RTX Remix Showcase World** was built by [BlockWorks](https://www.blockworks.uk/) for Minecraft 1.21.1. Unzip it into the `saves` folder.
-
-Both are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+NVIDIA maintains some release and CI tooling outside this repository. It is
+not required by the public Gradle build, the developer tools, or the installed
+mod.
 
 ## Contributing
 
@@ -176,7 +186,8 @@ Renderer behavior lives in `renderer-core/`, and version-specific Minecraft
 integration lives under `versions/<version>/minecraft/`. Loader modules
 declared by `project-state.json` only register events, translate signatures,
 and provide genuine loader differences. The neutral root enumerates that
-catalog for build, test, package, and release tasks. See
+catalog for build, test, package, and release tasks; Minecraft 1.21.1 currently
+declares Fabric, Forge, and NeoForge. See
 [Multi-Loader Architecture](docs/MULTI_LOADER_ARCHITECTURE.md) for the
 approachable overview and [AGENTS.md](AGENTS.md) for detailed invariants and
 validation rules.
@@ -196,4 +207,3 @@ MICROSOFT. Minecraft is a trademark of Mojang Synergies AB.
 
 NVIDIA, GeForce, and RTX are trademarks and/or registered trademarks of NVIDIA
 Corporation in the U.S. and other countries.
-

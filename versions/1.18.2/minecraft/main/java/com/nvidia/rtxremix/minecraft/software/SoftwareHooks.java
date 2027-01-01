@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Direction;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.system.MemoryStack;
@@ -105,6 +106,26 @@ public final class SoftwareHooks {
         frame.nightVision = client.player != null && client.player.hasEffect(MobEffects.NIGHT_VISION)
                 ? GameRenderer.getNightVisionScale(client.player, partial) : 0;
         frame.brightness = (float) client.options.gamma;
+        collectEntities(client, level, frame, partial);
+        frame.focused = client.isWindowActive();
         frame.timeSeconds = (level.getGameTime() % 24000L + partial) / 20;
+    }
+
+    /** Entities near enough for their shadow to be noticed, the player's own included. */
+    private static void collectEntities(Minecraft client, ClientLevel level, SoftwareFrame frame, float partial) {
+        frame.entityCount = 0;
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity.isInvisible() || entity.isSpectator()) {
+                continue;
+            }
+            Vec3 at = entity.getPosition(partial);
+            double x = at.x - frame.cameraX;
+            double y = at.y - frame.cameraY;
+            double z = at.z - frame.cameraZ;
+            if (x * x + y * y + z * z < 48 * 48) {
+                boolean moving = entity.getPosition(0).distanceToSqr(entity.getPosition(1)) > 1e-6;
+                frame.addEntity(at.x, at.y, at.z, entity.getBbWidth(), entity.getBbHeight(), moving);
+            }
+        }
     }
 }
