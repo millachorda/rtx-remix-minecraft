@@ -6,6 +6,7 @@ package com.nvidia.rtxremix.minecraft.terrain;
 
 import com.nvidia.rtxremix.InstanceInfoBlendEXT;
 import com.nvidia.rtxremix.RemixAPI;
+import com.nvidia.rtxremix.Transform;
 import com.nvidia.rtxremix.core.terrain.TerrainCategory;
 import com.nvidia.rtxremix.core.terrain.TerrainMaterialSet;
 import com.nvidia.rtxremix.core.terrain.TerrainProfile;
@@ -17,6 +18,7 @@ import com.nvidia.rtxremix.core.terrain.horizon.HorizonSource;
 import com.nvidia.rtxremix.core.terrain.horizon.HorizonStore;
 import com.nvidia.rtxremix.core.terrain.lod.FarColumnDetail;
 import com.nvidia.rtxremix.core.terrain.lod.FarSurfaceInput;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.minecraft.asset.RemixInstance;
 import com.nvidia.rtxremix.minecraft.asset.RemixInstanceStore;
 import com.nvidia.rtxremix.minecraft.asset.RemixMesh;
@@ -107,6 +109,8 @@ final class HorizonTerrain {
         final long key;
         final int cx;
         final int cz;
+        /** Shared by every page instance of this column and set by {@link HorizonTerrain#submitPage}. */
+        final Transform pageTransform = Transform.identity();
         /** Data waiting to be meshed; dropped once handed to a mesh task. */
         HorizonColumn data;
         /** Top heights for neighbours' seams, {@link FarSurfaceInput#NO_SURFACE} where none. */
@@ -158,6 +162,7 @@ final class HorizonTerrain {
     }
 
     private final Loaded loaded;
+    private final RenderOrigin renderOrigin;
     private final Reporter reporter;
     private final LodColumnBuilder builder = new LodColumnBuilder();
     private final LongObjectMap<Column> columns = new LongObjectMap<>();
@@ -185,7 +190,7 @@ final class HorizonTerrain {
     private int cameraCz = Integer.MIN_VALUE;
     private int unloadSamplesThisFrame;
     private int shownColumns;
-    /** Distance fade start in blocks, past which columns drop their canopy; infinite keeps it. */
+    /** Distance fade end in blocks, past which columns drop their canopy; infinite keeps it. */
     private float canopyCutoffBlocks = Float.POSITIVE_INFINITY;
     private boolean detailChanged;
     private int[] missingPerRing = new int[0];
@@ -193,8 +198,10 @@ final class HorizonTerrain {
     private long coverageFrame = Long.MIN_VALUE / 2;
     private int coveredRadius;
 
-    HorizonTerrain(Loaded loaded, Reporter reporter) {
+    /** @param renderOrigin origin that horizon pages are submitted relative to */
+    HorizonTerrain(Loaded loaded, RenderOrigin renderOrigin, Reporter reporter) {
         this.loaded = loaded;
+        this.renderOrigin = renderOrigin;
         this.reporter = reporter;
     }
 
@@ -217,7 +224,7 @@ final class HorizonTerrain {
     }
 
     /**
-     * Sets the distance fade's start in blocks. Columns lying wholly past it
+     * Sets the distance fade's end in blocks. Columns lying wholly past it
      * are meshed without their canopy ({@link FarColumnDetail}); a change
      * re-meshes the columns whose detail it changes.
      */
@@ -365,7 +372,7 @@ final class HorizonTerrain {
             if (!column.pagesVisible) continue;
             for (RemixInstance instance : column.pages) {
                 if (!instance.isDeletedFast()) {
-                    instance.drawFast(api);
+                    submitPage(column, instance);
                     drawCalls++;
                 }
             }
@@ -698,7 +705,7 @@ final class HorizonTerrain {
                 pages[i] = null;
                 RemixMesh mesh = RemixMeshStore.get().create(page.mesh());
                 RemixInstance instance = new RemixInstance(mesh)
-                        .setTransform(ColumnPublicationOrchestrator.columnTransform(column.cx, column.cz))
+                        .setTransform(column.pageTransform)
                         .setCategoryFlags(0)
                         .setBlendExt(blendExt(page.category()))
                         .setDoubleSided(true);
@@ -737,11 +744,22 @@ final class HorizonTerrain {
         for (RemixInstance instance : column.pages) {
             if (instance.isDeletedFast()) continue;
             if (visible) {
-                instance.drawFast(api);
+                submitPage(column, instance);
             } else {
                 instance.hideFromScene(api);
             }
         }
+    }
+
+    /**
+     * Submits a horizon page relative to the current render origin. A hidden page is out of the
+     * scene, so the runtime does not move it with the origin: it is placed again at every submit.
+     */
+    private void submitPage(Column column, RemixInstance instance) {
+        ColumnPublicationOrchestrator.placeColumn(
+                column.pageTransform, renderOrigin, column.cx, column.cz);
+        instance.setTransform(column.pageTransform);
+        instance.drawFast(api);
     }
 
     private void retirePages(Column column) {

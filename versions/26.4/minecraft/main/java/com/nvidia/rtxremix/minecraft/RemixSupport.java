@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft;
 
 import com.nvidia.rtxremix.core.GpuSupport;
+import com.nvidia.rtxremix.minecraft.software.SoftwareMode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
@@ -116,8 +117,13 @@ public final class RemixSupport {
         decided = true;
         if (Boolean.getBoolean(FORCE_DISABLE_PROPERTY)) {
             disable(Reason.KILL_SWITCH, "-D" + FORCE_DISABLE_PROPERTY + "=true");
+        } else if (SoftwareMode.forced()) {
+            disable(Reason.KILL_SWITCH, "-D" + SoftwareMode.FORCE_PROPERTY + "=true");
+            SoftwareMode.setCandidate();
         } else if (!System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
             disable(Reason.UNSUPPORTED_PLATFORM, System.getProperty("os.name", "unknown OS"));
+            // No adapter list here; the OpenGL context names the GPU later.
+            SoftwareMode.setCandidate();
         } else if (Boolean.getBoolean(SKIP_GPU_CHECK_PROPERTY)) {
             LOGGER.warn("GPU check skipped ({}=true); RTX Remix will try to start on any GPU",
                     SKIP_GPU_CHECK_PROPERTY);
@@ -139,7 +145,12 @@ public final class RemixSupport {
                 case EXPERIMENTAL_AMD, EXPERIMENTAL_INTEL -> LOGGER.warn(
                         "Experimental RTX Remix GPU found: {} ({}); set -D{}=false to keep Remix off",
                         adapterVerdict.detail(), adapterVerdict.status(), ALLOW_EXPERIMENTAL_PROPERTY);
-                case UNSUPPORTED -> disable(Reason.UNSUPPORTED_GPU, adapterVerdict.detail());
+                case UNSUPPORTED -> {
+                    disable(Reason.UNSUPPORTED_GPU, adapterVerdict.detail());
+                    if (GpuSupport.lacksRayTracing(adapters)) {
+                        SoftwareMode.setCandidate();
+                    }
+                }
                 case DRIVER_TOO_OLD -> disable(Reason.DRIVER_TOO_OLD, adapterVerdict.detail());
                 case UNKNOWN -> LOGGER.warn(
                         "Could not list display adapters ({}); deciding from the GL context instead",

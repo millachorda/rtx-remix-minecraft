@@ -43,6 +43,8 @@ public final class ExperimentalGpuConfig {
         overrides.put("rtx.dlfg.enable", "False");
         overrides.put("rtx.reflexMode", "0");
         overrides.put("rtx.enableRayReconstruction", "False");
+        // rtx.conf picks NVIDIA's ray tracing modes; 1 (Auto) lets the runtime choose for this GPU.
+        overrides.put("rtx.raytraceModePreset", "1");
         overrides.put(UPSCALER_OPTION, XESS_VALUE);
         return overrides;
     }

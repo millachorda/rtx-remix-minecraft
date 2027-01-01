@@ -18,6 +18,7 @@ class ExperimentalGpuConfigTest {
         assertEquals("False", overrides.get("rtx.dlfg.enable"));
         assertEquals("0", overrides.get("rtx.reflexMode"));
         assertEquals("False", overrides.get("rtx.enableRayReconstruction"));
+        assertEquals("1", overrides.get("rtx.raytraceModePreset"));
         assertEquals(ExperimentalGpuConfig.XESS_VALUE, overrides.get(ExperimentalGpuConfig.UPSCALER_OPTION));
     }
 

@@ -14,6 +14,7 @@ import com.nvidia.rtxremix.core.terrain.TerrainProfile;
 import com.nvidia.rtxremix.core.terrain.TerrainSectionData;
 import com.nvidia.rtxremix.core.terrain.TerrainSectionSnapshot;
 import com.nvidia.rtxremix.core.terrain.lod.FarColumnDetail;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.minecraft.asset.RemixInstance;
 import com.nvidia.rtxremix.minecraft.asset.RemixInstanceStore;
 import com.nvidia.rtxremix.minecraft.asset.RemixMesh;
@@ -99,6 +100,7 @@ public final class ColumnPublicationOrchestrator {
     }
 
     private final TerrainState terrain;
+    private final RenderOrigin renderOrigin;
     private final BlockMeshBuilder meshBuilder;
     private final LodColumnBuilder lodBuilder = new LodColumnBuilder();
     private final Reporter reporter;
@@ -113,13 +115,19 @@ public final class ColumnPublicationOrchestrator {
     // Far-terrain zone, pushed by the owner once per frame.
     private boolean farZoneActive;
     private boolean zoneConfigured;
-    /** Distance fade start in blocks; far meshes wholly past it drop their canopy. */
+    /** Distance fade end in blocks; far meshes wholly past it drop their canopy. */
     private float canopyCutoffBlocks = Float.POSITIVE_INFINITY;
     private int zoneCx;
     private int zoneCz;
     private int zoneFullChunks;
     private int lodColumnsShown;
     private long lodTrianglesShown;
+    // Columns whose plants the wind moves: those within this many blocks of the camera's chunk.
+    private final WindSway wind = new WindSway();
+    private int swayingClusters;
+    private int swayRadius;
+    private int swayCx;
+    private int swayCz;
     private final LongObjectMap<ColumnRenderState> renderColumns =
             new LongObjectMap<ColumnRenderState>();
     private final TerrainNativeCallStats nativeCallStats = new TerrainNativeCallStats();
@@ -141,17 +149,23 @@ public final class ColumnPublicationOrchestrator {
     private int diagnosticsRefreshCountdown;
     private Diagnostics diagnostics = Diagnostics.EMPTY;
 
-    public ColumnPublicationOrchestrator(TerrainState terrain) {
-        this(terrain, new BlockMeshBuilder(), Reporter.NONE);
+    public ColumnPublicationOrchestrator(TerrainState terrain, RenderOrigin renderOrigin) {
+        this(terrain, renderOrigin, new BlockMeshBuilder(), Reporter.NONE);
     }
 
-    public ColumnPublicationOrchestrator(TerrainState terrain, Reporter reporter) {
-        this(terrain, new BlockMeshBuilder(), reporter);
+    /** @param renderOrigin origin that every page instance is submitted relative to */
+    public ColumnPublicationOrchestrator(
+            TerrainState terrain, RenderOrigin renderOrigin, Reporter reporter) {
+        this(terrain, renderOrigin, new BlockMeshBuilder(), reporter);
     }
 
     ColumnPublicationOrchestrator(
-            TerrainState terrain, BlockMeshBuilder meshBuilder, Reporter reporter) {
+            TerrainState terrain,
+            RenderOrigin renderOrigin,
+            BlockMeshBuilder meshBuilder,
+            Reporter reporter) {
         this.terrain = terrain;
+        this.renderOrigin = renderOrigin;
         this.meshBuilder = meshBuilder;
         this.reporter = reporter == null ? Reporter.NONE : reporter;
         final AtomicInteger threadNumber = new AtomicInteger();
@@ -328,7 +342,7 @@ public final class ColumnPublicationOrchestrator {
     }
 
     /**
-     * Sets the distance fade's start in blocks. Far meshes lying wholly past it
+     * Sets the distance fade's end in blocks. Far meshes lying wholly past it
      * are built without their canopy ({@link FarColumnDetail}); a change
      * re-walks the columns at the next {@link #updateZones}.
      */
@@ -343,6 +357,59 @@ public final class ColumnPublicationOrchestrator {
     private int lodDetail(int cx, int cz) {
         return FarColumnDetail.flags(cx - zoneCx, cz - zoneCz, canopyCutoffBlocks,
                 FarColumnDetail.flatWaterCutoffBlocks());
+    }
+
+    WindSway wind() {
+        return wind;
+    }
+
+    /**
+     * Moves the wind's clusters near the camera for this frame. A column entering or
+     * leaving the wind's reach rebuilds only its cutout pages, and shows the old
+     * ones until the new are installed. Call after every visibility change.
+     */
+    void updateWind(int cameraCx, int cameraCz, RemixAPI api) {
+        int radius = WindSway.radiusBlocks(WindSway.getMode());
+        if (radius != swayRadius || cameraCx != swayCx || cameraCz != swayCz) {
+            swayRadius = radius;
+            swayCx = cameraCx;
+            swayCz = cameraCz;
+            for (ColumnRenderState state : renderColumns.values()) {
+                boolean wants = wantsSway(state.cx, state.cz, state.sway);
+                if (wants == state.sway) continue;
+                state.sway = wants;
+                if (state.dirtyMask == 0) state.dirtySinceFrame = frame;
+                state.dirtyMask |= 1 << TerrainCategory.CUTOUT;
+            }
+        }
+        swayingClusters = 0;
+        if (radius == 0 || retainedInstancesHidden || api == null) return;
+        int reach = radius / 16 + 2;
+        for (int cz = cameraCz - reach; cz <= cameraCz + reach; cz++) {
+            for (int cx = cameraCx - reach; cx <= cameraCx + reach; cx++) {
+                ColumnRenderState state = renderColumns.get(packChunkKey(cx, cz));
+                if (state == null) continue;
+                for (int i = 0; i < state.activePages.size(); i++) {
+                    InstalledMeshPage page = state.activePages.get(i);
+                    if (page.windTransform == null || page.hidden || page.instance.isDeletedFast()) continue;
+                    wind.pose(page.cluster, cx * 16, cz * 16, page.windTransform);
+                    page.instance.setTransform(page.windTransform);
+                    page.instance.drawFast(api);
+                    swayingClusters++;
+                }
+            }
+        }
+    }
+
+    /** Clusters the wind moved this frame. */
+    int swayingClusters() {
+        return swayingClusters;
+    }
+
+    /** Whether plants in the column move; a column that already does keeps on one chunk further out. */
+    private boolean wantsSway(int cx, int cz, boolean already) {
+        return swayRadius > 0 && FarColumnDetail.nearestBlocks(cx - swayCx, cz - swayCz)
+                <= swayRadius + (already ? 16 : 0);
     }
 
     /** Re-applies page visibility for one column after its culled bands changed. */
@@ -457,6 +524,11 @@ public final class ColumnPublicationOrchestrator {
 
             final List<TerrainSectionSnapshot> snapshots = terrain.createSnapshot(column);
             int[] fingerprints = columnCategoryFingerprints(snapshots);
+            final boolean sway = state.sway;
+            // The same quads are laid out differently, so the two never count as equal.
+            if (sway && fingerprints[TerrainCategory.CUTOUT] != 0) {
+                fingerprints[TerrainCategory.CUTOUT] = ~fingerprints[TerrainCategory.CUTOUT];
+            }
             int requestedMask = state.dirtyMask;
             int buildMask = requestedMask;
             if (state.hasPublishedState) {
@@ -510,7 +582,7 @@ public final class ColumnPublicationOrchestrator {
                         try {
                             result.pages = meshBuilder.buildColumnMesh(
                                     state.cx, state.cz, snapshots, submittedMask, materials,
-                                    bands);
+                                    bands, sway);
                             long actualBytes = estimatePageBytes(result.pages);
                             long reservedBytes = result.accountedBytes;
                             result.accountedBytes = actualBytes;
@@ -640,18 +712,18 @@ public final class ColumnPublicationOrchestrator {
                 }
                 pages[pageIndex] = null;
                 instance = new RemixInstance(mesh)
-                        .setTransform(columnTransform(result.owner.cx, result.owner.cz))
                         .setCategoryFlags(categoryFlags | InstanceCategoryBit.HIDDEN)
                         .setBlendExt(blendExtForCategory(category))
                         .setDoubleSided(true);
                 try (TerrainProfile.Scope scope = TerrainProfile.begin("createInstance")) {
                     scope.meshCategory(category);
                     RemixInstanceStore.get().create(instance);
-                    instance.drawFast(api);
+                    submitPage(result.owner, instance, api);
                     nativeCallStats.instanceAdded();
                 }
                 cursor.installedPages.add(new InstalledMeshPage(
-                        instance, category, categoryFlags, pendingPage.band(), result.lod));
+                        instance, category, categoryFlags, pendingPage.band(), result.lod,
+                        pendingPage.cluster()));
             } catch (RuntimeException failure) {
                 failInstallPage(cursor, pages, pageIndex, pendingMesh, mesh, instance, category,
                         failure);
@@ -687,7 +759,7 @@ public final class ColumnPublicationOrchestrator {
             scope.meshCategory(page.category);
             page.instance.setCategoryFlags(page.categoryFlags);
             if (pageVisible(cursor.result.owner, page, true)) {
-                page.instance.drawFast(api);
+                submitPage(cursor.result.owner, page.instance, api);
             } else {
                 // Not shown yet: an occlusion-culled band, or the representation
                 // the column does not show. finishInstall swaps it in atomically.
@@ -712,7 +784,7 @@ public final class ColumnPublicationOrchestrator {
         try (TerrainProfile.Scope scope = TerrainProfile.begin("hideTerrainPage")) {
             scope.meshCategory(page.category);
             page.instance.setCategoryFlags(page.categoryFlags | InstanceCategoryBit.HIDDEN);
-            page.instance.drawFast(api);
+            submitPage(cursor.result.owner, page.instance, api);
             cursor.nextActivation--;
         } catch (RuntimeException failure) {
             reporter.error(
@@ -972,11 +1044,11 @@ public final class ColumnPublicationOrchestrator {
     private void applyColumnVisibility(ColumnRenderState state, RemixAPI api) {
         for (int i = 0; i < state.activePages.size(); i++) {
             InstalledMeshPage page = state.activePages.get(i);
-            setPageVisible(page, pageVisible(state, page, false), api);
+            setPageVisible(state, page, pageVisible(state, page, false), api);
         }
         for (int i = 0; i < state.lodPages.size(); i++) {
             InstalledMeshPage page = state.lodPages.get(i);
-            setPageVisible(page, pageVisible(state, page, false), api);
+            setPageVisible(state, page, pageVisible(state, page, false), api);
         }
     }
 
@@ -984,14 +1056,15 @@ public final class ColumnPublicationOrchestrator {
      * Adds or removes one retained instance. While every instance is hidden
      * only the intent is recorded; {@link #resubmitHiddenInstances} honours it.
      */
-    private void setPageVisible(InstalledMeshPage page, boolean visible, RemixAPI api) {
+    private void setPageVisible(
+            ColumnRenderState state, InstalledMeshPage page, boolean visible, RemixAPI api) {
         if (page.hidden == !visible) return;
         page.hidden = !visible;
         if (retainedInstancesHidden || api == null) return;
         RemixInstance instance = page.instance;
         if (instance == null || instance.isDeletedFast()) return;
         if (visible) {
-            instance.drawFast(api);
+            submitPage(state, instance, api);
         } else {
             instance.hideFromScene(api);
         }
@@ -1011,20 +1084,21 @@ public final class ColumnPublicationOrchestrator {
         if (!retainedInstancesHidden) return 0;
         int drawCalls = 0;
         for (ColumnRenderState state : renderColumns.values()) {
-            drawCalls += resubmitVisible(state.activePages, api);
-            drawCalls += resubmitVisible(state.lodPages, api);
+            drawCalls += resubmitVisible(state, state.activePages, api);
+            drawCalls += resubmitVisible(state, state.lodPages, api);
         }
         retainedInstancesHidden = false;
         return drawCalls;
     }
 
-    private static int resubmitVisible(List<InstalledMeshPage> pages, RemixAPI api) {
+    private int resubmitVisible(
+            ColumnRenderState state, List<InstalledMeshPage> pages, RemixAPI api) {
         int drawCalls = 0;
         for (int i = 0; i < pages.size(); i++) {
             InstalledMeshPage page = pages.get(i);
             RemixInstance instance = page.instance;
             if (!page.hidden && instance != null && !instance.isDeletedFast()) {
-                instance.drawFast(api);
+                submitPage(state, instance, api);
                 drawCalls++;
             }
         }
@@ -1182,6 +1256,7 @@ public final class ColumnPublicationOrchestrator {
         ColumnRenderState state = renderColumns.get(key);
         if (state == null) {
             state = new ColumnRenderState(key, cx, cz);
+            state.sway = wantsSway(cx, cz, false);
             if (zoneConfigured && farZoneActive) {
                 state.wantsLod = FarTerrainZone.startsFar(
                         FarTerrainZone.distanceChunks(cx, cz, zoneCx, zoneCz), zoneFullChunks);
@@ -1392,16 +1467,34 @@ public final class ColumnPublicationOrchestrator {
         }
     }
 
-    static Transform columnTransform(int cx, int cz) {
-        Transform transform = Transform.identity();
-        transform.setTranslation(cx * 16f, 0f, cz * 16f);
-        return transform;
+    /**
+     * Submits a terrain page with its column's translation relative to the current
+     * render origin, derived from the column coordinates at every submit. Page meshes
+     * are column-local in X and Z and hold world Y.
+     */
+    private void submitPage(ColumnRenderState column, RemixInstance instance, RemixAPI api) {
+        placeColumn(column.pageTransform, renderOrigin, column.cx, column.cz);
+        instance.setTransform(column.pageTransform);
+        instance.drawFast(api);
+    }
+
+    /** Sets a column's translation relative to {@code origin}. */
+    static void placeColumn(Transform transform, RenderOrigin origin, int cx, int cz) {
+        transform.setTranslation(
+                origin.relativeX(cx * 16.0),
+                origin.relativeY(0.0),
+                origin.relativeZ(cz * 16.0));
     }
 
     private static final class ColumnRenderState {
         final long key;
         final int cx;
         final int cz;
+        /**
+         * Shared by every page instance of this column and set by
+         * {@link ColumnPublicationOrchestrator#submitPage}.
+         */
+        final Transform pageTransform = Transform.identity();
         final List<InstalledMeshPage> activePages = new ArrayList<InstalledMeshPage>();
         final int[] categoryFingerprints = new int[TerrainCategory.COUNT];
         int generation;
@@ -1429,6 +1522,8 @@ public final class ColumnPublicationOrchestrator {
         /** Top heights of the last far mesh, which neighbours mesh their skirts against. */
         int[] lodHeights;
         int[] lodSolidHeights;
+        /** The column's swaying quads belong in clusters of their own. */
+        boolean sway;
         /** Full pages were dropped in the far zone and must be rebuilt before showing. */
         boolean fullRetired;
         /** What the presence listener was last told. */
@@ -1500,20 +1595,25 @@ public final class ColumnPublicationOrchestrator {
         final int categoryFlags;
         final int band;
         final boolean lod;
+        final int cluster;
+        /** Where the wind has the page's cluster now; null for a page it leaves alone. */
+        final Transform windTransform;
         /** Out of the scene by choice (culled band or unshown representation). */
         boolean hidden;
 
         InstalledMeshPage(RemixInstance instance, int category, int categoryFlags) {
-            this(instance, category, categoryFlags, BlockMeshBuilder.NO_BAND, false);
+            this(instance, category, categoryFlags, BlockMeshBuilder.NO_BAND, false, WindSway.STILL);
         }
 
         InstalledMeshPage(RemixInstance instance, int category, int categoryFlags,
-                          int band, boolean lod) {
+                          int band, boolean lod, int cluster) {
             this.instance = instance;
             this.category = category;
             this.categoryFlags = categoryFlags;
             this.band = band;
             this.lod = lod;
+            this.cluster = cluster;
+            this.windTransform = cluster == WindSway.STILL ? null : Transform.identity();
         }
     }
 

@@ -5,6 +5,7 @@
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
 import com.nvidia.rtxremix.HardcodedVertex;
+import com.nvidia.rtxremix.core.terrain.TerrainMaterialSet;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import org.junit.jupiter.api.Test;
@@ -54,9 +55,23 @@ class DirectQuadWriterTest {
         writeQuad(writer, 1.0f, 0xFF00AA55);
 
         SectionMeshData meshData = writer.buildMeshData();
-        SectionMeshData recomputedHashMeshData = new SectionMeshData(meshData.surfaces());
+        SectionMeshData recomputedHashMeshData = rehashed(meshData);
 
         assertEquals(recomputedHashMeshData.contentHash(), meshData.contentHash());
+        for (SectionMeshData.Surface surface : meshData.surfaces()) {
+            assertEquals(recomputedHashMeshData.categoryContentHash(surface.category()),
+                    meshData.categoryContentHash(surface.category()));
+        }
+    }
+
+    /** The same surfaces with their hashes computed from the vertex bytes, not taken from the writer. */
+    private static SectionMeshData rehashed(SectionMeshData meshData) {
+        java.util.List<SectionMeshData.Surface> surfaces = new java.util.ArrayList<>();
+        for (SectionMeshData.Surface surface : meshData.surfaces()) {
+            surfaces.add(new SectionMeshData.Surface(surface.category(), surface.bucketKey(), surface.vertexBuffer(),
+                    surface.vertexCount(), surface.indexCount(), surface.canonicalQuadIndices()));
+        }
+        return new SectionMeshData(surfaces);
     }
 
     @Test
@@ -220,6 +235,32 @@ class DirectQuadWriterTest {
         assertNotEquals(BlockTextureManager.layerType("translucent"), BlockTextureManager.layerType("glass"),
                 "glass needs its own atlas material slot");
         assertTrue(BlockTextureManager.layerType("glass") < BlockTextureManager.LAYER_COUNT);
+    }
+
+    @Test
+    void stillWaterHasItsOwnBucketApartFromOpenWater() {
+        // Cauldron water takes a material without open water's animated wave
+        // normals, so it must never share a surface with fluid water.
+        DirectQuadWriter writer = new DirectQuadWriter();
+        writer.beginSection();
+        writer.writeFluidQuad(FRONT_POSITIONS, FRONT_UVS,
+                0.0f, 0.0f, 1.0f,
+                0xFFFFFFFF, null,
+                0.0f, 0.0f, 1.0f, 1.0f,
+                "translucent", null);
+        writer.writeStillWaterQuad(BACK_POSITIONS, FRONT_UVS,
+                0.0f, 0.0f, -1.0f,
+                0xFFFFFFFF, "translucent");
+
+        SectionMeshData meshData = writer.buildMeshData();
+        try {
+            SectionMeshData.Surface still = surface(meshData, TerrainMaterialSet.STILL_WATER_BUCKET);
+            assertEquals(ChunkManager.CAT_TRANSLUCENT, still.category());
+            assertEquals(4, still.vertexCount());
+            assertEquals(4, surface(meshData, "water").vertexCount());
+        } finally {
+            meshData.release();
+        }
     }
 
     private static SectionMeshData.Surface surface(SectionMeshData meshData, String bucketKey) {

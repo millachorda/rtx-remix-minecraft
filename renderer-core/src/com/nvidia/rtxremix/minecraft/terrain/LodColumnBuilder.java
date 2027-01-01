@@ -51,8 +51,10 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Canopy quads, those {@link DirectQuadWriter#FLAG_CANOPY} marks (leaves,
  * logs and the like), are not ground: the ground top is the highest other top,
- * and the canopy is meshed as a separate thin layer with skirts at most
- * {@link #CANOPY_MAX_DEPTH} blocks deep, so trees do not become pillars. Ground
+ * and the canopy is meshed as a separate layer: a crown with skirts at most
+ * {@link #CANOPY_MAX_DEPTH} blocks deep, standing on a narrower body that
+ * reaches the ground ({@link #canopyBody}), so trees neither become pillars nor
+ * float over the paler ground seen under them. Ground
  * hidden under a trunk or resting leaves takes its height from the lowest
  * canopy side face there and its look from the nearest visible ground.
  *
@@ -617,7 +619,8 @@ public final class LodColumnBuilder {
     }
 
     private static boolean isWaterBucket(String bucket) {
-        return bucket != null && (bucket.equals("water") || bucket.equals("water_sss"));
+        return bucket != null && (bucket.equals("water") || bucket.equals("water_sss")
+                || bucket.equals(TerrainMaterialSet.STILL_WATER_BUCKET));
     }
 
     private static Result mesh(int chunkX, int chunkZ, Layers layers,
@@ -778,8 +781,8 @@ public final class LodColumnBuilder {
             }
         }
 
-        // Canopy pass: a thin layer over the ground, its skirts stopping at each
-        // cell's canopy bottom rather than reaching down to the ground.
+        // Canopy pass: the crowns, their skirts stopping at each cell's canopy
+        // bottom rather than reaching down to the ground.
         if (anyCanopy && (detail & FarColumnDetail.CANOPY) != 0) {
             input.clear();
             for (int cell = 0; cell < FarSurfaceInput.CELLS; cell++) {
@@ -794,10 +797,60 @@ public final class LodColumnBuilder {
             for (int q = 0; q < canopyQuads; q++) {
                 collector.add(ws.quads, q, ws.quads.material(q), Float.NaN);
             }
+
+            // Body pass: the walls from the crowns down to the ground.
+            boolean[] body = canopyBody(layers.canopy);
+            input.clear();
+            for (int cell = 0; cell < FarSurfaceInput.CELLS; cell++) {
+                if (!body[cell] || layers.canopyBottom[cell] <= heights[cell]) continue;
+                int x = cell & 15;
+                int z = cell >> 4;
+                input.set(x, z, layers.canopyBottom[cell], canopyApp[cell]);
+                input.setSkirtFloor(x, z, heights[cell]);
+            }
+            for (int side : SIDES) input.setNeighbourUnknown(side);
+            int bodyQuads = ws.mesher.mesh(input, downsample, ws.quads);
+            for (int q = 0; q < bodyQuads; q++) {
+                if (ws.quads.face(q) == FarFace.UP) continue; // inside the crown
+                collector.add(ws.quads, q, ws.quads.material(q), Float.NaN);
+            }
         }
         collector.heights = heights;
         collector.solidHeights = solid;
         return collector;
+    }
+
+    /**
+     * The canopy cells that reach the ground: those with canopy on all four
+     * sides, so a crown keeps its overhang, and where a tree is too thin to have
+     * one, its highest cell. Past the column's border canopy is taken to go on.
+     */
+    static boolean[] canopyBody(Layer canopy) {
+        boolean[] body = new boolean[FarSurfaceInput.CELLS];
+        for (int cell = 0; cell < FarSurfaceInput.CELLS; cell++) {
+            int x = cell & 15;
+            int z = cell >> 4;
+            body[cell] = canopy.present(cell)
+                    && (x == 0 || canopy.present(cell - 1)) && (x == 15 || canopy.present(cell + 1))
+                    && (z == 0 || canopy.present(cell - 16)) && (z == 15 || canopy.present(cell + 16));
+        }
+        boolean[] inner = body.clone();
+        for (int cell = 0; cell < FarSurfaceInput.CELLS; cell++) {
+            if (!canopy.present(cell) || inner[cell]) continue;
+            boolean stem = true;
+            for (int z = Math.max(0, (cell >> 4) - 1); stem && z <= Math.min(15, (cell >> 4) + 1); z++) {
+                for (int x = Math.max(0, (cell & 15) - 1); x <= Math.min(15, (cell & 15) + 1); x++) {
+                    int near = z * 16 + x;
+                    if (inner[near] || canopy.present(near)
+                            && canopy.blockHeight(near) > canopy.blockHeight(cell)) {
+                        stem = false;
+                        break;
+                    }
+                }
+            }
+            body[cell] = stem;
+        }
+        return body;
     }
 
     /**

@@ -76,16 +76,6 @@ public class RemixEntityPass {
     private static final int DEFAULT_ENTITY_CULL_CHUNKS = 7;
     private static final int DEFAULT_ENTITY_CULL_BLOCKS = DEFAULT_ENTITY_CULL_CHUNKS * 16;
 
-    /**
-     * Off-screen entities closer than this always get a freshly evaluated pose.
-     * Near enough that their limbs can be a large part of a reflection, so a few
-     * frames of stale animation would be visible.
-     */
-    private static final double POSE_REUSE_MIN_BLOCKS = 64.0;
-    private static final double POSE_REUSE_MIN_SQ = POSE_REUSE_MIN_BLOCKS * POSE_REUSE_MIN_BLOCKS;
-
-    private static final int POSE_REFRESH_FRAMES = 4;
-
     private static final int TYPE_LOG_INTERVAL = 300;
 
     private final RemixVertexConsumerProvider provider = new RemixVertexConsumerProvider();
@@ -200,7 +190,7 @@ public class RemixEntityPass {
         if (poseSnapshots.size() <= MAX_ENTITIES) {
             return;
         }
-        long oldest = sweepFrame - (long) POSE_REFRESH_FRAMES * 4L;
+        long oldest = sweepFrame - PoseReuse.FAR_REFRESH_FRAMES * 4L;
         poseSnapshots.values().removeIf(snapshot -> snapshot.frame < oldest);
     }
 
@@ -551,13 +541,14 @@ public class RemixEntityPass {
      *
      * <p>Close entities are always evaluated: their limbs can be a large part of a
      * reflection. Beyond that, a pose is reused for at most
-     * {@link #POSE_REFRESH_FRAMES} frames, and the entity's position is recomputed
+     * {@link PoseReuse#refreshFrames} frames, and the entity's position is recomputed
      * every frame regardless, so what lags is the animation and never the place.
      */
     private boolean submitOffFrustum(Entity entity, Vec3 cameraPos, float tickDelta,
                                      EntityRenderDispatcher dispatcher,
                                      RemixEntitySubmitter submitter) {
-        boolean far = entity.distanceToSqr(cameraPos) > POSE_REUSE_MIN_SQ;
+        int refreshFrames = PoseReuse.refreshFrames(entity.distanceToSqr(cameraPos));
+        boolean far = refreshFrames > 1;
         if (far) {
             PoseSnapshot snapshot = poseSnapshots.get(entity.getId());
             // The stagger spreads refreshes across frames; the age test is what bounds
@@ -565,8 +556,8 @@ public class RemixEntityPass {
             // screen for a while still holds the snapshot from before it entered the
             // frustum, and the stagger alone would replay that for up to three frames.
             boolean dueRefresh = snapshot == null
-                    || sweepFrame - snapshot.frame >= POSE_REFRESH_FRAMES
-                    || Math.floorMod(entity.getId() + sweepFrame, POSE_REFRESH_FRAMES) == 0;
+                    || sweepFrame - snapshot.frame >= refreshFrames
+                    || Math.floorMod(entity.getId() + sweepFrame, refreshFrames) == 0;
             if (!dueRefresh && capturedIds.add(entity.getId())) {
                 if (replayPose(entity, snapshot, tickDelta, submitter)) {
                     frameOffReused++;

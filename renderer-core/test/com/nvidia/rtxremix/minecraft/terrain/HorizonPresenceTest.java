@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nvidia.rtxremix.ErrorCode;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.core.terrain.horizon.HorizonColumn;
 import com.nvidia.rtxremix.core.terrain.horizon.HorizonLook;
 import com.nvidia.rtxremix.core.terrain.horizon.HorizonPalette;
@@ -32,6 +34,8 @@ import org.junit.jupiter.api.io.TempDir;
  * for again, and seams follow what the loaded terrain shows beside them.
  */
 class HorizonPresenceTest {
+    private static final RenderOrigin ORIGIN = new RenderOrigin((x, y, z) -> ErrorCode.SUCCESS);
+
 
     @TempDir
     Path dir;
@@ -141,7 +145,7 @@ class HorizonPresenceTest {
     @Test
     void cornersTheLoadedTerrainLeavesAreHorizonColumns() throws Exception {
         Loaded loaded = new Loaded();
-        horizon = new HorizonTerrain(loaded, (message, failure) -> { throw new AssertionError(message, failure); });
+        horizon = new HorizonTerrain(loaded, ORIGIN, (message, failure) -> { throw new AssertionError(message, failure); });
         Source source = new Source(dir);
 
         run(source, 12, 10, 2, () -> horizon.heightsOf(6, 6) != null);
@@ -153,7 +157,7 @@ class HorizonPresenceTest {
     @Test
     void aColumnWithNoDataIsAskedForAgainUntilItFills() throws Exception {
         Loaded loaded = new Loaded();
-        horizon = new HorizonTerrain(loaded, (message, failure) -> { throw new AssertionError(message, failure); });
+        horizon = new HorizonTerrain(loaded, ORIGIN, (message, failure) -> { throw new AssertionError(message, failure); });
         Source source = new Source(dir);
         source.absent.add(key(6, 0));
 
@@ -169,7 +173,7 @@ class HorizonPresenceTest {
     void presenceHidesAndSeamsFollowTheLoadedNeighbour() throws Exception {
         Loaded loaded = new Loaded();
         loaded.showing.add(key(5, 0));
-        horizon = new HorizonTerrain(loaded, (message, failure) -> { throw new AssertionError(message, failure); });
+        horizon = new HorizonTerrain(loaded, ORIGIN, (message, failure) -> { throw new AssertionError(message, failure); });
         Source source = new Source(dir);
 
         run(source, 8, 4, 2, () -> horizon.heightsOf(8, 0) != null && horizon.heightsOf(7, 0) != null);

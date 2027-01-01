@@ -8,12 +8,15 @@ package com.nvidia.rtxremix.minecraft.logic;
  * Shared name contract for the minecraft-logic conf layers. Zones key their
  * weights by ZONE_PREFIX + name (ZoneDefinition / ZoneRegistry) and
  * ConfLayerDriver maps those names onto the zone confs; the remaining
- * constants are the driver's internal layer/trigger names for water,
- * automatic view distance, volumetric settling, biomes, weather, and fixed
+ * constants are the driver's internal layer/trigger names for water, lava,
+ * sun glare, automatic view distance, volumetric settling, biomes, weather, and fixed
  * time-of-day confs.
  */
 public final class LogicChannels {
     public static final String UNDERWATER = "mc.underwater";
+    public static final String LAVA = "mc.inlava";
+    public static final String LAVA_CLEAR = "mc.inlava.clear";
+    public static final String SUN_GLARE = "mc.sun_glare";
     public static final String VIEW_DISTANCE = "mc.view_distance";
     public static final String VOLUMETRICS_SETTLING = "mc.volumetrics.settling";
     public static final String WEATHER_RAIN = "mc.weather.rain";

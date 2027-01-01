@@ -24,7 +24,8 @@
     },
     "mixins": [
         "rtx-remix-renderer.mixins.json",
-        "rtx-remix-renderer.fabric.mixins.json"
+        "rtx-remix-renderer.fabric.mixins.json",
+        "rtx-remix-renderer.software.mixins.json"
     ],
     "accessWidener": "rtx-remix-renderer.accesswidener",
     "depends": {

@@ -8,6 +8,7 @@ import com.nvidia.rtxremix.core.terrain.TerrainCategory;
 import com.nvidia.rtxremix.core.terrain.TerrainMaterialSet;
 import com.nvidia.rtxremix.core.terrain.TerrainProfile;
 import com.nvidia.rtxremix.core.terrain.TerrainSectionData;
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.minecraft.util.DirectBufferPool;
 import com.nvidia.rtxremix.minecraft.terrain.capture.SectionMeshData;
 import com.nvidia.rtxremix.minecraft.terrain.capture.DirectQuadWriter;
@@ -54,6 +55,9 @@ public class ChunkManager {
     public static final int MAX_EXTENDED_HORIZON_CHUNKS =
             com.nvidia.rtxremix.core.terrain.horizon.HorizonRings.MAX_RADIUS_CHUNKS;
 
+    private static final boolean DISTANT_HORIZONS =
+            classPresent("com.seibel.distanthorizons.api.DhApi");
+
     private final Host host;
     private final TerrainState terrain;
     private final ColumnPublicationOrchestrator columnPublication;
@@ -67,7 +71,7 @@ public class ChunkManager {
     private boolean farTerrainLodEnabled = true;
     private int fullDetailChunks = FarTerrainZone.DEFAULT_FULL_DETAIL_CHUNKS;
     /** The Extended Horizon setting in chunks, 0 for off; the kill switch overrides it. */
-    private int extendedHorizonChunks = DEFAULT_EXTENDED_HORIZON_CHUNKS;
+    private int extendedHorizonChunks = otherModDrawsHorizon() ? 0 : DEFAULT_EXTENDED_HORIZON_CHUNKS;
 
     private long currentWorldEpoch = Long.MIN_VALUE;
 
@@ -162,7 +166,8 @@ public class ChunkManager {
             cntMissingColumns, cntMissingSections, cntRetainedPages,
             cntPagesInstalled, cntInstallBytes, cntInstancesAdded, cntInstancesRemoved,
             cntMeshesDestroyed, cntOcclusionCulledSections, cntOcclusionReachable,
-            cntLodColumns, cntLodTriangles, cntHorizonColumns, cntHorizonCacheHits;
+            cntLodColumns, cntLodTriangles, cntHorizonColumns, cntHorizonCacheHits,
+            cntWindClusters;
     private int cntFloodIncrementalUs;
     private int perfBfs = -1;
     private volatile TerrainDiagnostics lastTerrainDiagnostics = TerrainDiagnostics.EMPTY;
@@ -191,13 +196,15 @@ public class ChunkManager {
 
     // --- construction ---
 
-    public ChunkManager(Host host) {
+    /** @param renderOrigin origin that terrain pages and lights are submitted relative to */
+    public ChunkManager(Host host, RenderOrigin renderOrigin) {
         this.host = host;
         lightReachThreshold = TerrainLight.thresholdFor(
                 DEFAULT_LIGHT_REACH_BLOCKS, host.torchReferencePower());
         terrain = new TerrainState(DEFAULT_LIGHT_CULL_CHUNKS * 16);
         columnPublication = new ColumnPublicationOrchestrator(
                 terrain,
+                renderOrigin,
                 new ColumnPublicationOrchestrator.Reporter() {
                     @Override
                     public void error(String message, Throwable failure) {
@@ -206,6 +213,7 @@ public class ChunkManager {
                 });
         lightReconciler = new TerrainLightReconciler(
                 terrain,
+                renderOrigin,
                 new TerrainLightReconciler.Resolver() {
                     @Override
                     public TerrainLightReconciler.Radiance radiance(LightEntry entry) {
@@ -248,7 +256,7 @@ public class ChunkManager {
             public void retire(com.nvidia.rtxremix.minecraft.asset.RemixInstance instance) {
                 columnPublication.retireInstance(instance);
             }
-        }, LOGGER::error);
+        }, renderOrigin, LOGGER::error);
         final HorizonTerrain presenceTarget = horizon;
         columnPublication.setPresenceListener(
                 new ColumnPublicationOrchestrator.PresenceListener() {
@@ -297,6 +305,25 @@ public class ChunkManager {
         farTerrainLodEnabled = enabled;
     }
 
+    /**
+     * Whether Distant Horizons is installed. Both draw the land past the render
+     * distance, so the extended horizon then starts off; the player can still turn
+     * it on. Its public API class is looked up without initialising it, which
+     * answers the same on every loader.
+     */
+    public static boolean otherModDrawsHorizon() {
+        return DISTANT_HORIZONS;
+    }
+
+    private static boolean classPresent(String name) {
+        try {
+            Class.forName(name, false, ChunkManager.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError absent) {
+            return false;
+        }
+    }
+
     /** Extended horizon radius in chunks; 0 is off, and the render distance is its floor per frame. */
     public int getExtendedHorizonDistance() {
         return extendedHorizonChunks;
@@ -318,12 +345,14 @@ public class ChunkManager {
     }
 
     /**
-     * The distance fade's start in blocks, pushed once per frame: far columns
-     * wholly past it are meshed without their canopy layer.
+     * The distance fade's start in blocks, pushed once per frame. Trees and the
+     * ground under them fade together, so the canopy is only left out of far
+     * columns wholly past the fade's end, where neither can be seen.
      */
     public void setDistanceFadeStart(float blocks) {
-        horizon.setCanopyCutoff(blocks);
-        columnPublication.setCanopyCutoff(blocks);
+        float end = blocks * com.nvidia.rtxremix.minecraft.logic.ViewDistanceFade.END_OVER_START;
+        horizon.setCanopyCutoff(end);
+        columnPublication.setCanopyCutoff(end);
     }
 
     /** Full-detail radius in chunks; clamped to its range here and to the render distance per frame. */
@@ -368,6 +397,14 @@ public class ChunkManager {
         } catch (RuntimeException failure) {
             LOGGER.error("Extended horizon update failed", failure);
         }
+    }
+
+    /**
+     * Moves the wind on by one frame under vanilla's rain and thunder gradients.
+     * Once per rendered frame, except while the game is paused.
+     */
+    public void advanceWind(float deltaSeconds, float rain, float thunder) {
+        columnPublication.wind().advance(deltaSeconds, rain, thunder);
     }
 
     /** Applies the occlusion cull's band changes to the retained pages, this frame. */
@@ -564,6 +601,7 @@ public class ChunkManager {
                 cntLodTriangles = timer.registerCounter("Chunk.LodTriangles");
                 cntHorizonColumns = timer.registerCounter("Chunk.HorizonColumns");
                 cntHorizonCacheHits = timer.registerCounter("Chunk.HorizonCacheHits");
+                cntWindClusters = timer.registerCounter("Chunk.WindClusters");
                 perfBfs      = timer.registerSection("Chunk.BFS");
             }
 
@@ -638,6 +676,10 @@ public class ChunkManager {
                              TerrainProfile.begin("occlusionCull")) {
                     occlusion.update(System.nanoTime());
                     applyOcclusionChanges(api);
+                }
+                try (TerrainProfile.Scope windScope = TerrainProfile.begin("wind")) {
+                    columnPublication.updateWind(pcx, pcz, api);
+                    timer.count(cntWindClusters, columnPublication.swayingClusters());
                 }
 
                 publishTerrainDiagnostics();

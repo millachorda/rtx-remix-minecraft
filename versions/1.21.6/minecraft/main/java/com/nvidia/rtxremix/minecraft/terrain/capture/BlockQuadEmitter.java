@@ -8,6 +8,7 @@ import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.minecraft.MinecraftTerrainHooks;
 import com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager;
 import com.nvidia.rtxremix.minecraft.terrain.FarCanopyBlocks;
+import com.nvidia.rtxremix.minecraft.terrain.WindBlocks;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.light.LightEntry;
 import com.nvidia.rtxremix.minecraft.loader.LoaderCompat;
@@ -337,7 +338,8 @@ public final class BlockQuadEmitter {
             lz += (float) modelOffset.z;
         }
 
-        writer.setBlockFlags(FarCanopyBlocks.blockFlags(state));
+        writer.setBlockFlags(FarCanopyBlocks.blockFlags(state)
+                | WindBlocks.flags(state, pos));
         BlockStateModel model = blockModels.getBlockModel(state);
         String blockLayer = blockCustomLayer(state);
 
@@ -490,7 +492,8 @@ public final class BlockQuadEmitter {
 
     /**
      * Emits the staged quad in {@code tempPositions} as RTX water instead of an
-     * atlas-textured face, so a cauldron's water matches the lake outside. The
+     * atlas-textured face, so a cauldron's water matches the lake outside, but
+     * still: it takes the water material without the animated wave normals. The
      * water material tiles in world space, so the UVs come from the vertex
      * positions along the face's dominant axes, exactly as the fluid path maps
      * its top and side faces.
@@ -513,8 +516,7 @@ public final class BlockQuadEmitter {
             tempUvs[v * 2] = u / tileSize;
             tempUvs[v * 2 + 1] = w / tileSize;
         }
-        writer.writeFluidQuad(tempPositions, tempUvs, nx, ny, nz, color,
-                null, 0, 0, 1, 1, layerName, texManager);
+        writer.writeStillWaterQuad(tempPositions, tempUvs, nx, ny, nz, color, layerName);
     }
 
     /**

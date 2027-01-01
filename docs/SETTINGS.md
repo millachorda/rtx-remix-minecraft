@@ -1,17 +1,23 @@
 # Settings
 
-The mod adds its own settings screen to the game. Open **Options**, then **RTX
-Remix Settings...**. It is available from the title screen and from the pause
-menu. Most controls apply as you move them. Block Lights and Block Glow
-Intensity apply when you leave their page, because they rebuild terrain.
+The mod adds its own settings screen to the game. Press **F9** in a world, or
+open **Options**, then **RTX Remix Settings...**, from the title screen or the
+pause menu. Pages are listed on the left, and the game stays visible behind and
+beside the panel.
 
-Tooltips explain each control and mark a value you have changed as
-`(overridden)`.
+Every change shows at once, except the expensive ones, which wait until you let
+go of the slider. **Apply** keeps and saves the changes; **Undo** goes back to
+the values from when you opened the screen or last applied. **Close**, Escape
+and F9 undo whatever you have not applied.
+
+Pointing at a control, or reaching it with Tab and the arrow keys, explains it
+and states its default and how much it can affect the framerate. Hold **Hold:
+without RTX** to see the game without RTX; the terrain reloads each time.
 
 ## Performance
 
 The renderer's quality tier is Remix's own: pick it in the runtime's Graphics
-Settings menu, which the **RTX Remix Graphics Settings** button on the landing
+Settings menu, which the **RTX Remix Graphics Settings** button on the Advanced
 page opens. Minecraft receives no keyboard or mouse input while a Remix menu is
 open; close it with its own close button or press **Alt+X** to return. The
 menu's button for switching to the other Remix menu works too.
@@ -27,17 +33,26 @@ matter where you stand. Brighter lights reach further. Auto view fade never
 overrides a stronger situational profile, so a map that authors its own fade
 keeps it.
 
+Wind in Plants moves leaves, grass, flowers, crops and vines around you: within
+about 24 blocks on Low, 48 on High. It blows harder in rain and thunder, and
+never underground or under a roof.
+
+If Distant Horizons is installed, Extended Horizon starts at 0, because both draw
+the land past the render distance. Turn it back on if you prefer it.
+
 The background frame cap only lowers Minecraft's own Max Framerate;
 Unlimited leaves that setting in charge. A running benchmark is never capped,
 since it measures the renderer.
 
-## Lighting
+## Light, Sky And Block Lights
 
-This page shapes the sky's light and appearance, clouds, and block lights.
+The Light page holds the strength of the sun, the moon and the sky's ambient
+light, and held lights. The Sky page shapes the sky's appearance and the clouds.
+Sun Glare sets how much looking at the sun dazzles you, from 0 (off) to 100.
 Clouds still follow Minecraft's own cloud option: Off removes them regardless
 of the selected style, while Fast and Fancy draw the same geometry here.
 
-**Block Lights** opens a table of multipliers for normal light brightness,
+The Block Lights page has a multiplier for each kind of light,
 grouping related block lights into a row; the far left is Off. The Copper
 Beacon is separate: right-click a placed beacon for its own controls. Lanterns
 and sea pickles glow through their surfaces rather than casting separate
@@ -45,12 +60,16 @@ lights, so **Block Glow Intensity** under Materials controls them. Emitting
 surfaces are not sampled directly, so a room lit only by them can be darker
 than one with separate lights.
 
-The table commits changed rows together when you leave and rebuilds the loaded
-terrain once, rather than rebuilding every block light at each drag position.
-It has its own Reset: the Lighting page's Reset does not reach into it, but
-Reset All on the landing page does.
+A block light rebuilds the loaded terrain once when its slider comes to rest,
+rather than at each drag position.
 
-## Image & Exposure
+**Underwater Torches**, on the Light page, decides what water does to a torch
+or soul torch in a hand. Off, the default, puts the flame, its glow and its
+light out while the holder's eyes are under water, and they return on
+surfacing; a lantern stays lit. On keeps torches burning. It applies to every
+holder you can see, and `/rtx heldlights underwater` flips the same setting.
+
+## Image
 
 This page adjusts tonemapping and eye adaptation. Taking control of a value
 here masks that option in a map's lighting profiles for the rest of the
@@ -62,8 +81,8 @@ below.
 
 **Block Glow Intensity** changes the light emitted by glowing block surfaces,
 rather than the separate sources in Block Lights. Applying it recreates shared
-terrain materials and rebuilds the loaded terrain, so edits wait until you
-leave the page.
+terrain materials and rebuilds the loaded terrain, so an edit waits until
+its slider comes to rest.
 
 **Smooth Relief Maps** samples normal and height maps smoothly while block
 textures keep their pixelated look, which removes banding from surface bumps
@@ -72,14 +91,12 @@ loaded at launch, and a change applies at once.
 
 ## Resetting
 
-Every page has **Reset to Defaults**, which restores the controls drawn on that
-page after asking for confirmation. The landing page has **Reset All**, which
-restores every setting the mod owns, including the Block Lights table.
+Every page has **Reset to Defaults**, which previews the defaults of that page.
+The Advanced page has **Reset All** for every setting the mod owns. Like any
+other change, both can be undone until you apply them.
 
-Both save immediately.
-
-Restart the game after a reset if you had changed anything on the Image &
-Exposure page or Smooth Relief Maps. Those values are handed to the Remix
+Restart the game after a reset if you had changed anything on the Image
+page or Smooth Relief Maps. Those values are handed to the Remix
 runtime, which has no operation for taking a value back, so a reset writes the
 default rather than releasing the control. A restart hands them back to the
 lighting profiles.
@@ -96,14 +113,14 @@ in. This is the layer a map author writes, and it is described in
 [Gameplay-driven profiles](../packaging/rtx-remix/mods/minecraft-logic/README.md).
 
 **This settings screen.** Most controls drive the mod directly and never argue
-with a profile. Image & Exposure and Smooth Relief Maps are different: moving
+with a profile. The Image page and Smooth Relief Maps are different: moving
 a control, or loading a saved value for it, hands that option to you until you
 restart the game, masking any profile that wanted to author it. If you decide
 the picture is too dark, a map cannot darken it again a minute later.
 
 **The Remix runtime's overlays, under Alt+X.** The developer menu is the
 advanced one, aimed at people tuning the renderer itself; the Graphics Settings
-menu opens from the button on the landing page. Remix saves changes made in
+menu opens from the button on the Advanced page. Remix saves changes made in
 either separately from the mod's own settings. A Graphics Settings change wins
 over the profiles. A developer-menu change can be held back by a stronger
 layer, such as a profile or a value this settings screen has written. The menu
@@ -114,7 +131,7 @@ The developer menu's Option Layers view names the owner of any option.
 ## The Settings File
 
 Your changes live in `config/rtxremix.json` inside the game folder. It is
-written when you close a settings screen.
+written when you press Apply.
 
 The file records only what differs from the default. Return a control to its
 default and its entry disappears; when nothing differs, the file is deleted.
@@ -132,34 +149,31 @@ You can delete the file to start over.
 
 The registry is built after `initializeRemix()` because its getters and
 appliers bind to the live renderer managers. A renderer reinitialization path
-must rebuild those bindings. `RtxSettingsFactory` defines controls,
-`RtxOptionFactory` adapts them to vanilla `SimpleOption`, and
-`RtxSettingsCategoryScreen` commits pending values on close.
+must rebuild those bindings. `RtxSettingsFactory` defines controls.
+`RtxSettingsUi` in `renderer-core` lays out, draws and drives the screen for
+every version, `SettingsSession` owns preview, apply and undo, and
+`RtxOptionFactory` maps values to text and slider positions. Each version's
+`RtxSettingsScreen` only adapts input and drawing.
 
-### Deferred Does Not Mean Apply On Release
+A new setting appears on the page of its `SettingGroup` with its
+`rtxremix.setting.` label and `.tip`. State its cost with
+`RtxSetting.withImpact`, and name its values with `withValueNames` for a list
+instead of a number.
 
-`RtxSetting.deferSliderApply()` makes
-`RtxOptionFactory.sliderApplyPolicy` return `applyValueImmediately() == false`.
-In Minecraft 1.21.1, `SimpleOption.OptionSliderWidgetImpl` then rearms
-`timeToApply = now + 600 ms` on each drag step and applies the pending value
-from `renderWidget` after that pause. `SliderWidget.onRelease` does not apply
-it. The category's `close()` also calls
-`OptionListWidget.applyAllPendingValues()`.
+### Expensive Changes Wait For The Control To Rest
 
-An expensive applier can therefore run once per long pause during a drag, not
-only once at its end. `clouds.vanillaEdgeSmoothness` and `clouds.size` accept
-that debounce. Block Glow Intensity does not use `deferSliderApply`: movement
-only stores the pending multiplier. On close,
-`BlockTextureManager.commitTerrainEmissionMultiplier()` reports whether it
-changed; only then does `MinecraftRuntime.rebuildTerrainForMaterialSettings()`
-recreate shared materials and recapture terrain. Keep this separate from the
-Block Lights transaction.
+`RtxSetting.deferSliderApply()` and the Block Lights group hold a new value
+back until the mouse button is released, or 350 ms after the last key press.
+`SettingsSession.settle` then applies it and asks the host once for the terrain
+rebuild that Block Lights and Block Glow Intensity need:
+`BlockTextureManager.commitTerrainEmissionMultiplier()` reports whether the
+glow changed, and only then does
+`MinecraftRuntime.rebuildTerrainForMaterialSettings()` recreate shared
+materials and recapture terrain.
 
-Ordinary `SimpleOption` sliders apply live, but their change-consumer runs only
-when the value differs from the option's current value. Returning to a displayed
-default is still a real write when the old value differs. A runtime-backed
-Image & Exposure setting remains a User Settings opinion even after that reset;
-the API has no clear operation.
+Unchanged values are never written back, because writing an Image setting takes
+it away from the gameplay profiles. A written one remains a User Settings
+opinion even after an undo or a reset; the API has no clear operation.
 
 ### Settings Backed By A Remix Option
 

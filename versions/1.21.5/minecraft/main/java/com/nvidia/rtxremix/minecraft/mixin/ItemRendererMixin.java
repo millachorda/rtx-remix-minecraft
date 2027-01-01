@@ -27,7 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Records the terrain layer of the block item being rendered, tells the capture who
- * holds it, and adds the lit element of a hand-held item.
+ * holds it and whether its lit element is out, and adds the lit element of a hand-held
+ * item.
  *
  * <p>Minecraft routes ordinary opaque items through its translucent item layer,
  * and clear glass through its cutout one, so the render layer alone cannot tell
@@ -78,6 +79,7 @@ public class ItemRendererMixin implements ItemStackRenderSource {
         if (rtxremix$holder != null) {
             context.setHeldItemHolder(rtxremix$holder);
         }
+        context.setHeldItemDoused(HeldItemEffectsRenderer.isDoused(rtxremix$stack));
     }
 
     /**
@@ -102,6 +104,7 @@ public class ItemRendererMixin implements ItemStackRenderSource {
             matrices.popPose();
         }
         context.setBlockItemLayer(EntityRenderContext.NO_BLOCK_ITEM);
+        context.setHeldItemDoused(false);
         if (rtxremix$holder != null) {
             context.clearHeldItemHolder();
         }

@@ -29,6 +29,8 @@ import com.nvidia.rtxremix.minecraft.settings.PerformanceProfiles;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettings;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsFactory;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsStore;
+import com.nvidia.rtxremix.minecraft.software.MinecraftSectionSource;
+import com.nvidia.rtxremix.minecraft.software.SoftwareMode;
 import com.nvidia.rtxremix.minecraft.terrain.ClientLightSnapshotPolicy;
 import com.nvidia.rtxremix.minecraft.terrain.LocalChunkBatchPacing;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
@@ -111,6 +113,8 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         if (RemixSupport.isDisabled()) {
             // Nothing native is unpacked or loaded on a machine that cannot use it.
             remixAvailable = false;
+            SoftwareMode.configure(platform.configDirectory(), new MinecraftSectionSource(),
+                    outcome -> showOverlay(Minecraft.getInstance(), Component.translatable(outcome.key())));
             return;
         }
         applyLowProfileMemoryBudgets(platform.configDirectory().resolve("rtxremix.json"));
@@ -346,6 +350,14 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         if (!RemixSupport.takePendingNotification()) {
             return;
         }
+        if (SoftwareMode.isAvailable()) {
+            SystemToast.addOrUpdate(
+                    client.getToasts(),
+                    DISABLED_TOAST,
+                    Component.translatable("rtxremix.software.title"),
+                    Component.translatable("rtxremix.software.message"));
+            return;
+        }
         RemixSupport.Disabled disabled = RemixSupport.disabled();
         String detail = disabled.detail();
         // The full detail, an exception message perhaps, is in the log.
@@ -421,8 +433,12 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             while (toggleHeldLights != null && toggleHeldLights.consumeClick()) {
                 // discard
             }
+            boolean toggleSoftware = false;
             while (toggleRtx != null && toggleRtx.consumeClick()) {
-                // discard
+                toggleSoftware = !toggleSoftware;
+            }
+            if (toggleSoftware && SoftwareMode.isCandidate()) {
+                showOverlay(client, Component.translatable(SoftwareMode.toggle().key()));
             }
             while (openSettings != null && openSettings.consumeClick()) {
                 // discard
@@ -461,6 +477,12 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         }
     }
 
+    private static void showOverlay(Minecraft client, Component message) {
+        if (client.player != null) {
+            client.player.displayClientMessage(message, true);
+        }
+    }
+
     public void toggleHeldLights() {
         boolean off = com.nvidia.rtxremix.minecraft.light.HeldLightState
                 .toggleLocalHeldLights();
@@ -480,6 +502,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
 
     public void onClientResourcesReload(ResourceManager manager) {
         if (RemixSupport.isDisabled()) {
+            SoftwareMode.reset(true);
             return;
         }
         com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager.reload(manager);

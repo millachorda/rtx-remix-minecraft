@@ -71,7 +71,7 @@ jar {
         attributes(
             'Implementation-Title': 'RTX Remix for Minecraft (Forge)',
             'Implementation-Version': resolvedBuildVersion,
-            'MixinConfigs': 'rtx-remix-renderer.mixins.json,'
+            'MixinConfigs': 'rtx-remix-renderer.mixins.json,rtx-remix-renderer.software.mixins.json,'
                     + 'rtx-remix-renderer.vanilla-section.mixins.json,'
                     + 'rtx-remix-renderer.forge.mixins.json,'
                     + 'rtx-remix-renderer.forge-quick-play.mixins.json'

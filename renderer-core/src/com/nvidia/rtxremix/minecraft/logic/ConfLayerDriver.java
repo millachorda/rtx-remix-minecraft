@@ -51,7 +51,8 @@ import java.util.stream.Stream;
  * gap to the target halves every 0.5 s, so a transition looks settled after a
  * few seconds and snaps to the target (gap under 0.001) by roughly 5 s from
  * a full swing. mc.underwater is deliberately unsmoothed so entering or
- * leaving water switches instantly. Time-of-day strengths are also
+ * leaving water switches instantly, and so do the lava layers. Sun glare brings
+ * its own easing ({@link SunGlare}). Time-of-day strengths are also
  * unsmoothed: the Minecraft clock and hardcoded smoothstep windows are the
  * curve, so commands and benchmark time jumps must take effect immediately.
  * Automatic view distance is unsmoothed as well, so each discrete Minecraft
@@ -187,8 +188,9 @@ public final class ConfLayerDriver {
     private static final float WORLD_ZONE_PRIORITY = 11500f;
 
     /**
-     * The fixed layer catalog: water, automatic view distance, volumetric
-     * settling, weather, and four fixed time-of-day profiles (9 rows, one per
+     * The fixed layer catalog: water, lava and its clearer variant, sun glare,
+     * automatic view distance, volumetric settling, weather, and four fixed
+     * time-of-day profiles (12 rows, one per
      * shipped conf; ConfLayerDriverTest cross-checks them against the shipped
      * confs). Biome and zone layers are NOT listed here: they are discovered
      * from their conf file names at acquire and reload time, so a new authored
@@ -216,6 +218,15 @@ public final class ConfLayerDriver {
     private static List<LayerSpec> buildStaticLayerTable() {
         List<LayerSpec> table = new ArrayList<>();
         table.add(new LayerSpec(LogicChannels.UNDERWATER, "confs/water.conf", 20000f, 0.5f, false,
+                LayerSource.MOD));
+        table.add(new LayerSpec(LogicChannels.LAVA, "confs/lava.conf", 20001f, 0.5f, false,
+                LayerSource.MOD));
+        // Over lava.conf rather than a weaker strength of it: half of a one-block
+        // medium blended over the open air's would be no medium at all.
+        table.add(new LayerSpec(LogicChannels.LAVA_CLEAR, "confs/lava_clear.conf", 20002f, 0.5f, false,
+                LayerSource.MOD));
+        // Above time and biomes, whose exposure and bloom it adds to; under zones.
+        table.add(new LayerSpec(LogicChannels.SUN_GLARE, "confs/sun_glare.conf", 7000f, 0.01f, false,
                 LayerSource.MOD));
         table.add(new LayerSpec(LogicChannels.VIEW_DISTANCE,
                 "confs/view_distance.conf", 3000f, 0.01f, false, LayerSource.MOD));
@@ -462,6 +473,9 @@ public final class ConfLayerDriver {
     private final SettlingEnvelope settling = new SettlingEnvelope();
     private float lastRainGradient;
     private float lastThunderGradient;
+    private boolean inLava;
+    private boolean clearLava;
+    private float sunGlare;
     private final Set<String> vanillaBiomeNames;
 
     public ConfLayerDriver() {
@@ -817,6 +831,9 @@ public final class ConfLayerDriver {
         float dtSeconds = frameDtSeconds();
 
         setTarget(LogicChannels.UNDERWATER, frame.underwater() ? 1.0f : 0.0f);
+        setTarget(LogicChannels.LAVA, inLava ? 1.0f : 0.0f);
+        setTarget(LogicChannels.LAVA_CLEAR, inLava && clearLava ? 1.0f : 0.0f);
+        setTarget(LogicChannels.SUN_GLARE, sunGlare);
         setTarget(
                 LogicChannels.VIEW_DISTANCE,
                 clamp(frame.viewDistanceStrength(), 0.0f, 1.0f));
@@ -880,6 +897,19 @@ public final class ConfLayerDriver {
         setTarget(LogicChannels.WEATHER_RAIN, rain);
         setTarget(LogicChannels.WEATHER_THUNDER, thunder);
         return moving;
+    }
+
+    /**
+     * What the camera is in and looks at, for the next {@link #update}.
+     *
+     * @param inLava    the camera is submerged in lava
+     * @param clearLava the player sees further in it: fire resistance, creative or spectator
+     * @param sunGlare  {@link SunGlare}'s strength
+     */
+    public void setCameraEffects(boolean inLava, boolean clearLava, float sunGlare) {
+        this.inLava = inLava;
+        this.clearLava = clearLava;
+        this.sunGlare = clamp(sunGlare, 0.0f, 1.0f);
     }
 
     /** Per-frame gameplay facts supplied by the active Minecraft version. */

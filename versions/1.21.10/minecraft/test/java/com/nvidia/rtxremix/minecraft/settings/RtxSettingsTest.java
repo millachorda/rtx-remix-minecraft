@@ -55,6 +55,7 @@ class RtxSettingsTest {
         RtxSetting<Integer> sky = intSetting("sky", SettingGroup.SKY, 1);
         RtxSetting<Integer> clouds = intSetting("clouds", SettingGroup.CLOUDS, 1);
         RtxSetting<Integer> blockLights = intSetting("blockLights", SettingGroup.BLOCK_LIGHTS, 1);
+        RtxSetting<Integer> heldLights = intSetting("heldLights", SettingGroup.HELD_LIGHTS, 1);
         RtxSetting<Integer> tone = intSetting("tone", SettingGroup.TONEMAPPING, 1);
         RtxSetting<Integer> adaptation = intSetting("adaptation", SettingGroup.EYE_ADAPTATION, 1);
         RtxSetting<Integer> materials = intSetting("materials", SettingGroup.MATERIALS, 1);
@@ -65,14 +66,15 @@ class RtxSettingsTest {
                         sky,
                         clouds,
                         blockLights,
+                        heldLights,
                         tone,
                         adaptation,
                         materials));
 
         assertEquals(List.of(distance, framerate), settings.category(SettingCategory.PERFORMANCE));
-        assertEquals(
-                List.of(sky, clouds, blockLights),
-                settings.category(SettingCategory.LIGHTING));
+        assertEquals(List.of(heldLights), settings.category(SettingCategory.LIGHTING));
+        assertEquals(List.of(sky, clouds), settings.category(SettingCategory.SKY));
+        assertEquals(List.of(blockLights), settings.category(SettingCategory.BLOCK_LIGHTS));
         assertEquals(List.of(tone, adaptation), settings.category(SettingCategory.IMAGE));
         assertEquals(List.of(materials), settings.category(SettingCategory.MATERIALS));
     }
@@ -96,12 +98,5 @@ class RtxSettingsTest {
         assertEquals(3, lantern.get());
         assertFalse(settings.hasOverrides(SettingGroup.BLOCK_LIGHTS));
         assertTrue(settings.hasOverrides(SettingGroup.SKY));
-    }
-
-    @Test
-    void lightingScreenResetDoesNotIncludeItsBlockLightsSubscreen() {
-        assertEquals(
-                List.of(SettingGroup.SKY, SettingGroup.CLOUDS),
-                RtxSettingsCategoryScreen.resettableGroups(SettingCategory.LIGHTING));
     }
 }

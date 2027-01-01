@@ -207,6 +207,76 @@ public final class GpuSupport {
         return upper.contains("INTEL") && INTEL_ARC_DISCRETE.matcher(upper).find();
     }
 
+    /** Whether a GPU has ray tracing hardware, whatever Remix makes of it. */
+    public enum RayTracing {
+        HARDWARE,
+        NONE,
+        /** The name does not tell; callers leave such a GPU alone. */
+        UNKNOWN
+    }
+
+    private static final Pattern NVIDIA_WITHOUT_RT = Pattern.compile(
+            "\\b(GTX|GTS?|MX\\s*\\d{2,3}|NVS|QUADRO|TITAN|TESLA\\s+[KMP]\\d+|T\\d{3,4}|GEFORCE\\s+\\d)");
+    private static final Pattern AMD_WITH_RT = Pattern.compile(
+            "\\bRX\\s*[6-9]\\d{3}|\\bPRO\\s*W[6-9]\\d{3}|\\b[6-8][1-9]0M\\b|\\b80[4-6]0S\\b"
+                    + "|\\bNAVI\\s?[2-4]\\d|\\b(REMBRANDT|PHOENIX|RAPHAEL|VANGOGH|STRIX)");
+    private static final Pattern AMD_WITHOUT_RT = Pattern.compile(
+            "\\bRX\\s*(5\\d{3}|\\d{3})(?!\\d)|\\bVEGA|\\bRADEON(\\s*\\(TM\\))?\\s+(VII|HD|R[5-9])\\b|\\bFIREPRO"
+                    + "|\\bPRO\\s+(W[1-5]|WX|VII|DUO|[45]\\d{2})|\\bNAVI\\s?1\\d"
+                    + "|\\b(POLARIS|RAVEN|PICASSO|RENOIR|LUCIENNE|CEZANNE|BARCELO)");
+    private static final Pattern INTEL_WITHOUT_RT = Pattern.compile("\\b(U?HD\\s+GRAPHICS|IRIS)");
+    private static final Pattern APPLE_GENERATION = Pattern.compile("\\bAPPLE\\s+M(\\d+)\\b");
+
+    /**
+     * Reads from a GPU name, as {@code GL_RENDERER} or Windows reports it, whether it has ray
+     * tracing hardware. RTX 20 series, Radeon RX 6000 and Arc GPUs do, even where Remix does not
+     * run. Names shared by both kinds, such as plain "AMD Radeon(TM) Graphics", are unknown.
+     */
+    public static RayTracing rayTracing(String name) {
+        if (name == null || name.isBlank()) {
+            return RayTracing.UNKNOWN;
+        }
+        String upper = name.toUpperCase(Locale.ROOT);
+        if (isNvidia(upper)) {
+            return upper.contains("RTX") ? RayTracing.HARDWARE : without(NVIDIA_WITHOUT_RT, upper);
+        }
+        Matcher apple = APPLE_GENERATION.matcher(upper);
+        if (apple.find()) {
+            // M3 brought ray tracing hardware to Macs.
+            return Integer.parseInt(apple.group(1)) >= 3 ? RayTracing.HARDWARE : RayTracing.NONE;
+        }
+        if (upper.contains("INTEL")) {
+            return upper.contains("ARC") ? RayTracing.HARDWARE : without(INTEL_WITHOUT_RT, upper);
+        }
+        if (upper.contains("RADEON") || upper.contains("AMD") || upper.contains("FIREPRO")) {
+            return AMD_WITH_RT.matcher(upper).find() ? RayTracing.HARDWARE : without(AMD_WITHOUT_RT, upper);
+        }
+        return RayTracing.UNKNOWN;
+    }
+
+    private static RayTracing without(Pattern pattern, String upper) {
+        return pattern.matcher(upper).find() ? RayTracing.NONE : RayTracing.UNKNOWN;
+    }
+
+    /**
+     * Whether software ray tracing may be offered on a machine Remix cannot use: some GPU is known
+     * to lack ray tracing hardware and none has it. Virtual display adapters do not count.
+     */
+    public static boolean lacksRayTracing(List<Adapter> adapters) {
+        boolean lacking = false;
+        for (Adapter adapter : adapters == null ? List.<Adapter>of() : adapters) {
+            switch (rayTracing(adapter.name())) {
+                case HARDWARE -> {
+                    return false;
+                }
+                case NONE -> lacking = true;
+                case UNKNOWN -> {
+                }
+            }
+        }
+        return lacking;
+    }
+
     /** The tier a GPU name belongs to, ignoring the driver, or null when Remix cannot run on it. */
     public static Tier tierOf(String name) {
         if (isSupportedModel(name)) {

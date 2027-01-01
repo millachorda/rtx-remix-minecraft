@@ -25,6 +25,29 @@ public final class LabPBRConverter {
         int color(int x, int y);
     }
 
+    /** An image seen {@code scale} times larger, for writing a sidecar into an enlarged atlas. */
+    public static PixelImage enlarged(PixelImage image, int scale) {
+        if (scale == 1) {
+            return image;
+        }
+        return new PixelImage() {
+            @Override
+            public int width() {
+                return image.width() * scale;
+            }
+
+            @Override
+            public int height() {
+                return image.height() * scale;
+            }
+
+            @Override
+            public int color(int x, int y) {
+                return image.color(x / scale, y / scale);
+            }
+        };
+    }
+
     private LabPBRConverter() {}
 
     // --- Per-pixel conversions (int 0-255 domain) ---

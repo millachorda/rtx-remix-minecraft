@@ -290,7 +290,7 @@ public final class BlockLightRuleManager {
         return LightEntry.sphere(
                 key(pos, ruleId, index), state.getLightEmission(),
                 sourceToken(state),
-                pos.getX() + x, pos.getY() + y, pos.getZ() + z,
+                worldCoordinate(pos.getX(), x), worldCoordinate(pos.getY(), y), worldCoordinate(pos.getZ(), z),
                 radius, color, intensity, LightEntry.defaultVolumetricRadianceScale());
     }
 
@@ -304,7 +304,7 @@ public final class BlockLightRuleManager {
         return LightEntry.shapedSphere(
                 key(pos, ruleId, index), state.getLightEmission(),
                 sourceToken(state),
-                pos.getX() + x, pos.getY() + y, pos.getZ() + z,
+                worldCoordinate(pos.getX(), x), worldCoordinate(pos.getY(), y), worldCoordinate(pos.getZ(), z),
                 radius, color, intensity,
                 dir.x, dir.y, dir.z,
                 coneAngleDegrees, coneSoftness, focusExponent,
@@ -319,7 +319,7 @@ public final class BlockLightRuleManager {
         return LightEntry.cylinder(
                 key(pos, ruleId, index), state.getLightEmission(),
                 sourceToken(state),
-                pos.getX() + x, pos.getY() + y, pos.getZ() + z,
+                worldCoordinate(pos.getX(), x), worldCoordinate(pos.getY(), y), worldCoordinate(pos.getZ(), z),
                 radius, normal.x, normal.y, normal.z, axisLength,
                 color, intensity, LightEntry.defaultVolumetricRadianceScale());
     }
@@ -330,6 +330,14 @@ public final class BlockLightRuleManager {
 
     private static BlockLightKey key(BlockPos pos, ResourceLocation ruleId, int index) {
         return new BlockLightKey(pos.asLong(), ruleId.toString(), index);
+    }
+
+    /**
+     * Returns the world coordinate of a light offset into its block. The sum is taken in
+     * double, because a float rounds it to millimetres or worse far from the world's zero.
+     */
+    private static double worldCoordinate(int blockCoordinate, float offset) {
+        return blockCoordinate + (double) offset;
     }
 
     private static int sourceToken(BlockState state) {
@@ -518,18 +526,21 @@ public final class BlockLightRuleManager {
 
         LightEntry resolve(ResourceLocation ruleId, int index, BlockState state, BlockPos pos, ModelSampler sampler) {
             Vec3 p = position.resolve(state, sampler);
+            double x = worldCoordinate(pos.getX(), p.x);
+            double y = worldCoordinate(pos.getY(), p.y);
+            double z = worldCoordinate(pos.getZ(), p.z);
             return switch (shape) {
                 case SPHERE -> LightEntry.sphere(
                         key(pos, ruleId, index), state.getLightEmission(),
                         sourceToken(state),
-                        pos.getX() + p.x, pos.getY() + p.y, pos.getZ() + p.z,
+                        x, y, z,
                         radius, color, intensity, volumetricRadianceScale);
                 case CYLINDER -> {
                     Vec3 resolvedAxis = axis.resolve(state).normalized();
                     yield LightEntry.cylinder(
                             key(pos, ruleId, index), state.getLightEmission(),
                             sourceToken(state),
-                            pos.getX() + p.x, pos.getY() + p.y, pos.getZ() + p.z,
+                            x, y, z,
                             radius, resolvedAxis.x, resolvedAxis.y, resolvedAxis.z, axisLength,
                             color, intensity, volumetricRadianceScale);
                 }
@@ -540,7 +551,7 @@ public final class BlockLightRuleManager {
                     yield LightEntry.rect(
                             key(pos, ruleId, index), state.getLightEmission(),
                             sourceToken(state),
-                            pos.getX() + p.x, pos.getY() + p.y, pos.getZ() + p.z,
+                            x, y, z,
                             xa.x, xa.y, xa.z, Objects.requireNonNullElse(xSize, 1.0f),
                             ya.x, ya.y, ya.z, Objects.requireNonNullElse(ySize, 1.0f),
                             dir.x, dir.y, dir.z,
@@ -553,7 +564,7 @@ public final class BlockLightRuleManager {
                     yield LightEntry.disk(
                             key(pos, ruleId, index), state.getLightEmission(),
                             sourceToken(state),
-                            pos.getX() + p.x, pos.getY() + p.y, pos.getZ() + p.z,
+                            x, y, z,
                             xa.x, xa.y, xa.z, Objects.requireNonNullElse(xRadius, 0.5f),
                             ya.x, ya.y, ya.z, Objects.requireNonNullElse(yRadius, 0.5f),
                             dir.x, dir.y, dir.z,

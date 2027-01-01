@@ -333,7 +333,7 @@ class ConfLayerDriverTest {
         // rows are discovered from disk.
         assertEquals(65, MinecraftGameplayFrameContext.vanillaBiomeNames().size(),
                 "vanilla 1.21.5 biome count (BiomeKeys)");
-        assertEquals(9, ConfLayerDriver.STATIC_LAYER_TABLE.size());
+        assertEquals(12, ConfLayerDriver.STATIC_LAYER_TABLE.size());
         Set<String> names = new HashSet<>();
         Set<String> paths = new HashSet<>();
         for (var spec : ConfLayerDriver.STATIC_LAYER_TABLE) {
@@ -403,6 +403,12 @@ class ConfLayerDriverTest {
             float expected;
             if (spec.name().equals(LogicChannels.UNDERWATER)) {
                 expected = 20000f;
+            } else if (spec.name().equals(LogicChannels.LAVA)) {
+                expected = 20001f;
+            } else if (spec.name().equals(LogicChannels.LAVA_CLEAR)) {
+                expected = 20002f;
+            } else if (spec.name().equals(LogicChannels.SUN_GLARE)) {
+                expected = 7000f;
             } else if (spec.name().equals(LogicChannels.VIEW_DISTANCE)) {
                 expected = 3000f;
             } else if (spec.name().equals(LogicChannels.VOLUMETRICS_SETTLING)) {
@@ -437,6 +443,7 @@ class ConfLayerDriverTest {
     void blendThresholdsMatchTheAuthoredLayerBehavior() {
         for (var spec : representativeLayerSpecs()) {
             float expected = spec.name().equals(LogicChannels.UNDERWATER)
+                    || spec.name().startsWith(LogicChannels.LAVA)
                     || spec.name().startsWith(LogicChannels.TIME_PREFIX) ? 0.5f : 0.01f;
             assertEquals(expected, spec.blendThreshold(), spec.name());
         }

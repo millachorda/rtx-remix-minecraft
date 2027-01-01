@@ -436,10 +436,11 @@ static auto remixCall(Call&& call) -> decltype(call()) {
     return decltype(call())();
 }
 
-// Tracy profiling: resolve ___tracy_* symbols from d3d9.dll at runtime so
+// Tracy profiling: resolve ___tracy_* symbols from the runtime at run time so
 // Java zones appear on the same timeline as dxvk-remix zones. We can't use
 // TRACY_IMPORTS because we link against the Windows SDK d3d9.lib which
-// doesn't contain Tracy symbols.
+// doesn't contain Tracy symbols. A Tracy-enabled runtime has one client,
+// exported by d3d9.dll or by the usdg.dll it imports.
 struct TracyCZoneCtx { uint32_t id; int active; };
 
 using FnAllocSrclocName = uint64_t(*)(uint32_t line, const char* source, size_t sourceSz,
@@ -464,6 +465,9 @@ static bool                 s_tracyResolved = false;
 static bool                 s_tracyAvailable = false;
 static bool                 s_tracyEnabled = false;
 
+// The runtime modules that can export the Tracy client, in lookup order.
+static const char* const TRACY_CLIENT_MODULES[] = { "d3d9.dll", "usdg.dll" };
+
 static void resetTracyFunctionsLocked() {
     s_allocSrclocName = nullptr;
     s_emitZoneBeginAlloc = nullptr;
@@ -480,16 +484,27 @@ static bool initTracyFunctionsLocked() {
     if (!s_tracyEnabled) return false;
     if (s_tracyResolved) return s_tracyAvailable;
 
-    HMODULE d3d9 = GetModuleHandleA("d3d9.dll");
-    if (!d3d9) return false;
+    if (!GetModuleHandleA("d3d9.dll")) return false;
 
-    s_allocSrclocName    = (FnAllocSrclocName)   GetProcAddress(d3d9, "___tracy_alloc_srcloc_name");
-    s_emitZoneBeginAlloc = (FnEmitZoneBeginAlloc)GetProcAddress(d3d9, "___tracy_emit_zone_begin_alloc");
-    s_emitZoneEnd        = (FnEmitZoneEnd)       GetProcAddress(d3d9, "___tracy_emit_zone_end");
-    s_setThreadName      = (FnSetThreadName)     GetProcAddress(d3d9, "___tracy_set_thread_name");
-    s_emitPlot           = (FnEmitPlot)          GetProcAddress(d3d9, "___tracy_emit_plot");
-    s_emitMessage        = (FnEmitMessage)       GetProcAddress(d3d9, "___tracy_emit_message");
-    s_emitFrameMark      = (FnEmitFrameMark)     GetProcAddress(d3d9, "___tracy_emit_frame_mark");
+    // usdg.dll is a static import of d3d9.dll, so it is loaded whenever d3d9.dll is.
+    HMODULE client = nullptr;
+    for (const char* name : TRACY_CLIENT_MODULES) {
+        HMODULE module = GetModuleHandleA(name);
+        if (module && GetProcAddress(module, "___tracy_emit_zone_begin_alloc")) {
+            client = module;
+            break;
+        }
+    }
+
+    if (client) {
+        s_allocSrclocName    = (FnAllocSrclocName)   GetProcAddress(client, "___tracy_alloc_srcloc_name");
+        s_emitZoneBeginAlloc = (FnEmitZoneBeginAlloc)GetProcAddress(client, "___tracy_emit_zone_begin_alloc");
+        s_emitZoneEnd        = (FnEmitZoneEnd)       GetProcAddress(client, "___tracy_emit_zone_end");
+        s_setThreadName      = (FnSetThreadName)     GetProcAddress(client, "___tracy_set_thread_name");
+        s_emitPlot           = (FnEmitPlot)          GetProcAddress(client, "___tracy_emit_plot");
+        s_emitMessage        = (FnEmitMessage)       GetProcAddress(client, "___tracy_emit_message");
+        s_emitFrameMark      = (FnEmitFrameMark)     GetProcAddress(client, "___tracy_emit_frame_mark");
+    }
 
     s_tracyAvailable = s_allocSrclocName && s_emitZoneBeginAlloc && s_emitZoneEnd;
     s_tracyResolved = true;
@@ -638,7 +653,7 @@ bool setJavaInstanceField(JNIEnv *env, jclass java_class,
 template <>
 bool setJavaInstanceField(JNIEnv *env, jclass java_class,
                           jobject java_dstInstance, const char *java_fieldName,
-                          remixapi_TextureFormat *c_srcValue) {
+                          remixapi_ImageFormat *c_srcValue) {
   static_assert(sizeof(*c_srcValue) == sizeof(int32_t), "Size mismatch");
   return setJavaInstanceField<int32_t>(env, java_class, java_dstInstance,
                                        java_fieldName, (int32_t *)c_srcValue);
@@ -1129,7 +1144,7 @@ Java_com_nvidia_rtxremix_RemixBridge_createTextureFromMemory(JNIEnv* env, jclass
     info.pixelData = (const uint8_t*)env->GetDirectBufferAddress(pixelData);
     info.width     = (uint32_t)width;
     info.height    = (uint32_t)height;
-    info.format    = (remixapi_TextureFormat)format;
+    info.format    = (remixapi_ImageFormat)format;
     info.purpose   = (remixapi_TexturePurpose)purpose;
 
     remixapi_TextureHandle handle = nullptr;
@@ -1160,19 +1175,19 @@ Java_com_nvidia_rtxremix_RemixBridge_destroyTexture(JNIEnv*, jclass, jlong h)
     return (jint)remixCall([&] { return g_remix.DestroyTexture((remixapi_TextureHandle)(uintptr_t)h); });
 }
 
-// Returns bytes-per-pixel for a given remixapi_TextureFormat, or 0 for an
+// Returns bytes-per-pixel for a given remixapi_ImageFormat, or 0 for an
 // unrecognized format. Mirrors the table in the dxvk-side textureBytesPerPixel
 // helper; keep these in sync if the format enum grows.
-static uint32_t bytesPerPixel(remixapi_TextureFormat fmt) {
+static uint32_t bytesPerPixel(remixapi_ImageFormat fmt) {
     switch (fmt) {
-        case REMIXAPI_TEXTURE_FORMAT_RGBA8_UNORM:
-        case REMIXAPI_TEXTURE_FORMAT_RGBA8_SRGB:
-        case REMIXAPI_TEXTURE_FORMAT_BGRA8_UNORM:
-        case REMIXAPI_TEXTURE_FORMAT_BGRA8_SRGB:   return 4;
-        case REMIXAPI_TEXTURE_FORMAT_R8_UNORM:     return 1;
-        case REMIXAPI_TEXTURE_FORMAT_RG8_UNORM:    return 2;
-        case REMIXAPI_TEXTURE_FORMAT_RGBA16_SFLOAT: return 8;
-        case REMIXAPI_TEXTURE_FORMAT_RGBA32_SFLOAT: return 16;
+        case REMIXAPI_IMAGE_FORMAT_RGBA8_UNORM:
+        case REMIXAPI_IMAGE_FORMAT_RGBA8_SRGB:
+        case REMIXAPI_IMAGE_FORMAT_BGRA8_UNORM:
+        case REMIXAPI_IMAGE_FORMAT_BGRA8_SRGB:   return 4;
+        case REMIXAPI_IMAGE_FORMAT_R8_UNORM:     return 1;
+        case REMIXAPI_IMAGE_FORMAT_RG8_UNORM:    return 2;
+        case REMIXAPI_IMAGE_FORMAT_RGBA16_SFLOAT: return 8;
+        case REMIXAPI_IMAGE_FORMAT_RGBA32_SFLOAT: return 16;
         default: return 0;
     }
 }
@@ -1264,7 +1279,7 @@ Java_com_nvidia_rtxremix_RemixBridge_updateTextureFromMemory(JNIEnv* env, jclass
             return REMIXAPI_ERROR_CODE_INVALID_ARGUMENTS;
         }
 
-        uint32_t bpp = bytesPerPixel((remixapi_TextureFormat)formats[(size_t)i]);
+        uint32_t bpp = bytesPerPixel((remixapi_ImageFormat)formats[(size_t)i]);
         if (bpp == 0) {
             return REMIXAPI_ERROR_CODE_INVALID_ARGUMENTS;
         }
@@ -1309,7 +1324,7 @@ Java_com_nvidia_rtxremix_RemixBridge_updateTextureFromMemory(JNIEnv* env, jclass
         patch.height = (uint32_t)heights[(size_t)i];
         patch.pixelData = (const uint8_t*)pixelData;
         patch.rowPitch = (uint32_t)rowPitches[(size_t)i];
-        patch.format = (remixapi_TextureFormat)formats[(size_t)i];
+        patch.format = (remixapi_ImageFormat)formats[(size_t)i];
     }
 
     // Carve the flat patches[] buffer into per-entry sub-ranges. Entry pointers
@@ -1409,6 +1424,19 @@ Java_com_nvidia_rtxremix_RemixBridge_setCameraMediumMaterial(JNIEnv*, jclass, jl
     info.medium = (remixapi_MaterialHandle)(uintptr_t)materialHandle;
 
     return (jint)remixCall([&] { return g_remix.SetCameraMediumMaterial(&info); });
+}
+
+JNIEXPORT jint JNICALL
+Java_com_nvidia_rtxremix_RemixBridge_setWorldOrigin(JNIEnv*, jclass, jdouble x, jdouble y, jdouble z)
+{
+    if (!g_inited || !g_remix.SetWorldOrigin) return REMIXAPI_ERROR_CODE_NOT_INITIALIZED;
+
+    remixapi_WorldOriginInfo info = remixapi_WorldOriginInfo_init();
+    info.origin.x = x;
+    info.origin.y = y;
+    info.origin.z = z;
+
+    return (jint)remixCall([&] { return g_remix.SetWorldOrigin(&info); });
 }
 
 // ─── instances ───────────────────────────────────────────────────────────

@@ -29,6 +29,8 @@ import com.nvidia.rtxremix.minecraft.settings.PerformanceProfiles;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettings;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsFactory;
 import com.nvidia.rtxremix.minecraft.settings.RtxSettingsStore;
+import com.nvidia.rtxremix.minecraft.software.MinecraftSectionSource;
+import com.nvidia.rtxremix.minecraft.software.SoftwareMode;
 import com.nvidia.rtxremix.minecraft.terrain.ClientLightSnapshotPolicy;
 import com.nvidia.rtxremix.minecraft.terrain.LocalChunkBatchPacing;
 import com.nvidia.rtxremix.minecraft.terrain.NeighbourReflagFilter;
@@ -81,6 +83,11 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             (key, value) -> renderer().getRemixApi()
                     .getConfigVariableResolved(key, value);
 
+    /** Ticks in a world before the chat line, so it is not lost among the join messages. */
+    private static final int NOTICE_DELAY_TICKS = 60;
+
+    private int noticeTicks;
+    private Component toggleKeyName = Component.translatable("key.keyboard.f8");
     private boolean remixAvailable;
     private boolean bootstrapped;
     private boolean setupFinished;
@@ -111,6 +118,8 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         if (RemixSupport.isDisabled()) {
             // Nothing native is unpacked or loaded on a machine that cannot use it.
             remixAvailable = false;
+            SoftwareMode.configure(platform.configDirectory(), new MinecraftSectionSource(),
+                    outcome -> sayInChat(Minecraft.getInstance(), softwareText(outcome.key())));
             return;
         }
         applyLowProfileMemoryBudgets(platform.configDirectory().resolve("rtxremix.json"));
@@ -346,6 +355,10 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         if (!RemixSupport.takePendingNotification()) {
             return;
         }
+        if (SoftwareMode.isAvailable()) {
+            // Software ray tracing takes over; the first world's chat line says so.
+            return;
+        }
         RemixSupport.Disabled disabled = RemixSupport.disabled();
         String detail = disabled.detail();
         // The full detail, an exception message perhaps, is in the log.
@@ -417,12 +430,18 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
             KeyMapping toggleRtx,
             KeyMapping openSettings) {
         if (RemixSupport.isDisabled()) {
+            tellRendererOnce(client, toggleRtx);
             // Drain the presses so they do not queue up, and leave everything vanilla.
             while (toggleHeldLights != null && toggleHeldLights.consumeClick()) {
                 // discard
             }
+            boolean toggleSoftware = false;
             while (toggleRtx != null && toggleRtx.consumeClick()) {
-                // discard
+                toggleSoftware = !toggleSoftware;
+            }
+            if (toggleSoftware && SoftwareMode.isCandidate() && client.player != null) {
+                Component message = softwareText(SoftwareMode.toggle().key());
+                client.player.displayClientMessage(message, true);
             }
             while (openSettings != null && openSettings.consumeClick()) {
                 // discard
@@ -461,6 +480,40 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         }
     }
 
+    /**
+     * Says once, in the chat of the session's first world, what draws the game when RTX Remix does
+     * not. The toast at the title screen is easy to miss.
+     */
+    private void tellRendererOnce(Minecraft client, KeyMapping toggleRtx) {
+        if (noticeTicks > NOTICE_DELAY_TICKS || client.player == null || client.level == null) {
+            return;
+        }
+        if (toggleRtx != null) {
+            toggleKeyName = toggleRtx.getTranslatedKeyMessage();
+        }
+        if (++noticeTicks <= NOTICE_DELAY_TICKS) {
+            return;
+        }
+        SoftwareMode.Notice notice = SoftwareMode.notice();
+        MinecraftRuntime.LOGGER.info("Renderer notice for the player: {}", notice);
+        if (notice.key() != null) {
+            sayInChat(client, softwareText(notice.key()));
+        } else if (notice == SoftwareMode.Notice.REMIX_REASON) {
+            sayInChat(client, Component.translatable(RemixSupport.disabled().reason().translationKey() + ".short"));
+        }
+    }
+
+    /** A software ray tracing text; every one may name the key that toggles it. */
+    private Component softwareText(String key) {
+        return Component.translatable(key, toggleKeyName);
+    }
+
+    private static void sayInChat(Minecraft client, Component message) {
+        if (client.player != null) {
+            client.player.displayClientMessage(message, false);
+        }
+    }
+
     public void toggleHeldLights() {
         boolean off = com.nvidia.rtxremix.minecraft.light.HeldLightState
                 .toggleLocalHeldLights();
@@ -480,6 +533,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
 
     public void onClientResourcesReload(ResourceManager manager) {
         if (RemixSupport.isDisabled()) {
+            SoftwareMode.reset(true);
             return;
         }
         com.nvidia.rtxremix.minecraft.light.BlockLightRuleManager.reload(manager);
@@ -608,6 +662,7 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
     }
 
     public void onClientStopping() {
+        SoftwareMode.onClientStopping();
         releaseMenuCapture();
         TracyGCListener.uninstall();
         frameReady = false;

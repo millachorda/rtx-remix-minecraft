@@ -7,9 +7,14 @@ package com.nvidia.rtxremix.minecraft.settings;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
+import com.nvidia.rtxremix.minecraft.light.HeldLightPolicy;
+import com.nvidia.rtxremix.minecraft.light.HeldLightState;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
+import com.nvidia.rtxremix.minecraft.logic.SunGlare;
+import com.nvidia.rtxremix.minecraft.texture.detail.TextureDetail;
 import com.nvidia.rtxremix.minecraft.terrain.ChunkManager;
 import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
+import com.nvidia.rtxremix.minecraft.terrain.WindSway;
 import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.sky.SkyLightRenderer;
@@ -58,11 +63,11 @@ public final class RtxSettingsFactory {
      * artist-authored controls expose their native values, so check the runtime
      * model as well as the range when adding one.
      *
-     * <p><b>The label must fit its widget.</b> Option rows are 150 px vanilla
-     * widgets that draw {@code Label: Value} with a 2 px margin, and wider text
-     * scrolls as a marquee that clips the label. {@code SettingsRowWidthTest}
-     * measures every label at its registered widest value with the real
-     * default-font advances, so a new setting also needs an entry there.
+     * <p>The screen places a setting by its {@link SettingGroup}. State what it
+     * costs with {@link RtxSetting#withImpact}, and give a list of named values
+     * instead of a number with {@link RtxSetting#withValueNames}.
+     * {@code RtxSettingsUiTest} lays out every label of the language files at
+     * all GUI scales, so a new setting needs no test entry.
      */
     public static RtxSettings build(RemixRenderer renderer) {
         List<RtxSetting<?>> list = new ArrayList<>();
@@ -133,6 +138,13 @@ public final class RtxSettingsFactory {
                 0, ChunkManager.MAX_EXTENDED_HORIZON_CHUNKS,
                 chunks.getExtendedHorizonDistance(),
                 chunks::getExtendedHorizonDistance, chunks::setExtendedHorizonDistance));
+
+        list.add(RtxSetting.ofInt("terrain.wind", SettingGroup.TERRAIN_DETAIL,
+                "rtxremix.setting.terrain.wind", "rtxremix.setting.terrain.wind.tip",
+                WindSway.OFF, WindSway.HIGH, WindSway.DEFAULT_MODE,
+                WindSway::getMode, WindSway::setMode)
+                .withValueNames("rtxremix.settings.value.off", "rtxremix.settings.value.preset.low",
+                        "rtxremix.settings.value.preset.high"));
 
         // --- Framerate ---
         list.add(unfocusedFramerate());
@@ -211,6 +223,11 @@ public final class RtxSettingsFactory {
         list.add(skyFloat(renderer, "sky.sunIntensity", "rtxremix.setting.sky.sunIntensity",
                 0.0, 100.0,
                 SkyLightRenderer::getSunIntensity, SkyLightRenderer::setSunIntensity));
+        list.add(RtxSetting.ofInt("sky.sunGlare", SettingGroup.SKY,
+                "rtxremix.setting.sky.sunGlare", "rtxremix.setting.sky.sunGlare.tip",
+                0, 100, SunGlare.DEFAULT_PERCENT,
+                SunGlare::getPercent, SunGlare::setPercent)
+                .withImpact(PerformanceImpact.NONE));
         list.add(skyFloat(renderer, "sky.moonIntensity", "rtxremix.setting.sky.moonIntensity",
                 0.0, 10.0,
                 SkyLightRenderer::getMoonIntensity, SkyLightRenderer::setMoonIntensity));
@@ -234,6 +251,8 @@ public final class RtxSettingsFactory {
                     control::get,
                     control::set));
         }
+
+        list.add(underwaterFlames());
 
         // --- DLSS and frame generation (runtime options; hidden when the runtime lacks them) ---
         // NVIDIA only: on an experimental AMD or Intel GPU these rows are not offered, and
@@ -282,6 +301,19 @@ public final class RtxSettingsFactory {
                 "rtx.materials.smoothReliefMapFiltering",
                 remix::getConfigVariableResolved, remix::setConfigVariable)
                 .ifPresent(list::add);
+        list.add(RtxSetting.ofInt(TextureDetail.SETTING_ID, SettingGroup.MATERIALS,
+                "rtxremix.setting.materials.textureDetail",
+                "rtxremix.setting.materials.textureDetail.tip",
+                TextureDetail.OFF, TextureDetail.HIGH, TextureDetail.DEFAULT,
+                TextureDetail::level,
+                value -> {
+                    if (TextureDetail.setLevel(value)) {
+                        renderer.requestMaterialSettingsReload();
+                    }
+                })
+                .withValueNames("rtxremix.settings.value.off", "rtxremix.settings.value.detail.normal",
+                        "rtxremix.settings.value.detail.high")
+                .deferSliderApply());
 
         // --- Tonemapping ---
         list.add(floatSetting("post.exposure", SettingGroup.TONEMAPPING,
@@ -301,6 +333,8 @@ public final class RtxSettingsFactory {
         list.add(floatSetting("post.highLightAdaptation", SettingGroup.EYE_ADAPTATION,
                 "rtxremix.setting.post.highLightAdaptation", -5.0, 10.0,
                 postProcessing::getHighLightAdaptation, postProcessing::setHighLightAdaptation));
+
+        list.addAll(com.nvidia.rtxremix.minecraft.sound.SoundSettings.settings());
 
         RtxSettings settings = new RtxSettings(list);
         settings.attach(profiles);
@@ -322,6 +356,20 @@ public final class RtxSettingsFactory {
                 UnfocusedFramerateLimit.DEFAULT,
                 UnfocusedFramerateLimit::get, UnfocusedFramerateLimit::set)
                 .withStep(UnfocusedFramerateLimit.STEP);
+    }
+
+    /**
+     * Whether a held open flame keeps burning under water. The default is the
+     * policy's own rather than the live value, because {@code /rtx heldlights
+     * underwater} writes the same switch and may have run before this.
+     */
+    static RtxSetting<Boolean> underwaterFlames() {
+        return RtxSetting.ofBool("heldLights.underwaterFlames", SettingGroup.HELD_LIGHTS,
+                "rtxremix.setting.heldLights.underwaterFlames",
+                "rtxremix.setting.heldLights.underwaterFlames.tip",
+                HeldLightPolicy.DEFAULT_FLAMES_ALLOWED_UNDERWATER,
+                HeldLightState::areFlamesAllowedUnderwater,
+                HeldLightState::setFlamesAllowedUnderwater);
     }
 
     /**

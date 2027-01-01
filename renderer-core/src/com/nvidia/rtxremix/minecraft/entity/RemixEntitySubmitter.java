@@ -4,12 +4,18 @@
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
+import com.nvidia.rtxremix.minecraft.RenderOrigin;
 import com.nvidia.rtxremix.minecraft.util.DirectBufferPool;
 import com.nvidia.rtxremix.minecraft.texture.ParticleAtlasManager;
+import com.nvidia.rtxremix.minecraft.texture.PersistentTextures;
 import com.nvidia.rtxremix.minecraft.texture.LabPBRConverter;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
+import com.nvidia.rtxremix.minecraft.texture.detail.AtlasDetail;
+import com.nvidia.rtxremix.minecraft.texture.detail.DetailQueue;
+import com.nvidia.rtxremix.minecraft.texture.detail.DetailSynthesizer;
+import com.nvidia.rtxremix.minecraft.texture.detail.DetailTable;
+import com.nvidia.rtxremix.minecraft.texture.detail.TextureDetail;
 import com.nvidia.rtxremix.minecraft.profiling.PerformanceTimer;
-import com.nvidia.rtxremix.minecraft.asset.RemixTextureStore;
 import com.nvidia.rtxremix.minecraft.asset.RemixTexture;
 import com.nvidia.rtxremix.minecraft.asset.RemixMeshSurface;
 import com.nvidia.rtxremix.minecraft.asset.RemixMeshStore;
@@ -154,6 +160,8 @@ public class RemixEntitySubmitter {
             part -> !part.instance.isDeletedFast();
 
     private final RemixAPI api;
+    /** Entity textures, kept across resource reloads so each reload overwrites them instead of adding a copy. */
+    private final PersistentTextures persistentTextures;
 
     /**
      * Material cache key. Overrides hashCode so the stored record and the
@@ -699,10 +707,13 @@ public class RemixEntitySubmitter {
      */
     private final IdentityHashMap<Object, BeaconLensAssets>
             beaconLensAssets = new IdentityHashMap<>();
+    /** See {@link #dousedAtlasMaterial(BlockTextureManager)}; null until a doused part is drawn. */
+    private RemixMaterial dousedAtlasMaterial;
     private final Map<EntityTextureKey, EntityTextureSet> textureSets = new HashMap<>();
     private final Map<EntityTextureKey, TextureSize> dynamicTextureSizes = new HashMap<>();
     private final Map<EntityTextureKey, Long> dynamicTextureVersions = new HashMap<>();
     private final Set<EntityTextureKey> failedTextures = new HashSet<>();
+    private final DetailQueue<EntityTextureKey> detailQueue = new DetailQueue<>(TextureDetail.ENTITY_BUDGET);
     /**
      * Texture IDs absent from the resource packs. Only the pack lookup is memoized, not the
      * whole texture set: a downloaded skin also misses the resource manager and arrives later
@@ -727,6 +738,12 @@ public class RemixEntitySubmitter {
     private final ParticleAtlasManager particleAtlasManager;
     private final EntityTextureSource textureSource;
     private final EntitySubmissionAdapter submissionAdapter;
+    private final RenderOrigin renderOrigin;
+
+    /** One texture takes at most this fraction of the detail budget left, and one atlas this. */
+    private static final int DETAIL_TEXTURE_SHARE = 24;
+    private static final int DETAIL_ATLAS_SHARE = 4;
+    private static final int DETAIL_ATLAS_SCALE = 4;
 
     private static final class EntityTextureSet {
         RemixTexture albedo;
@@ -801,17 +818,32 @@ public class RemixEntitySubmitter {
     /**
      * @param particleAtlasManager owner of the particle atlas material, which the
      *                             held-item flame layer borrows
+     * @param renderOrigin         origin that owner roots are submitted relative to
      */
     public RemixEntitySubmitter(
             RemixAPI api,
             ParticleAtlasManager particleAtlasManager,
             EntityTextureSource textureSource,
-            EntitySubmissionAdapter submissionAdapter) {
+            EntitySubmissionAdapter submissionAdapter,
+            RenderOrigin renderOrigin) {
+        this(api, particleAtlasManager, textureSource, submissionAdapter, renderOrigin,
+                PersistentTextures.forRuntime(api));
+    }
+
+    RemixEntitySubmitter(
+            RemixAPI api,
+            ParticleAtlasManager particleAtlasManager,
+            EntityTextureSource textureSource,
+            EntitySubmissionAdapter submissionAdapter,
+            RenderOrigin renderOrigin,
+            PersistentTextures persistentTextures) {
         this.api = api;
+        this.persistentTextures = persistentTextures;
         this.particleAtlasManager = particleAtlasManager;
         this.textureSource = Objects.requireNonNull(textureSource, "textureSource");
         this.submissionAdapter =
                 Objects.requireNonNull(submissionAdapter, "submissionAdapter");
+        this.renderOrigin = Objects.requireNonNull(renderOrigin, "renderOrigin");
         this.rebuildScratch = submissionAdapter.createGeometryScratch();
         activeSubmitter = this;
     }
@@ -834,6 +866,11 @@ public class RemixEntitySubmitter {
             return;
         }
         frameOpen = true;
+        // One texture a frame: its set is rebuilt, and uploaded, where it is next drawn.
+        EntityTextureKey detailed = detailQueue.nextReady();
+        if (detailed != null) {
+            invalidateMaterialTexture(detailed);
+        }
         retainedEntityParts.beginFrame();
         lastDrawCount = 0;
         lastMeshCreateCount = 0;
@@ -907,6 +944,31 @@ public class RemixEntitySubmitter {
         } else if (!assets.material.isDeleted()) {
             assets.material.destroy();
         }
+    }
+
+    /**
+     * The atlas cutout material with its emission off, made on first use and
+     * shared by every doused part. It reads the atlas textures the terrain
+     * materials own, so it is dropped with them when materials reload.
+     */
+    private RemixMaterial dousedAtlasMaterial(BlockTextureManager textures) {
+        if (dousedAtlasMaterial == null || dousedAtlasMaterial.isDeleted()) {
+            dousedAtlasMaterial = textures.createEmissionScaledAtlasMaterial(0.0f);
+        }
+        return dousedAtlasMaterial;
+    }
+
+    private void clearDousedAtlasMaterial() {
+        if (dousedAtlasMaterial == null) {
+            return;
+        }
+        BlockTextureManager textures = BlockTextureManager.get();
+        if (textures != null) {
+            textures.destroyEmissionScaledAtlasMaterial(dousedAtlasMaterial);
+        } else if (!dousedAtlasMaterial.isDeleted()) {
+            dousedAtlasMaterial.destroy();
+        }
+        dousedAtlasMaterial = null;
     }
 
     private void clearBeaconLensAssets() {
@@ -1043,7 +1105,9 @@ public class RemixEntitySubmitter {
             }
             if (canvasReader.isBacking(role, sides, bone)) continue;
             submitRigidPart(result, consumer, part, texId,
-                    atlasSurfaceMode(texId, surfaceMode, consumer.getPartBlockItemLayer(part)),
+                    dousedSurfaceMode(texId,
+                            atlasSurfaceMode(texId, surfaceMode, consumer.getPartBlockItemLayer(part)),
+                            consumer.isPartDoused(part)),
                     layer.topology(), layer.transientGeometry(), layerIndex,
                     shellLayerFor(layerIndex, canvasReader.depth(), role), role,
                     worldTransform, baseCategoryFlags | textureCategoryFlags
@@ -1087,6 +1151,29 @@ public class RemixEntitySubmitter {
             return surfaceMode;
         }
         return EntitySurfaceMode.CUTOUT;
+    }
+
+    /**
+     * Takes a held item whose lit element is out off the atlas material that
+     * glows.
+     *
+     * <p>A held block borrows the atlas material of its placed counterpart, and
+     * a torch's texture is emissive there, so a torch whose flame and light had
+     * gone out still showed a bright head. Only the cutout treatment is swapped:
+     * nothing that carries a lit element is glass or translucent.
+     *
+     * @param narrowed the part's mode after {@link #atlasSurfaceMode}
+     * @param doused   whether the capture path saw the part come from a
+     *                 hand-held item whose lit element is out
+     */
+    static EntitySurfaceMode dousedSurfaceMode(EntityTextureKey texId,
+                                               EntitySurfaceMode narrowed,
+                                               boolean doused) {
+        return doused
+                && narrowed == EntitySurfaceMode.CUTOUT
+                && BLOCK_ATLAS_TEXTURE.equals(texId)
+                ? EntitySurfaceMode.DOUSED
+                : narrowed;
     }
 
     /**
@@ -2259,7 +2346,9 @@ public class RemixEntitySubmitter {
             // items through its translucent item layer too, so a captured atlas
             // TRANSLUCENT only reaches a material key after atlasSurfaceMode has
             // narrowed it per part.
-            RemixMaterial material = btm.getAtlasMaterial(atlasLayerType(materialKey.surfaceMode()));
+            RemixMaterial material = materialKey.surfaceMode() == EntitySurfaceMode.DOUSED
+                    ? dousedAtlasMaterial(btm)
+                    : btm.getAtlasMaterial(atlasLayerType(materialKey.surfaceMode()));
             cacheMaterial(materialKey, material);
             return;
         }
@@ -2389,6 +2478,10 @@ public class RemixEntitySubmitter {
 
         EntityTextureSet textures = new EntityTextureSet();
         try {
+            if (sourceTexture != null && sourceTexture.normal == null && sourceTexture.specular == null
+                    && populateDetail(textures, textureId, pixels, width, height)) {
+                return textures;
+            }
             populateTextureSet(textures, textureId.toString(), pixels, width, height,
                     sourceTexture == null ? null : sourceTexture.normal,
                     sourceTexture == null ? null : sourceTexture.specular,
@@ -2469,40 +2562,46 @@ public class RemixEntitySubmitter {
             return null;
         }
         try {
-            int w = atlas.width;
-            int h = atlas.height;
-            byte[] pixels = atlas.albedoRgba;
+            DetailSynthesizer.Result detail = atlasDetail(textureId, atlas);
+            int scale = detail == null ? 1 : detail.width / atlas.width;
+            int w = atlas.width * scale;
+            int h = atlas.height * scale;
+            byte[] pixels = detail == null ? atlas.albedoRgba : detail.albedo;
             int pixelCount = w * h;
-            byte[] normalData = new byte[pixelCount * 4];
+            byte[] normalData = detail == null ? new byte[pixelCount * 4] : detail.normal;
             byte[] heightData = new byte[pixelCount];
-            byte[] roughData = new byte[pixelCount];
-            byte[] metalData = new byte[pixelCount];
+            byte[] roughData = detail == null ? new byte[pixelCount] : detail.roughness;
+            byte[] metalData = detail == null ? new byte[pixelCount] : detail.metallic;
             byte[] emissiveData = new byte[pixelCount * 4];
             byte[] sssData = new byte[pixelCount * 4];
             byte[] sssAlbedoData = LabPBRConverter.createSingleScatteringAlbedoFallback(pixels);
             Arrays.fill(heightData, (byte) 255);
-            Arrays.fill(roughData, (byte) 180);
-            fillFlatNormals(normalData);
+            if (detail == null) {
+                Arrays.fill(roughData, (byte) 180);
+                fillFlatNormals(normalData);
+            }
 
-            boolean hasNormal = false;
-            boolean hasSpecular = false;
+            boolean hasNormal = detail != null;
+            boolean hasHeight = false;
+            boolean hasSpecular = detail != null;
             boolean hasEmissive = false;
             boolean hasSss = false;
             for (EntityTextureSource.SpriteSnapshot sprite : atlas.sprites) {
-                int x = sprite.x;
-                int y = sprite.y;
-                int spriteW = sprite.width;
-                int spriteH = sprite.height;
+                int x = sprite.x * scale;
+                int y = sprite.y * scale;
+                int spriteW = sprite.width * scale;
+                int spriteH = sprite.height * scale;
                     if (sprite.normal != null) {
-                        LabPBRConverter.PixelImage image = sprite.normal;
+                        LabPBRConverter.PixelImage image = LabPBRConverter.enlarged(sprite.normal, scale);
                         LabPBRConverter.blitNormal(normalData, w, image, x, y, spriteW, spriteH);
                         LabPBRConverter.blitHeight(heightData, w, image, x, y, spriteW, spriteH);
                         LabPBRConverter.applyAO(pixels, w, image, x, y, spriteW, spriteH);
                         LabPBRConverter.applyAO(sssAlbedoData, w, image, x, y, spriteW, spriteH);
                         hasNormal = true;
+                        hasHeight = true;
                     }
                     if (sprite.specular != null) {
-                        LabPBRConverter.PixelImage image = sprite.specular;
+                        LabPBRConverter.PixelImage image = LabPBRConverter.enlarged(sprite.specular, scale);
                         LabPBRConverter.blitRoughness(roughData, w, image, x, y, spriteW, spriteH);
                         LabPBRConverter.blitMetallic(metalData, w, image, x, y, spriteW, spriteH);
                         hasSpecular = true;
@@ -2518,13 +2617,13 @@ public class RemixEntitySubmitter {
                     }
                     if (sprite.subsurfaceAlbedo != null) {
                         LabPBRConverter.blitSingleScatteringAlbedo(
-                                sssAlbedoData, w, sprite.subsurfaceAlbedo,
+                                sssAlbedoData, w, LabPBRConverter.enlarged(sprite.subsurfaceAlbedo, scale),
                                 x, y, spriteW, spriteH);
                     }
             }
 
             EntityTextureSet textures = new EntityTextureSet();
-            String name = "atlas_" + textureId;
+            String name = (detail == null ? "atlas_" : "atlas_detail_") + textureId;
             textures.albedo = uploadAndOwn(textures, name + "_a", pixels, w, h,
                     TextureFormat.RGBA8_UNORM, TexturePurpose.COLOR);
             if (textures.albedo == null) {
@@ -2535,6 +2634,8 @@ public class RemixEntitySubmitter {
             if (hasNormal) {
                 textures.normal = uploadAndOwn(textures, name + "_n", normalData, w, h,
                         TextureFormat.RGBA8_UNORM, TexturePurpose.NORMAL_DX);
+            }
+            if (hasHeight) {
                 textures.height = uploadAndOwn(textures, name + "_h", heightData, w, h,
                         TextureFormat.R8_UNORM, TexturePurpose.HEIGHTMAP);
             }
@@ -2674,8 +2775,8 @@ public class RemixEntitySubmitter {
                 material.destroy();
             }
         }
-        EntityTextureSet textures = textureSets.remove(textureId);
-        if (textures != null) textures.destroy();
+        // The set's textures stay with persistentTextures, so rebuilding the set overwrites them in place.
+        textureSets.remove(textureId);
         dynamicTextureSizes.remove(textureId);
         dynamicTextureVersions.remove(textureId);
         failedTextures.remove(textureId);
@@ -2787,6 +2888,77 @@ public class RemixEntitySubmitter {
         }
     }
 
+    /**
+     * Fills a texture set from generated detail once its pixels are done. Until then it asks for them and returns
+     * false, and the texture draws as it is.
+     */
+    private boolean populateDetail(EntityTextureSet textures, EntityTextureKey textureId,
+                                   byte[] albedoRGBA, int w, int h) {
+        EntityTextureKey spriteId = deriveLabPBRSpriteId(textureId);
+        DetailTable.Rule rule = spriteId == null ? null : TextureDetail.rule(spriteId.path());
+        if (rule == null) {
+            return false;
+        }
+        DetailSynthesizer.Result detail = detailQueue.take(textureId);
+        if (detail == null) {
+            int scale = detailQueue.reserve(
+                    textureId, w, h, TextureDetail.entityScale(w, h), false, DETAIL_TEXTURE_SHARE);
+            if (scale > 0) {
+                detailQueue.request(textureId, albedoRGBA.clone(), w, h, scale, List.of(new AtlasDetail.Region(
+                        spriteId.path(), 0, 0, w, h, TextureDetail.entityDensity(w, h), rule)));
+            }
+            return false;
+        }
+        // Named apart from the plain textures: a texture that changes size is destroyed and made again, and the
+        // runtime keeps the memory of the first.
+        String name = "entity_detail_" + textureId;
+        textures.albedo = uploadAndOwn(textures, name + "_a", detail.albedo, detail.width, detail.height,
+                TextureFormat.RGBA8_UNORM, TexturePurpose.COLOR);
+        if (textures.albedo == null) {
+            return false;
+        }
+        textures.normal = uploadAndOwn(textures, name + "_n", detail.normal, detail.width, detail.height,
+                TextureFormat.RGBA8_UNORM, TexturePurpose.NORMAL_DX);
+        textures.roughness = uploadAndOwn(textures, name + "_r", detail.roughness, detail.width, detail.height,
+                TextureFormat.R8_UNORM, TexturePurpose.DATA);
+        if (detail.metallic != null) {
+            textures.metallic = uploadAndOwn(textures, name + "_m", detail.metallic, detail.width, detail.height,
+                    TextureFormat.R8_UNORM, TexturePurpose.DATA);
+        }
+        textures.hasPBR = true;
+        return true;
+    }
+
+    /** Finished detail for a stitched atlas, or null after asking for it when any sprite can take it. */
+    private DetailSynthesizer.Result atlasDetail(
+            EntityTextureKey textureId, EntityTextureSource.AtlasSnapshot atlas) {
+        DetailSynthesizer.Result detail = detailQueue.take(textureId);
+        if (detail != null) {
+            return detail;
+        }
+        List<AtlasDetail.Region> regions = new ArrayList<>();
+        for (EntityTextureSource.SpriteSnapshot sprite : atlas.sprites) {
+            DetailTable.Rule rule = sprite.normal != null || sprite.specular != null
+                    ? null : TextureDetail.rule(sprite.path);
+            if (rule != null) {
+                int density = sprite.path.startsWith("entity/")
+                        ? TextureDetail.entityDensity(sprite.width, sprite.height)
+                        : Math.max(1, sprite.width / 16);
+                regions.add(new AtlasDetail.Region(
+                        sprite.path, sprite.x, sprite.y, sprite.width, sprite.height, density, rule));
+            }
+        }
+        if (!regions.isEmpty()) {
+            int scale = detailQueue.reserve(
+                    textureId, atlas.width, atlas.height, DETAIL_ATLAS_SCALE, true, DETAIL_ATLAS_SHARE);
+            if (scale > 0) {
+                detailQueue.request(
+                        textureId, atlas.albedoRgba.clone(), atlas.width, atlas.height, scale, regions);
+            }
+        }
+        return null;
+    }
+
     private RemixMaterial createMaterial(EntityMaterialKey key, EntityTextureSet textures) {
         MaterialInfoOpaqueEXT.Builder opaque = MaterialInfoOpaqueEXT.builder()
                 .albedoConstant(1f, 1f, 1f)
@@ -2797,6 +2969,7 @@ public class RemixEntitySubmitter {
             case OPAQUE:
                 break;
             case CUTOUT:
+            case EMISSIVE_CUTOUT:
                 opaque.alphaTestType(4)
                         .alphaReferenceValue(cutoutAlphaReferenceValue(
                                 key.textureId(), textureSource.isGlyphPage(key.textureId())));
@@ -2839,6 +3012,7 @@ public class RemixEntitySubmitter {
                 .albedoTexture(textures.albedo.getHandle()).filterMode(0);
         if (textures.normal != null) materialBuilder.normalTexture(textures.normal.getHandle());
         RemixTexture emissive = key.surfaceMode() == EntitySurfaceMode.EMISSIVE
+                || key.surfaceMode() == EntitySurfaceMode.EMISSIVE_CUTOUT
                 ? textures.albedo : textures.emissive;
         if (emissive != null) {
             materialBuilder.emissiveTexture(emissive.getHandle())
@@ -2862,7 +3036,8 @@ public class RemixEntitySubmitter {
                                           EntitySurfaceMode surfaceMode) {
         return hasSssMask
                 && surfaceMode != EntitySurfaceMode.TRANSLUCENT
-                && surfaceMode != EntitySurfaceMode.EMISSIVE;
+                && surfaceMode != EntitySurfaceMode.EMISSIVE
+                && surfaceMode != EntitySurfaceMode.EMISSIVE_CUTOUT;
     }
 
     static boolean shouldUseDiffusionProfile(EntitySurfaceMode surfaceMode) {
@@ -2919,19 +3094,12 @@ public class RemixEntitySubmitter {
     }
 
     private RemixTexture uploadPixels(String name, byte[] data, int w, int h, int format, int purpose) {
-        ByteBuffer buf = DirectBufferPool.acquire(data.length);
-        buf.put(data).flip();
-        try {
-            RemixTexture tex = new RemixTexture(w, h, format, purpose, buf);
-            return RemixTextureStore.get().create(tex);
-        } catch (RemixException e) {
-            LOGGER.error("Failed to upload texture {}: {}", name, e.getMessage());
-            return null;
-        }
+        return persistentTextures.upload(name, data, w, h, format, purpose);
     }
 
     private Transform buildWorldTransform(double x, double y, double z) {
-        reusableWorldTransform.setTranslation((float) x, (float) y, (float) z);
+        reusableWorldTransform.setTranslation(
+                renderOrigin.relativeX(x), renderOrigin.relativeY(y), renderOrigin.relativeZ(z));
         return reusableWorldTransform;
     }
 
@@ -2988,6 +3156,7 @@ public class RemixEntitySubmitter {
         retainedEntityParts.clear(RemixEntitySubmitter::destroyRetainedPart);
         frameOpen = false;
         clearBeaconLensAssets();
+        clearDousedAtlasMaterial();
 
         for (PooledMesh pooled : rigidMeshPool.values()) {
             if (!pooled.mesh.isDeletedFast()) pooled.mesh.destroy();
@@ -3004,11 +3173,12 @@ public class RemixEntitySubmitter {
         }
         materialCache.clear();
 
-        for (EntityTextureSet textures : textureSets.values()) textures.destroy();
+        // The textures stay with persistentTextures: the next use of the same texture overwrites them in place.
         textureSets.clear();
         dynamicTextureSizes.clear();
         dynamicTextureVersions.clear();
         failedTextures.clear();
+        detailQueue.cancel();
         resourceMissing.clear();
         missingMaterialSince.clear();
         warnedMissingMaterials.clear();
@@ -3017,11 +3187,16 @@ public class RemixEntitySubmitter {
 
     public void clear() {
         reloadMaterials();
+        detailQueue.clear();
+        // A texture that the world just left never used goes; the rest wait for the next world.
+        persistentTextures.releaseUnclaimed();
         textureSource.clear();
     }
 
     public void close() {
         clear();
+        detailQueue.close();
+        persistentTextures.destroyAll();
         if (activeSubmitter == this) {
             activeSubmitter = null;
         }

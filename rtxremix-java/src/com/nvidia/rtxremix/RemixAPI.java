@@ -25,10 +25,6 @@ import java.util.Map;
  * </pre>
  */
 public class RemixAPI {
-    public static final int VERSION_MAJOR = 0;
-    public static final int VERSION_MINOR = 16;
-    public static final int VERSION_PATCH = 1;
-
     /**
      * Fits every value except long hash lists, so most reads through
      * {@link #getConfigVariableResolved(String)} take one call.
@@ -402,7 +398,8 @@ public class RemixAPI {
     }
 
     /**
-     * Fills a direct buffer with the canonical RG8 octahedral water-normal flipbook.
+     * Fills a direct buffer with the canonical RG8 water-normal flipbook, in the
+     * hemisphere octahedral encoding of {@link TexturePurpose#NORMAL_OTH}.
      *
      * @return native generation time in seconds
      */
@@ -609,6 +606,22 @@ public class RemixAPI {
         int result = RemixBridge.setCameraMediumMaterial(materialHandle);
         if (result != ErrorCode.SUCCESS) {
             throw new RemixException("SetCameraMediumMaterial failed", result);
+        }
+    }
+
+    /**
+     * Sets the world origin that positions in later calls are relative to. The runtime moves
+     * everything submitted before the call by the difference, so it stays in place in the world
+     * and nothing needs resubmitting.
+     *
+     * @throws RemixException with {@link ErrorCode#NOT_SUPPORTED} when the runtime's scene
+     *         configuration cannot move retained state
+     */
+    public void setWorldOrigin(double x, double y, double z) {
+        checkInitialized();
+        int result = RemixBridge.setWorldOrigin(x, y, z);
+        if (result != ErrorCode.SUCCESS) {
+            throw new RemixException("SetWorldOrigin failed", result);
         }
     }
 

@@ -123,6 +123,8 @@ public interface EntityTextureSource {
     }
 
     final class SpriteSnapshot implements AutoCloseable {
+        /** The sprite's path, such as {@code entity/chest/normal}. */
+        public final String path;
         public final int x;
         public final int y;
         public final int width;
@@ -132,6 +134,7 @@ public interface EntityTextureSource {
         public final PixelImage subsurfaceAlbedo;
 
         public SpriteSnapshot(
+                String path,
                 int x,
                 int y,
                 int width,
@@ -139,6 +142,7 @@ public interface EntityTextureSource {
                 PixelImage normal,
                 PixelImage specular,
                 PixelImage subsurfaceAlbedo) {
+            this.path = path;
             this.x = x;
             this.y = y;
             this.width = width;

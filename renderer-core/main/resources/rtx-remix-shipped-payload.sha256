@@ -32,3 +32,7 @@ a9c38cdc9ba1883ef294ac6815e3665880aa91e9fc10cc081a87ce622dc13e12  rtx-remix/mods
 
 # Unreleased
 278dab8e812a08ce34557e84299d281c833e7a31a17b32ce96be9dace4f3868a  rtx-remix/mods/minecraft-logic/README.md
+da54089119be2fc82f3ca1ffda5e4f9ebd7d4bff82ce40dab5933ee30e42572e  rtx-remix/mods/minecraft-logic/README.md
+e9ffae41072cc025787449d22fde407ef77d7e831047f9995d4946bd0fec1778  rtx-remix/mods/minecraft-logic/confs/lava.conf
+464dc70bc384b0f1873f5265244543eaf652fd22c1113e5462dec965fcd2db1c  rtx-remix/mods/minecraft-logic/confs/lava_clear.conf
+a831530b93897cd28dc7eae963a7822275f176f09a3f26139960808f67073513  rtx-remix/mods/minecraft-logic/confs/sun_glare.conf

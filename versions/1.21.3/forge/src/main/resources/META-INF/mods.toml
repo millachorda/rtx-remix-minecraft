@@ -6,6 +6,9 @@ license="Apache-2.0"
 config="rtx-remix-renderer.mixins.json"
 
 [[mixins]]
+config="rtx-remix-renderer.software.mixins.json"
+
+[[mixins]]
 config="rtx-remix-renderer.vanilla-section.mixins.json"
 
 [[mixins]]

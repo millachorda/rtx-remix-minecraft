@@ -137,8 +137,8 @@ per option by priority.
 
 Two limits come with map profiles. They are read when you join a world and
 dropped when you leave, so one map's look never bleeds into the next. And only
-zone and biome profiles are read from a map: water, weather, time of day,
-automatic view distance, and volumetric settling are global looks rather than
+zone and biome profiles are read from a map: water, lava, sun glare, weather,
+time of day, automatic view distance, and volumetric settling are global looks rather than
 map content.
 
 `/rtx conf reload` always reads the copy belonging to the Minecraft instance
@@ -240,9 +240,12 @@ from several places with a shared channel.
 
 | Profile | What drives its strength | Priority | Discrete threshold | Timing |
 |---|---|---:|---:|---|
+| `confs/lava_clear.conf` | Camera in lava, with fire resistance or in creative or spectator: 0 or 1 | 20002 | 0.50 | Immediate |
+| `confs/lava.conf` | Camera in lava: 0 or 1 | 20001 | 0.50 | Immediate |
 | `confs/water.conf` | Camera underwater: 0 or 1 | 20000 | 0.50 | Immediate |
 | Map `zones/<name>.conf` | Distance falloff: 0 to 1 | 11500 | 0.01 | Half-second half-life |
 | `confs/zones/<name>.conf` | Distance falloff: 0 to 1 | 11000 | 0.01 | Half-second half-life |
+| `confs/sun_glare.conf` | Looking at the sun, times the Sun Glare setting: 0 to 1 | 7000 | 0.01 | Builds up in a few frames, eases over seconds, fades slowly |
 | Map `biomes/<biome>.conf` | Camera is in that biome: 0 or 1 | 6500 | 0.01 | Half-second half-life |
 | `confs/biomes/<biome>.conf` | Camera is in that biome: 0 or 1 | 6000 | 0.01 | Half-second half-life |
 | `confs/weather/thunder.conf` | Vanilla thunder gradient: 0 to 1 | 5500 | 0.01 | Immediate; vanilla ramps the gradient over about five seconds |
@@ -393,6 +396,23 @@ not a separately lit volume. A light can illuminate the seabed through colored
 water while the water column itself stays dark and its reflected beam is
 absent. This is a runtime limitation, not a broken conf. Neither an underwater
 fog adjustment nor a brighter light creates that missing above-water volume.
+
+### Lava
+
+`lava.conf` works like `water.conf`: full strength the moment the camera is
+under the surface, none the moment it leaves. `lava_clear.conf` lies directly
+over it when the player has fire resistance or is in creative or spectator, and
+only changes how far they see. Keep it sparse, so both share one look.
+
+### Sun Glare
+
+`sun_glare.conf` is what being dazzled looks like at full strength. The mod
+decides how much of it shows: how straight the player looks at the sun, how much
+of the sun is not hidden by blocks, how high it stands, and the rain, times the
+Sun Glare setting. The strength builds up in a few frames, settles to about two
+thirds while the eyes adapt, and fades over a few seconds after looking away. The
+moon uses the same profile at no more than a tenth. It resolves above the time
+profiles, so choose values that still make sense blended over `night.conf`.
 
 ### Automatic View Distance
 

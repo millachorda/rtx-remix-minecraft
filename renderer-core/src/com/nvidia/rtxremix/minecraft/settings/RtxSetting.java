@@ -31,6 +31,8 @@ public final class RtxSetting<T> {
     private final Consumer<T> applier;
     private boolean applySliderValueImmediately = true;
     private int step = 1;
+    private PerformanceImpact impact;
+    private List<String> valueNames = List.of();
     private final List<Runnable> applyListeners = new ArrayList<>();
 
     private RtxSetting(String id, SettingGroup group, String labelKey, String tooltipKey,
@@ -100,6 +102,30 @@ public final class RtxSetting<T> {
         this.step = step;
         return this;
     }
+
+    /** States what this setting costs, for its description; Varies when never stated. */
+    public RtxSetting<T> withImpact(PerformanceImpact impact) {
+        this.impact = Objects.requireNonNull(impact, "impact");
+        return this;
+    }
+
+    /** The stated impact, or null. */
+    public PerformanceImpact impact() { return impact; }
+
+    /**
+     * Shows the values as a list of names instead of a number or a switch: one translation key
+     * per value, from {@code min} up, or for off and on.
+     */
+    public RtxSetting<T> withValueNames(String... keys) {
+        int values = kind == Kind.BOOL ? 2 : kind == Kind.INT ? (int) (max - min) / step + 1 : -1;
+        if (keys.length != values) {
+            throw new IllegalArgumentException(id + " has " + values + " values but " + keys.length + " names");
+        }
+        valueNames = List.of(keys);
+        return this;
+    }
+
+    public List<String> valueNames() { return valueNames; }
 
     public T get() { return getter.get(); }
 
