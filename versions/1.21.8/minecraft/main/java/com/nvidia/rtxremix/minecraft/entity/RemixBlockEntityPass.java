@@ -8,6 +8,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.nvidia.rtxremix.InstanceCategoryBit;
 import com.nvidia.rtxremix.minecraft.mixin.EntityRenderDispatcherAccessor;
 import com.nvidia.rtxremix.minecraft.terrain.FarTerrainZone;
+import com.nvidia.rtxremix.minecraft.terrain.capture.BlockQuadEmitter;
+import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,9 +17,15 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -111,6 +119,12 @@ public final class RemixBlockEntityPass {
         provider.setBlockOrigin(be.getBlockPos());
         matrices.pushPose();
         ctx.begin(true);
+        // A block a piston moves shades as the placed one does: glass stays clear instead of drawing opaque.
+        if (be instanceof PistonMovingBlockEntity moving) {
+            ctx.setBlockItemLayer(BlockTextureManager.layerType(
+                    BlockQuadEmitter.classifyBlockLayer(moving.getMovedState())));
+            ctx.setHiddenFaces(facesTouchingNeighbours(moving));
+        }
         List<RemixVertexConsumerProvider.CapturedLayer> layers;
         try {
             call.render(matrices, provider);
@@ -146,6 +160,27 @@ public final class RemixBlockEntityPass {
                 typeKey(be),
                 false);
         submit(be, result, submitter);
+    }
+
+    /** The faces terrain would leave out if the moved block were placed: see-through blocks only. */
+    private static int facesTouchingNeighbours(PistonMovingBlockEntity moving) {
+        BlockState state = moving.getMovedState();
+        Level level = moving.getLevel();
+        if (level == null || state.canOcclude()) {
+            return 0;
+        }
+        int faces = 0;
+        for (Direction side : Direction.values()) {
+            BlockPos pos = moving.getBlockPos().relative(side);
+            BlockState neighbour = level.getBlockEntity(pos) instanceof PistonMovingBlockEntity other
+                    ? other.getMovedState()
+                    : level.getBlockState(pos);
+            if (state.skipRendering(neighbour, side) || neighbour.canOcclude()
+                    && Block.isFaceFull(neighbour.getOcclusionShape(), side.getOpposite())) {
+                faces |= 1 << side.get3DDataValue();
+            }
+        }
+        return faces;
     }
 
     /**

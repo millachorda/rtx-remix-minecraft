@@ -48,6 +48,7 @@ public final class EntityRenderContext {
     /** Entity whose hand-held item is being rendered, or null outside a held-item render. */
     private Object heldItemHolder;
     private int blockItemLayer = NO_BLOCK_ITEM;
+    private int hiddenFaces;
 
     /** The viewer's eye in the capture's space, valid while {@link #eyeKnown}. */
     private final Vector3f eye = new Vector3f();
@@ -85,6 +86,7 @@ public final class EntityRenderContext {
         this.activeHand = null;
         this.heldItemHolder = null;
         this.blockItemLayer = NO_BLOCK_ITEM;
+        this.hiddenFaces = 0;
         this.eyeKnown = false;
         this.boneCounter = 0;
         // Bone transforms are not cleared: the pre-allocated Matrix4f objects are
@@ -119,6 +121,7 @@ public final class EntityRenderContext {
         this.activeHand = null;
         this.heldItemHolder = null;
         this.blockItemLayer = NO_BLOCK_ITEM;
+        this.hiddenFaces = 0;
         this.eyeKnown = false;
     }
 
@@ -143,6 +146,18 @@ public final class EntityRenderContext {
 
     public void setBlockItemLayer(int blockItemLayer) {
         this.blockItemLayer = blockItemLayer;
+    }
+
+    /**
+     * Faces of the block being captured that touch a neighbour and must not be drawn, one bit per direction index.
+     * A clear face in the plane of an opaque one lets rays slip behind it, which shows black.
+     */
+    public void setHiddenFaces(int hiddenFaces) {
+        this.hiddenFaces = hiddenFaces;
+    }
+
+    public boolean isFaceHidden(int direction) {
+        return (hiddenFaces & 1 << direction) != 0;
     }
 
     /**

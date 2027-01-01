@@ -54,6 +54,8 @@ class MovingBlockHoldTest {
         TerrainEditsAccess.published(CX, CZ, 8);
         assertTrue(hold.heldAtEndOfFrame(block), "change 8 was the other piston's");
         hold.endFrame();
+        assertTrue(hold.heldAtEndOfFrame(block));
+        hold.endFrame();
         now[0] += MovingBlockHold.PLACING_NANOS;
         TerrainEditsAccess.captured(CX, CZ, 10);
         TerrainEditsAccess.published(CX, CZ, 9);
@@ -61,8 +63,23 @@ class MovingBlockHoldTest {
     }
 
     @Test
+    void aSlowGameWaitsForThePlacedBlockToo() {
+        TerrainEditsAccess.captured(CX, CZ, 7);
+        moveOneFrame();
+        now[0] += 3 * MovingBlockHold.PLACING_NANOS;
+        TerrainEditsAccess.captured(CX, CZ, 9);
+        TerrainEditsAccess.published(CX, CZ, 8);
+        assertTrue(hold.heldAtEndOfFrame(block), "one frame outlasts the wait, and change 8 was another piston's");
+        hold.endFrame();
+        now[0] += 3 * MovingBlockHold.PLACING_NANOS / 2;
+        TerrainEditsAccess.published(CX, CZ, 9);
+        assertFalse(hold.heldAtEndOfFrame(block));
+    }
+
+    @Test
     void givesUpWhenNoMeshFollows() {
         moveOneFrame();
+        assertTrue(hold.heldAtEndOfFrame(block));
         now[0] += MovingBlockHold.LONGEST_HOLD_NANOS;
         assertTrue(hold.heldAtEndOfFrame(block));
         now[0]++;
