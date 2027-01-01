@@ -62,6 +62,7 @@
   "container.rtx-remix-renderer.copper_beacon.mode.oscillate": "Oscillate",
   "container.rtx-remix-renderer.copper_beacon.mode.patrol": "Patrol",
   "rtxremix.settings.title": "RTX Remix Settings",
+  "rtxremix.support.patreon": "Support on Patreon",
   "rtxremix.settings.button": "RTX Remix Settings...",
   "rtxremix.settings.reset": "Reset to Defaults",
   "rtxremix.settings.reset.tip": "Restore the settings on this page to their default values.",

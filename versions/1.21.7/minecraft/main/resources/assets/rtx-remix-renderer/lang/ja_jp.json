@@ -35,6 +35,7 @@
   "container.rtx-remix-renderer.copper_beacon.mode.patrol": "巡回",
 
   "rtxremix.settings.title": "RTX Remixの設定",
+  "rtxremix.support.patreon": "Patreonで支援",
   "rtxremix.settings.button": "RTX Remixの設定...",
   "rtxremix.settings.reset": "初期設定に戻す",
   "rtxremix.settings.reset.tip": "このページの設定を初期値に戻します。",

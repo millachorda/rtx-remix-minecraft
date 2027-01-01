@@ -5,10 +5,13 @@
 package com.nvidia.rtxremix.minecraft.settings;
 
 import java.util.List;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.network.chat.CommonComponents;
@@ -27,6 +30,10 @@ public final class MinecraftSettingsButton {
             List<AbstractWidget> widgets,
             RtxSettings settings,
             Runnable save) {
+        if (screen instanceof TitleScreen) {
+            addSupport(client, screen, width, widgets);
+            return;
+        }
         if (settings == null) {
             return;
         }
@@ -89,5 +96,22 @@ public final class MinecraftSettingsButton {
             button.setRectangle(200, 20, width / 2 - 100, height - 27);
         }
         widgets.add(button);
+    }
+
+    /** A small button in the title screen's corner; Minecraft asks before it opens the browser. */
+    private static void addSupport(Minecraft client, Screen screen, int width, List<AbstractWidget> widgets) {
+        if (SupportLink.PATREON.isEmpty()) {
+            return;
+        }
+        Component label = Component.translatable("rtxremix.support.patreon");
+        int buttonWidth = client.font.width(label) + 12;
+        widgets.add(Button.builder(label,
+                ignored -> client.setScreen(new ConfirmLinkScreen(confirmed -> {
+                    if (confirmed) {
+                        Util.getPlatform().openUri(SupportLink.PATREON);
+                    }
+                    client.setScreen(screen);
+                }, SupportLink.PATREON, true)))
+                .bounds(width - buttonWidth - 4, 4, buttonWidth, 20).build());
     }
 }
