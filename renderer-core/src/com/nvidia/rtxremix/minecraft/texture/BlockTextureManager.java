@@ -73,6 +73,11 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
     private static final int WATER_NORMAL_COLUMNS = 12;
     private static final int WATER_NORMAL_ROWS = 10;
     private static final long WATER_NORMAL_SEED = 225L;
+    /** The generator's 120 frames last six seconds; three times as many play at 60 frames per second. */
+    private static final int WATER_SMOOTH_FACTOR = 3;
+    private static final int WATER_SMOOTH_COLUMNS = 20;
+    private static final int WATER_SMOOTH_ROWS = 18;
+    private static final int WATER_SMOOTH_FPS = 60;
     private static final int WATER_NORMAL_WIDTH = WATER_NORMAL_COLUMNS * WATER_NORMAL_FRAME_SIZE;
     private static final int WATER_NORMAL_HEIGHT = WATER_NORMAL_ROWS * WATER_NORMAL_FRAME_SIZE;
 
@@ -129,6 +134,7 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
         /** Whether a resource pack gives this sprite a {@code _n} sidecar. */
         boolean hasNormalSidecar;
         public boolean hasSSS;
+        private boolean nearlyCutout;
         float[] lightColor;
 
         SpriteEntry(SpriteData sprite) {
@@ -183,6 +189,21 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
         @Override
         public boolean hasSss() {
             return hasSSS;
+        }
+
+        @Override
+        public boolean isNearlyCutout() {
+            return nearlyCutout;
+        }
+
+        /** At most one texel in fifty is neither clear nor opaque; stained glass and ice are so all over. */
+        static boolean nearlyCutout(byte[] rgba) {
+            int partial = 0;
+            for (int i = 3; i < rgba.length; i += 4) {
+                int alpha = rgba[i] & 0xFF;
+                if (alpha != 0 && alpha != 255) partial++;
+            }
+            return partial * 50L <= rgba.length / 4;
         }
 
         private static int uvToMinTexel(float uv, float spriteMin, float spriteMax, int size) {
@@ -280,6 +301,7 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
         for (SpriteData sprite : atlas.sprites) {
             SpriteEntry se = new SpriteEntry(sprite);
             byte[] alb = extractRGBA(se.pixX, se.pixY, se.pixW, se.pixH);
+            se.nearlyCutout = SpriteEntry.nearlyCutout(alb);
             Integer mappedLuminance = lumMap.get(se.name);
             int luminance = mappedLuminance == null ? 0 : mappedLuminance;
 
@@ -685,9 +707,9 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
                     .albedoTexture(waterWhiteTexture.getHandle())
                     .normalTexture(waterNormalTexture.getHandle())
                     .filterMode(1)
-                    .spriteSheetRow(WATER_NORMAL_ROWS)
-                    .spriteSheetCol(WATER_NORMAL_COLUMNS)
-                    .spriteSheetFps(20)
+                    .spriteSheetRow(WATER_SMOOTH_ROWS)
+                    .spriteSheetCol(WATER_SMOOTH_COLUMNS)
+                    .spriteSheetFps(WATER_SMOOTH_FPS)
                     .translucentExt(MaterialInfoTranslucentEXT.builder()
                             .refractiveIndex(waterIor)
                             .transmittanceColor(waterTransmittanceR, waterTransmittanceG, waterTransmittanceB)
@@ -1043,11 +1065,19 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
                             + " bytes; Java expects " + expectedBytes);
         }
         ByteBuffer pixels = DirectBufferPool.acquireUnpooled(bytes);
+        ByteBuffer smooth = null;
         try {
-            return new WaterNormals(pixels, api.generateWaterNormals(pixels, WATER_NORMAL_SEED));
-        } catch (RuntimeException e) {
-            DirectBufferPool.release(pixels);
+            long started = System.nanoTime();
+            api.generateWaterNormals(pixels, WATER_NORMAL_SEED);
+            smooth = DirectBufferPool.acquireUnpooled(Math.multiplyExact(bytes, WATER_SMOOTH_FACTOR));
+            WaterFlipbook.interpolate(pixels, WATER_NORMAL_COLUMNS, WATER_NORMAL_ROWS,
+                    smooth, WATER_SMOOTH_COLUMNS, WATER_SMOOTH_ROWS, WATER_NORMAL_FRAME_SIZE, WATER_SMOOTH_FACTOR);
+            return new WaterNormals(smooth, (System.nanoTime() - started) / 1_000_000_000.0);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            DirectBufferPool.release(smooth);
             throw e;
+        } finally {
+            DirectBufferPool.release(pixels);
         }
     }
 
@@ -1059,8 +1089,8 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
             WaterNormals normals = pending != null ? pending.join() : computeWaterNormals(api);
             int bytes = normals.pixels().remaining();
             RemixTexture texture = createWaterNormalTexture(
-                    WATER_NORMAL_WIDTH,
-                    WATER_NORMAL_HEIGHT,
+                    WATER_SMOOTH_COLUMNS * WATER_NORMAL_FRAME_SIZE,
+                    WATER_SMOOTH_ROWS * WATER_NORMAL_FRAME_SIZE,
                     normals.pixels());
             LOGGER.info(
                     "Generated water normal flipbook in {} seconds; the render thread spent {} "
@@ -1078,8 +1108,8 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
     }
 
     private RemixTexture createFlatWaterNormalTexture() {
-        int width = WATER_NORMAL_COLUMNS;
-        int height = WATER_NORMAL_ROWS;
+        int width = WATER_SMOOTH_COLUMNS;
+        int height = WATER_SMOOTH_ROWS;
         ByteBuffer pixels = DirectBufferPool.acquire(width * height * 2);
         boolean textureOwnsPixels = false;
         try {

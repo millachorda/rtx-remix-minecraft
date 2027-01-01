@@ -19,5 +19,14 @@ public interface TerrainTexturePolicy {
         boolean hasSss();
 
         boolean hasTransparency(float minU, float minV, float maxU, float maxV);
+
+        /**
+         * Whether next to no texel is half transparent: a cutout drawing with a few stray ones.
+         * Minecraft 26 picks a quad's layer from its texture, so one such texel in a resource pack
+         * sends a flower to the translucent layer, which here is glass.
+         */
+        default boolean isNearlyCutout() {
+            return false;
+        }
     }
 }

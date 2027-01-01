@@ -7,7 +7,7 @@ package com.nvidia.rtxremix.minecraft.settings;
 /** Where players who want to can support the project. */
 public final class SupportLink {
     /** The project's Patreon page; the title screen shows no button while it is empty. */
-    public static final String PATREON = address("");
+    public static final String PATREON = address("https://www.patreon.com/millachorda");
 
     private SupportLink() {
     }

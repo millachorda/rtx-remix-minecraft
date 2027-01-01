@@ -52,7 +52,6 @@ public final class CameraEffects {
         if (player == null) {
             return;
         }
-        try { java.nio.file.Path p = client.gameDirectory.toPath().resolve("benchmark/ajuste.txt"); if (java.nio.file.Files.exists(p)) { String s = java.nio.file.Files.readString(p); java.nio.file.Files.delete(p); for (String l : s.split(";")) { String[] k = l.split("="); if (k[0].equals("wind")) com.nvidia.rtxremix.minecraft.terrain.WindSway.setMode(Integer.parseInt(k[1])); if (k[0].equals("glare")) SunGlare.setPercent(Integer.parseInt(k[1])); if (k[0].equals("lava")) { String[] c = k[1].split(","); for (int i = 0; i < 4; i++) LavaGlow.TMP[i] = Float.parseFloat(c[i]); } if (k[0].equals("rain")) { } if (k[0].equals("reload")) layers.reload(); } org.slf4j.LoggerFactory.getLogger("AJUSTE").info("AJUSTE {}", s); } } catch (Exception e) { org.slf4j.LoggerFactory.getLogger("AJUSTE").error("AJUSTE", e); } //TMP
         aim((float) Math.toRadians(-camera.yRot()), (float) Math.toRadians(camera.xRot()));
         boolean inLava = camera.getFluidInCamera() == FogType.LAVA;
         // Inside lava the medium is the fire.

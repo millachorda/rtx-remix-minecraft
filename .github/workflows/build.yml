@@ -13,6 +13,10 @@ on:
       only:
         description: "Regular expression on version-loader, as 1.21.1-forge; empty builds everything"
         default: ""
+      discord:
+        description: "Put each finished build in the private early-files forum on Discord"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +47,16 @@ jobs:
               $json = if ($part.Count) { @{ include = $part } | ConvertTo-Json -Compress -Depth 5 } else { '' }
               "$group=$json" >> $env:GITHUB_OUTPUT
           }
+          "versions=$(($targets.minecraftVersion | Select-Object -Unique) -join ' ')" >> $env:GITHUB_OUTPUT
+      # One job makes the posts, so that two loaders of a version never make the same one.
+      - name: Make a Discord post for each version
+        if: inputs.discord
+        shell: bash
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          EARLY_FORUM: "1588631835980861460"
+          VERSIONS: ${{ steps.split.outputs.versions }}
+        run: python .github/scripts/early_files.py prepare $VERSIONS
 
   targets:
     needs: catalog
@@ -95,6 +109,22 @@ jobs:
             "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64 `
             "-Dorg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Only this project's own classes. Never an artifact: anyone signed in could download it.
+      - name: Put the build on Discord
+        if: inputs.discord
+        shell: bash
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          EARLY_FORUM: "1588631835980861460"
+          TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
+          TARGET_LOADER: ${{ matrix.loader }}
+        run: |
+          javac --release 8 -Xlint:-options -encoding UTF-8 -d installer-classes packaging/installer/src/rtxinstaller/*.java
+          mkdir thin
+          for jar in versions/$TARGET_MINECRAFT_VERSION/$TARGET_LOADER/build/distributions/RTX-Remix-*.jar; do
+            java -cp installer-classes rtxinstaller.Main --split "$jar" "thin/$(basename "$jar")"
+            python .github/scripts/early_files.py put "$TARGET_MINECRAFT_VERSION" "$TARGET_LOADER" "thin/$(basename "$jar")"
+          done
 
   # Forge's server refuses downloads when many builds ask at once.
   forge:

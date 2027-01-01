@@ -550,6 +550,7 @@ public final class DirectQuadWriter {
                     ? tex.sprite(spriteId)
                     : null;
             stageSpriteEntry[i] = sprite;
+            stageLayer[i] = effectiveLayer(stageLayer[i], sprite);
             boolean needsBlend = isBlendedLayer(stageLayer[i])
                     || (sprite != null && quadSamplesTransparentTexels(i, sprite));
             stageNeedsAlphaBlend[i] = needsBlend;
@@ -719,6 +720,11 @@ public final class DirectQuadWriter {
             bucket = sssBucketKeyForOriginalLayer(layer, bucket);
         }
         return bucket;
+    }
+
+    /** Cutout for a translucent quad whose texture is a cutout drawing but for a few stray texels. */
+    static String effectiveLayer(String layer, TerrainTexturePolicy.SpriteFacts sprite) {
+        return "translucent".equals(layer) && sprite != null && sprite.isNearlyCutout() ? "cutout" : layer;
     }
 
     static boolean isBlendedLayer(String layer) {
