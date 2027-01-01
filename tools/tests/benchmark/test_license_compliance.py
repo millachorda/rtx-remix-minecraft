@@ -261,7 +261,7 @@ class ContributionDocumentTests(unittest.TestCase):
 
 class LicenseFileTests(unittest.TestCase):
     def test_license_opens_with_the_nvidia_copyright_line(self):
-        lines = read_text(REPO_ROOT / "LICENSE").splitlines()
+        lines = read_text(REPO_ROOT / "packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt").splitlines()
         self.assertEqual(LICENSE_FIRST_LINE, lines[0])
         self.assertEqual("", lines[1], "a blank line must separate the copyright from the Apache banner")
         self.assertIn("Apache License", lines[2])
