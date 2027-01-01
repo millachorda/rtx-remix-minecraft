@@ -10,14 +10,20 @@ locations given.
 
 - Files: `gradlew*`, `gradle/wrapper/`
 - Copyright Gradle Inc. and the original authors
-- License: Apache License, Version 2.0 (see [LICENSE](LICENSE))
+- License: Apache License, Version 2.0 (see [its text](packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt))
 - Source: https://github.com/gradle/gradle
+
+## NVIDIA's rtx-remix-minecraft
+
+The port is based on rtx-remix-minecraft, Copyright (c) 2024-2026 NVIDIA
+CORPORATION & AFFILIATES, Apache License, Version 2.0:
+
+- [packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt](packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt)
 
 ## Redistributed binaries (packaged releases)
 
 The Forge release JAR embeds MixinExtras 0.4.1:
 
-- [packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt](packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt)
 - [packaging/licenses/mixinextras/LICENSE.txt](packaging/licenses/mixinextras/LICENSE.txt)
   covers MixinExtras, Copyright (c) 2022-present LlamaLad7, MIT License
 
