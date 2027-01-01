@@ -61,7 +61,7 @@ class VersionConsistencyTests(unittest.TestCase):
         fabric_loader = PROJECT_STATE.get("fabric")
         assert fabric_loader.api_version is not None
 
-        self.assertEqual("Apache-2.0", metadata["license"])
+        self.assertEqual("All-Rights-Reserved", metadata["license"])
         self.assertEqual("${minecraftVersion}", metadata["depends"]["minecraft"])
         shared = (REPO_ROOT / "gradle" / "loader-module.gradle").read_text(encoding="utf-8")
         self.assertIn("minecraftVersion: minecraftVersion", shared)
@@ -82,8 +82,9 @@ class VersionConsistencyTests(unittest.TestCase):
         license_text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 
-        self.assertIn("Apache License", license_text)
-        self.assertIn("Apache-2.0", readme)
+        self.assertIn("RTX Remix Community Port License", license_text)
+        self.assertIn("LICENSE-APACHE-2.0.txt", license_text)
+        self.assertIn("LICENSE-APACHE-2.0.txt", readme)
         self.assertNotRegex(readme, r"(?m)^MIT\s+[\u2014-]\s+See LICENSE file$")
 
 
