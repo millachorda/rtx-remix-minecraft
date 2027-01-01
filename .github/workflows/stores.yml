@@ -1,0 +1,96 @@
+# Uploads every free JAR to Modrinth and CurseForge: by itself when a release is published, or from the Actions tab.
+# Needs two secrets: MODRINTH_TOKEN and CURSEFORGE_TOKEN. A site without its secret is left out.
+# If some jobs fail, use "Re-run failed jobs": the finished ones are not uploaded again.
+
+name: stores
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to show, as 1.1.1.2027"
+        required: true
+      source:
+        description: "Release that holds the JARs and, in its text, the notes"
+        default: mods
+      only:
+        description: "Regular expression on site and JAR, as modrinth.*1.21.1-Fabric; empty uploads everything"
+        default: ""
+      check:
+        description: "Only check, upload nothing"
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency: stores
+
+jobs:
+  list:
+    if: github.repository == 'millachorda/rtx-remix-minecraft' && (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # drafts are only visible with it
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE: ${{ inputs.source || 'mods' }}
+          ONLY: ${{ inputs.only }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          gh release view "$SOURCE" --json assets --jq '.assets[].name' > names.txt
+          python3 .github/scripts/stores.py --matrix names.txt > all.json
+          jq -c --arg only "$ONLY" '{include: [.include[] | select("\(.site) \(.jar)" | test($only))]}' all.json > matrix.json
+          jq -e '.include | length > 0' matrix.json
+          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
+
+  upload:
+    needs: list
+    name: ${{ matrix.site }} ${{ matrix.jar }}
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # drafts are only visible with it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Join the mod and its runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE: ${{ inputs.source || 'mods' }}
+          NOTES: ${{ github.event.release.tag_name || inputs.source }}
+          JAR: ${{ matrix.jar }}
+        run: |
+          mkdir thin full
+          gh release download "$SOURCE" -D thin -p "$JAR" -p RTX-Remix-runtime-win64.zip
+          gh release view "$NOTES" --json body --jq .body > notes.md
+          javac --release 8 -Xlint:-options -encoding UTF-8 -d installer-classes packaging/installer/src/rtxinstaller/*.java
+          java -cp installer-classes rtxinstaller.Main --merge "thin/$JAR" thin/RTX-Remix-runtime-win64.zip "full/$JAR"
+          unzip -tqq "full/$JAR"
+      - name: Upload
+        env:
+          MODRINTH_TOKEN: ${{ matrix.site == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          CURSEFORGE_TOKEN: ${{ matrix.site == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          CURSEFORGE_PROJECT: ${{ vars.CURSEFORGE_PROJECT }}
+          SITE: ${{ matrix.site }}
+          JAR: ${{ matrix.jar }}
+          TAG: ${{ github.event.release.tag_name || inputs.version }}
+          CHECK: ${{ inputs.check && '--check' || '' }}
+        run: python3 .github/scripts/stores.py "$SITE" "full/$JAR" "${TAG#v}" notes.md $CHECK

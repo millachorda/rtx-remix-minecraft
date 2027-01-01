@@ -130,6 +130,8 @@ jobs:
           persist-credentials: false
       - name: Test the sponsor rewards
         run: python3 .github/scripts/test_sponsors.py
+      - name: Test the upload to the mod sites
+        run: python3 .github/scripts/test_stores.py
       - name: Refuse binaries that do not belong here
         run: |
           found=$(git ls-files | grep -iE '\.(dll|exe|jar|so|dylib|zip)$' | grep -vxF gradle/wrapper/gradle-wrapper.jar || true)
