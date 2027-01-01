@@ -43,6 +43,9 @@ public final class ExperimentalGpuConfig {
         overrides.put("rtx.dlfg.enable", "False");
         overrides.put("rtx.reflexMode", "0");
         overrides.put("rtx.enableRayReconstruction", "False");
+        // The runtime's DLSS preset is on by default and sets the upscaler back to DLSS, which these GPUs do not
+        // have: the game was then drawn at full resolution. 2 is Custom, which leaves the upscaler alone.
+        overrides.put("rtx.dlssPreset", "2");
         overrides.put(UPSCALER_OPTION, XESS_VALUE);
         return overrides;
     }

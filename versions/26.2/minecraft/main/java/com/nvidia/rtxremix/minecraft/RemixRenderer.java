@@ -20,6 +20,7 @@ import com.nvidia.rtxremix.CameraType;
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
 import com.nvidia.rtxremix.StartupInfo;
+import com.nvidia.rtxremix.minecraft.asset.MipmappedTextureFiles;
 import com.nvidia.rtxremix.minecraft.asset.RemixMaterial;
 import com.nvidia.rtxremix.minecraft.asset.RemixTexture;
 import com.nvidia.rtxremix.minecraft.benchmark.BenchmarkController;
@@ -370,6 +371,9 @@ public class RemixRenderer {
                 LOGGER.info("Experimental {} GPU: starting Remix with {}",
                         RemixSupport.tier(), configOverrides);
             }
+
+            MipmappedTextureFiles.start(
+                    gameDir.resolve("rtx-remix").resolve("texture-cache"), RemixSupport.isExperimentalTier());
 
             RemixRendererSession.OpenResult opened = RemixRendererSession.open(
                     dllPath,

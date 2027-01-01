@@ -40,6 +40,7 @@ final class RtxOptionFactory {
      * separation.
      */
     static final int SENTINEL_SLIDER_VALUE = 33;
+    static final String TEXTURE_VRAM_ID = "memory.textureVram";
     static final String UNFOCUSED_FRAMERATE_ID = "framerate.unfocused";
     /** Value names by Remix's {@code rtx.graphicsPreset} value. */
     static final String[] GRAPHICS_PRESET_NAMES = {
@@ -299,6 +300,9 @@ final class RtxOptionFactory {
         }
         if (value == 0 && sentinelSliderValue(settingId) > 0) {
             return Component.translatable("rtxremix.settings.value.auto");
+        }
+        if (TEXTURE_VRAM_ID.equals(settingId)) {
+            return Component.literal(value + "%");
         }
         return Component.literal(Integer.toString(value));
     }
