@@ -25,7 +25,8 @@ on:
 
 permissions: {}
 
-concurrency: stores
+# One queue for each site, so a slow one does not hold the other.
+concurrency: stores-${{ startsWith(inputs.only, 'curseforge') && 'curseforge' || 'modrinth' }}
 
 jobs:
   list:
