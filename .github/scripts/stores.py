@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import zipfile
 
 AGENT = "millachorda/rtx-remix-minecraft"
 MODRINTH = "https://api.modrinth.com/v2"
@@ -126,6 +127,10 @@ def main(args):
     else:
         if not CURSEFORGE_PROJECT:
             sys.exit("CURSEFORGE_PROJECT is not set")
+        with zipfile.ZipFile(jar) as content:
+            programs = [n for n in content.namelist() if n.lower().endswith((".exe", ".bat", ".cmd"))]
+        if programs:
+            sys.exit(f"CurseForge refuses programs inside a JAR: {programs}")
         data = curseforge_data(name, version, notes)
         known = {v["name"] for v in get(f"{CURSEFORGE}/game/versions", "X-Api-Token", token)}
         if not {loader, "Client"} <= known:

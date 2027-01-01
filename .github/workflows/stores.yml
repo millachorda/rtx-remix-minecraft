@@ -77,12 +77,15 @@ jobs:
           SOURCE: ${{ inputs.source || 'mods' }}
           NOTES: ${{ github.event.release.tag_name || inputs.source }}
           JAR: ${{ matrix.jar }}
+          SITE: ${{ matrix.site }}
         run: |
           mkdir thin full
           gh release download "$SOURCE" -D thin -p "$JAR" -p RTX-Remix-runtime-win64.zip
           gh release view "$NOTES" --json body --jq .body > notes.md
           javac --release 8 -Xlint:-options -encoding UTF-8 -d installer-classes packaging/installer/src/rtxinstaller/*.java
           java -cp installer-classes rtxinstaller.Main --merge "thin/$JAR" thin/RTX-Remix-runtime-win64.zip "full/$JAR"
+          # CurseForge refuses every JAR that holds an .exe. This one only sends NVIDIA its crash reports.
+          if [ "$SITE" = curseforge ]; then zip -qd "full/$JAR" native/remix-sdk-win64/crashpad_handler.exe; fi
           unzip -tqq "full/$JAR"
       - name: Upload
         env:
