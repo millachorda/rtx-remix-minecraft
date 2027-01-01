@@ -1,5 +1,9 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions and help
+    url: https://discord.gg/UpkzcJmt47
+    about: >-
+      Ask on the community Discord, in English or Spanish.
   - name: RTX Remix runtime bug
     url: https://github.com/NVIDIAGameWorks/rtx-remix/issues/new?template=runtime_bug_report.yml
     about: >-

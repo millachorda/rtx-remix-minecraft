@@ -48,6 +48,8 @@ public final class Main {
     private final Ui.Bar progress = new Ui.Bar();
     private final Ui.Button install = new Ui.Button(Tr.t("Instalar", "Install"), true);
     private final Ui.Button remove = new Ui.Button("", false);
+    private static final String DISCORD = "https://discord.gg/UpkzcJmt47";
+    private final Ui.Button discord = new Ui.Button("Discord", false);
     private final Ui.Button language = new Ui.Button(Tr.english ? "Español" : "English", false);
     /** Whether the next click on {@link #remove} goes ahead; the first one only says what it will do. */
     private boolean removing;
@@ -114,7 +116,15 @@ public final class Main {
         JPanel heading = new JPanel(new BorderLayout(0, 6));
         heading.setOpaque(false);
         heading.add(Ui.row(title,
-                Box.createHorizontalGlue(), language), BorderLayout.NORTH);
+                Box.createHorizontalGlue(), discord, Ui.gap(8), language), BorderLayout.NORTH);
+        discord.setToolTipText(Tr.t("Ayuda, novedades y capturas de la comunidad", "Help, news and screenshots from the community"));
+        discord.addActionListener(e -> {
+            try {
+                java.awt.Desktop.getDesktop().browse(java.net.URI.create(DISCORD));
+            } catch (IOException | UnsupportedOperationException ex) {
+                say(Tr.t("No se pudo abrir el navegador. Entra en %s", "The browser could not be opened. Go to %s", DISCORD), Ui.DIM);
+            }
+        });
         language.addActionListener(e -> {
             Tr.english = !Tr.english;
             Main other = new Main(jars);

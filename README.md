@@ -8,6 +8,8 @@ Real-time path tracing for Minecraft Java Edition, with Fabric, Forge and NeoFor
 
 This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft). It is not made or endorsed by NVIDIA, Mojang or Microsoft. It is free, and always will be.
 
+**[Join the Discord](https://discord.gg/UpkzcJmt47)** for help, news and screenshots.
+
 <table>
 <tr><th>Minecraft</th><th>With RTX Remix</th></tr>
 <tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="The village without RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="The village with RTX" width="100%"></td></tr>
@@ -89,7 +91,7 @@ All three can be changed in Minecraft's Controls.
 | 1.18.1 | Built | Built | - |
 | 1.18 | Built | Built | - |
 
-*Tested in game* means that this exact build was opened on an RTX 5070, joined a world, drew it by day, by night and with RTX off, and closed cleanly. It is not a full playthrough. *Built* means it compiles and passes its unit tests, but has not passed that check yet, so the installer shows it as "soon".
+*Tested in game* means that this exact build was opened on an RTX 5070, joined a world, drew it by day, by night and with RTX off, and closed cleanly. It is not a full playthrough. *Built* means it compiles and passes its unit tests, but has not passed that check yet, so the installer marks it "untested".
 
 ## What it does
 
@@ -142,7 +144,7 @@ Shader packs do not work either, since they need Iris, Oculus or OptiFine.
 
 **Opened together once without problems,** on 26.3 NeoForge: Biomes O' Plenty, Continuity, Distant Horizons, Falling Tree, Jade, JEI, Macaw's Doors, Fences, Furniture, Trapdoors and Windows, ModernFix, Mutants and Zombies, Not Enough Animations, SecurityCraft, 3D Skin Layers, Waystones, Xaero's Minimap and World Map, Moog's structure mods, and Zoomify.
 
-This cannot be a complete list: there are thousands of mods, and most have not been tried. If one fails, [open an issue](https://github.com/millachorda/rtx-remix-minecraft/issues) with its name, your versions and `latest.log`.
+This cannot be a complete list: there are thousands of mods, and most have not been tried. If one fails, [open an issue](https://github.com/millachorda/rtx-remix-minecraft/issues) with its name, your versions and `latest.log`, or ask on [Discord](https://discord.gg/UpkzcJmt47).
 
 ## Known limits
 
