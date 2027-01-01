@@ -75,20 +75,6 @@ jobs:
           TARGET_LOADER: ${{ matrix.loader }}
         run: |
           & "$env:GITHUB_WORKSPACE\.github\scripts\use-gradle.ps1" -MinecraftVersion $env:TARGET_MINECRAFT_VERSION -ModLoader $env:TARGET_LOADER
-      # Forge's servers time out now and then, and Gradle does not retry what its plugins download.
-      # No daemon: ForgeGradle 6 fails when a second run reuses it.
-      - name: Prepare Minecraft
-        env:
-          CI: "false"
-          TARGET_MINECRAFT_VERSION: ${{ matrix.minecraftVersion }}
-          TARGET_LOADER: ${{ matrix.loader }}
-        run: |
-          foreach ($try in 1..3) {
-            & "$env:GITHUB_WORKSPACE\gradlew.bat" --no-daemon help "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64
-            if ($LASTEXITCODE -eq 0) { break }
-            Start-Sleep -Seconds 20
-          }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # The pinned runtime comes from public Packman; no credentials are used.
       - name: Build and test
         env:
@@ -99,7 +85,7 @@ jobs:
           TARGET_BUILD_TASK: ${{ matrix.buildTask }}
           TARGET_TEST_TASK: ${{ matrix.testTask }}
         run: |
-          & "$env:GITHUB_WORKSPACE\gradlew.bat" --no-daemon $env:TARGET_BUILD_TASK $env:TARGET_TEST_TASK `
+          & "$env:GITHUB_WORKSPACE\.github\scripts\gradle-retry.ps1" $env:TARGET_BUILD_TASK $env:TARGET_TEST_TASK `
             "-PmcVersion=$env:TARGET_MINECRAFT_VERSION" "-Ploader=$env:TARGET_LOADER" -Parch=win64 `
             "-Dorg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -39,8 +39,8 @@ pluginManagement {
     ]
 
     repositories {
-        catalog.versions.values()
-                .collectMany { it.loaders.values() }
+        // Only the servers this build needs: Forge's is slow, and Fabric has no use for it.
+        selectedLoaders.values()
                 *.gradlePlugin*.repository
                 .findAll { it }
                 .unique()
