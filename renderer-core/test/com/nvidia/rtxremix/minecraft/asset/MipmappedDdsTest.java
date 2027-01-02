@@ -80,6 +80,17 @@ class MipmappedDdsTest {
                         .getShort(148) & 0xFFFF);
     }
 
+    /** The runtime reads x + y and x - y: a normal leaning only along x fills both channels alike. */
+    @Test
+    void normalsAreWrittenTurnedAsTheRuntimeReadsThem() {
+        int alongX = MipmappedDds.octahedral(228, 128, 228);
+        assertEquals(191, alongX & 0xFF);
+        assertEquals(191, alongX >> 8);
+        int alongY = MipmappedDds.octahedral(128, 228, 228);
+        assertEquals(191, alongY & 0xFF);
+        assertEquals(64, alongY >> 8);
+    }
+
     @Test
     void onlyEightBitFormatsAreTaken() {
         assertTrue(MipmappedDds.supports(TextureFormat.RG8_UNORM, TexturePurpose.NORMAL_OTH));
