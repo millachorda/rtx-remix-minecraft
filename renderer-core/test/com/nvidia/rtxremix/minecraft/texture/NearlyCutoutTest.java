@@ -22,11 +22,12 @@ class NearlyCutoutTest {
     void aFewStrayTexelsDoNotMakeAFlowerGlass() {
         assertTrue(BlockTextureManager.SpriteEntry.nearlyCutout(texels(3190, 5, 901)));
         assertTrue(BlockTextureManager.SpriteEntry.nearlyCutout(texels(200, 0, 56)));
+        assertTrue(BlockTextureManager.SpriteEntry.nearlyCutout(texels(200, 24, 32)));
     }
 
     @Test
     void stainedGlassIsNotCutOut() {
         assertFalse(BlockTextureManager.SpriteEntry.nearlyCutout(texels(0, 256, 0)));
-        assertFalse(BlockTextureManager.SpriteEntry.nearlyCutout(texels(200, 20, 36)));
+        assertFalse(BlockTextureManager.SpriteEntry.nearlyCutout(texels(200, 32, 24)));
     }
 }

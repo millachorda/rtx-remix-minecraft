@@ -196,14 +196,17 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
             return nearlyCutout;
         }
 
-        /** At most one texel in fifty is neither clear nor opaque; stained glass and ice are so all over. */
+        /**
+         * At most one texel in ten is neither clear nor opaque. Resource packs soften the edges of
+         * saplings, ladders and trapdoors up to that; the edge of a stained glass pane has one in eight.
+         */
         static boolean nearlyCutout(byte[] rgba) {
             int partial = 0;
             for (int i = 3; i < rgba.length; i += 4) {
                 int alpha = rgba[i] & 0xFF;
                 if (alpha != 0 && alpha != 255) partial++;
             }
-            return partial * 50L <= rgba.length / 4;
+            return partial * 10L <= rgba.length / 4;
         }
 
         private static int uvToMinTexel(float uv, float spriteMin, float spriteMax, int size) {
