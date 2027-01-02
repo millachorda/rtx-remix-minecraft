@@ -41,6 +41,64 @@ All screenshots are from the game, on an RTX 5070.
 
 The mod goes into your usual `mods` folder, beside your other mods, and you play in your usual worlds. That folder works for one version at a time; to keep several, turn on **A separate folder for each version** under Advanced options. If you have mods that replace the graphics, such as Sodium or Iris, the installer sets them aside, and **Undo** puts them back. In launchers other than the official one, choose the version called `RTX-Remix-...`. To put the mod in place yourself, press **Download the .jar**: it saves the complete mod for that version in your Downloads folder and tells you what else it needs. The same window updates and uninstalls, and uninstalling keeps your worlds, screenshots and settings. The installer downloads what you choose: about 480 MB the first time and about 2 MB for each further version.
 
+## Performance
+
+Frames per second **without frame generation**, which adds more on top on RTX 40 and 50 cards. Each column is one of the mod's performance profiles (F9).
+
+**2560x1440**
+
+| Graphics card | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| RTX 5090 | 200+ | 200+ | 135-185 | 105-170 |
+| RTX 5080 | 200+ | 145-185 | 100-135 | 75-125 |
+| RTX 5070 Ti | 165+ | 115-155 | 80-110 | 65-100 |
+| **RTX 5070** (measured) | **156-167** | **112-115** | **77-83** | **60-76** |
+| RTX 5060 Ti | 100-135 | 70-95 | 50-65 | 40-60 |
+| RTX 5060 | 85-115 | 60-80 | 40-55 | 35-55 |
+| RTX 4090 | 200+ | 175+ | 120-165 | 95-150 |
+| RTX 4080 / Super | 175+ | 125-165 | 85-120 | 70-110 |
+| RTX 4070 Ti / Super | 145-195 | 100-135 | 70-95 | 55-90 |
+| RTX 4070 Super | 125-170 | 90-120 | 65-85 | 50-80 |
+| RTX 4070 | 110-150 | 80-105 | 55-75 | 40-70 |
+| RTX 4060 Ti | 90-120 | 65-85 | 45-60 | 35-55 |
+| RTX 4060 | 65-90 | 45-60 | 30-45 | 25-40 |
+| RTX 3090 / 3090 Ti | 85-140 | 60-95 | 45-70 | 35-65 |
+| RTX 3080 / 3080 Ti | 75-120 | 55-85 | 40-60 | 29-55 |
+| RTX 3070 / 3070 Ti | 55-85 | 40-60 | 27-45 | 21-40 |
+| RTX 3060 Ti | 45-75 | 35-50 | 23-35 | 18-35 |
+| RTX 3060 | 35-55 | 25-40 | 17-28 | 13-25 |
+
+<details>
+<summary><b>1920x1080</b></summary>
+
+| Graphics card | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| RTX 5090 | 200+ | 200+ | 155+ | 125+ |
+| RTX 5080 | 200+ | 180+ | 115-165 | 90-150 |
+| RTX 5070 Ti | 170+ | 145+ | 95-135 | 75-125 |
+| **RTX 5070** (measured) | **161-184** | **140-150** | **89-101** | **71-93** |
+| RTX 5060 Ti | 100-150 | 90-120 | 55-80 | 45-75 |
+| RTX 5060 | 90-125 | 75-105 | 50-70 | 40-65 |
+| RTX 4090 | 200+ | 200+ | 140+ | 110-185 |
+| RTX 4080 / Super | 180+ | 160+ | 100-145 | 80-135 |
+| RTX 4070 Ti / Super | 145+ | 130-175 | 80-115 | 65-110 |
+| RTX 4070 Super | 130-190 | 115-155 | 70-105 | 55-95 |
+| RTX 4070 | 115-165 | 100-135 | 65-90 | 50-85 |
+| RTX 4060 Ti | 90-135 | 80-110 | 50-75 | 40-70 |
+| RTX 4060 | 65-95 | 60-80 | 35-55 | 29-50 |
+| RTX 3090 / 3090 Ti | 90-150 | 75-125 | 50-85 | 40-75 |
+| RTX 3080 / 3080 Ti | 80-135 | 70-110 | 45-75 | 35-70 |
+| RTX 3070 / 3070 Ti | 55-95 | 50-80 | 30-50 | 24-50 |
+| RTX 3060 Ti | 50-80 | 40-65 | 26-45 | 21-40 |
+| RTX 3060 | 35-60 | 30-50 | 20-35 | 16-30 |
+
+</details>
+
+- **Only the RTX 5070 was measured**: Minecraft 26.4.1 on Fabric, Ryzen 7 9800X3D, at a desert village by day, the same village by night and a castle by a lake, twice each.
+- **Every other card is an estimate**, worked out from that measurement and from how the cards compare in published reviews. Yours can be faster or slower, and a slower processor lowers the highest numbers.
+- The profiles use DLSS Ultra Performance, Performance, Balanced and Quality, from Low to Ultra. Each one also draws the world farther than the one before.
+- Radeon and Intel Arc will be added once they have been measured.
+
 ## Requirements
 
 - Windows 10 or 11.
