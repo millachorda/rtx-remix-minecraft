@@ -69,6 +69,7 @@
     "SpriteAtlasTextureMixin",
     "SpriteBillboardParticleAccessor",
     "SpriteContentsAccessor",
+    "SpriteOpaqueAlphaMixin",
     "SpriteContentsUploadMixin",
     "SpriteSourceListMixin",
     "TextureAtlasSpriteAccessor",
