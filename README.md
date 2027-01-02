@@ -194,11 +194,8 @@ validation rules.
 
 ## License
 
-The Port has its own [license](LICENSE): playing it, recording it and adding it to modpacks on Modrinth or CurseForge is free;
-publishing copies or changed versions needs permission. It is based on
-[rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft) and the RTX Remix engine, both by NVIDIA.
-NVIDIA's original code stays under the
-[Apache License 2.0](packaging/licenses/rtx-remix-minecraft/LICENSE-APACHE-2.0.txt). Attribution notices are in [NOTICE](NOTICE),
+This project is licensed under the Apache License, Version 2.0 (`Apache-2.0`).
+See the [LICENSE](LICENSE) file. Attribution notices are in [NOTICE](NOTICE),
 and third-party software distributed with this project is documented in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The mod JAR and the
 installer bundle on the Releases page also carry the RTX Remix runtime, whose

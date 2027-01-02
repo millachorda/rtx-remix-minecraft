@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft;
 import com.nvidia.rtxremix.core.CrashReportTags;
 import com.nvidia.rtxremix.core.LauncherAccountOptions;
 import com.nvidia.rtxremix.core.ExperimentalGpuConfig;
+import com.nvidia.rtxremix.core.WineHost;
 import com.nvidia.rtxremix.core.HostGraphicsIntegration;
 import com.nvidia.rtxremix.core.RemixAssetStores;
 import com.nvidia.rtxremix.core.RendererFrameCoordinator;
@@ -381,6 +382,11 @@ public class RemixRenderer {
             Map<String, String> configOverrides = new LinkedHashMap<>();
             configOverrides.put(CrashReportTags.OPTION, crashReportTags);
             configOverrides.putAll(extraOverrides);
+            if (WineHost.detected()) {
+                configOverrides = WineHost.withExplicitOverrides(
+                        configOverrides, WineHost.frameGenerationAllowed());
+                LOGGER.info("Running through Wine or Proton: starting Remix with {}", configOverrides);
+            }
             if (RemixSupport.isExperimentalTier()) {
                 // AMD and Intel: DLSS Frame Generation, Reflex and Ray Reconstruction are
                 // NVIDIA-only, and frame generation is read only at device creation.

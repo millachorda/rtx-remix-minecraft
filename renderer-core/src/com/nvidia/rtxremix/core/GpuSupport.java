@@ -345,7 +345,7 @@ public final class GpuSupport {
                 return new Verdict(Status.UNSUPPORTED, gpu);
             }
             OptionalInt driver = nvidiaDriverFromGlVersion(version);
-            if (driver.isPresent() && driver.getAsInt() < MIN_DRIVER_HUNDREDTHS) {
+            if (isDriverTooOld(driver)) {
                 return new Verdict(Status.DRIVER_TOO_OLD, gpu + ", driver " + formatDriver(driver.getAsInt()));
             }
             return new Verdict(Status.SUPPORTED_NVIDIA, gpu);
@@ -393,7 +393,7 @@ public final class GpuSupport {
             }
             if (tier == Tier.NVIDIA) {
                 OptionalInt driver = nvidiaDriverFromWindowsVersion(adapter.windowsDriverVersion());
-                if (driver.isPresent() && driver.getAsInt() < MIN_DRIVER_HUNDREDTHS) {
+                if (isDriverTooOld(driver)) {
                     if (outdated == null) {
                         outdated = adapter;
                         outdatedDriver = driver.getAsInt();
@@ -566,5 +566,13 @@ public final class GpuSupport {
             return renderer;
         }
         return renderer.isEmpty() ? v : renderer + " (" + v + ")";
+    }
+
+    /**
+     * The minimum is a Windows release. Linux drivers are numbered apart and older numbers work there, so under
+     * Wine or Proton the version decides nothing.
+     */
+    private static boolean isDriverTooOld(OptionalInt driver) {
+        return !WineHost.detected() && driver.isPresent() && driver.getAsInt() < MIN_DRIVER_HUNDREDTHS;
     }
 }

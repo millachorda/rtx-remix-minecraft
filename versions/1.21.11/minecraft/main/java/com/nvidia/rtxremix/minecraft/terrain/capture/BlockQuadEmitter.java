@@ -38,6 +38,7 @@ import net.minecraft.world.level.EmptyBlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
@@ -98,6 +99,8 @@ public final class BlockQuadEmitter {
     private static final int LOCAL_BLOCK_COUNT = SECTION_SIZE * SECTION_SIZE * SECTION_SIZE;
     private static final int WATER_COLOR_CACHE_SIZE = 4 * 2 * 4;
     private static final float WATER_CEILING_CULL_MIN_HEIGHT = 8.0f / 9.0f;
+    /** Keeps the sides of a waterlogged block's water off the block's own faces, as vanilla does. */
+    private static final float HELD_FLUID_INSET = 0.001f;
     private static final float WATER_HEIGHT_EPSILON = 0.0001f;
     private static final int WATER_TOP_CULL_RADIUS = 2;
     private static final int WATER_TOP_CULL_WIDTH = WATER_TOP_CULL_RADIUS * 2 + 1;
@@ -666,13 +669,20 @@ public final class BlockQuadEmitter {
             }
         }
 
+        // Vanilla's FluidRenderer also asks whether the block holding the fluid hides the face itself:
+        // waterlogged stairs showed their water on the outside, in the same plane as the stone.
+        BlockState ownState = getCachedBlockState(world, wx, wy, wz);
+        VoxelShape ownShape = ownState.canOcclude() ? ownState.getOcclusionShape() : null;
+        float inset = ownState.getBlock() instanceof LiquidBlock ? 0.0f : HELD_FLUID_INSET;
+
         // Bottom face
         fluidCheckPos.set(fluidPos.getX(), fluidPos.getY() - 1, fluidPos.getZ());
         FluidState belowFluid = getCachedFluidState(world,
                 fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
         BlockState belowState = getCachedBlockState(world,
                 fluidCheckPos.getX(), fluidCheckPos.getY(), fluidCheckPos.getZ());
-        if (!belowFluid.getType().isSame(fluidState.getType()) && !belowState.isSolidRender()) {
+        if (!belowFluid.getType().isSame(fluidState.getType()) && !belowState.isSolidRender()
+                && !coveredByOwnBlock(ownShape, Direction.DOWN)) {
             setPos4(tempPositions, lx, ly, lz + 1, lx + 1, ly, lz + 1,
                     lx + 1, ly, lz, lx, ly, lz);
             if (isWater) {
@@ -701,6 +711,7 @@ public final class BlockQuadEmitter {
 
             if (sideFluid.getType().isSame(fluidState.getType())) continue;
             if (sideState.isSolidRender()) continue;
+            if (coveredByOwnBlock(ownShape, dir)) continue;
 
             float sideH0, sideH1;
             switch (dir) {
@@ -728,6 +739,10 @@ public final class BlockQuadEmitter {
             }
 
             float fnx = dir.getStepX(), fny = 0, fnz = dir.getStepZ();
+            for (int i = 0; i < 12; i += 3) {
+                tempPositions[i] -= fnx * inset;
+                tempPositions[i + 2] -= fnz * inset;
+            }
             if (isWater) {
                 boolean xAxis = (dir == Direction.EAST || dir == Direction.WEST);
                 float sU0, sU1, sV0, sV1;
@@ -755,6 +770,11 @@ public final class BlockQuadEmitter {
                         flowId, fu0, fv0, fu1, fv1, layer, texManager);
             }
         }
+    }
+
+    /** Whether the block holding the fluid closes that side itself; {@code shape} is null when it hides nothing. */
+    static boolean coveredByOwnBlock(VoxelShape shape, Direction side) {
+        return shape != null && Block.isFaceFull(shape, side);
     }
 
     static boolean isFluidTopCoveredByCeiling(float fluidHeight, BlockState neighborState) {

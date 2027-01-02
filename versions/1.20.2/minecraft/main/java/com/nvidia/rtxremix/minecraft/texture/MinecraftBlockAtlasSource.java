@@ -32,6 +32,11 @@ public final class MinecraftBlockAtlasSource implements BlockTextureManager.Atla
     private LabPBRVariants variants;
 
     @Override
+    public boolean usesIconTiles() {
+        return true;
+    }
+
+    @Override
     public void scanVariants() {
         variants = LabPBRVariants.scan(
                 Minecraft.getInstance().getResourceManager());

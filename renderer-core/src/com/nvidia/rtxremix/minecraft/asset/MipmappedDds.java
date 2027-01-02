@@ -141,7 +141,10 @@ public final class MipmappedDds {
         return purpose == TexturePurpose.NORMAL_DX || purpose == TexturePurpose.NORMAL_OGL;
     }
 
-    /** The runtime's octahedral encoding of an OpenGL normal in bytes: x in the low byte, y above it. */
+    /**
+     * The runtime's hemisphere octahedral encoding of an OpenGL normal in bytes: x + y in the low byte, x - y above
+     * it, the same as {@code OctahedralNormals} writes for textures that go through memory.
+     */
     static int octahedral(int red, int green, int blue) {
         float x = red - 127.5f;
         float y = green - 127.5f;
@@ -159,8 +162,8 @@ public final class MipmappedDds {
         }
         x /= length;
         y /= length;
-        int u = Math.round((x * 0.5f + 0.5f) * 255.0f);
-        int v = Math.round((y * 0.5f + 0.5f) * 255.0f);
+        int u = Math.round(((x + y) * 0.5f + 0.5f) * 255.0f);
+        int v = Math.round(((x - y) * 0.5f + 0.5f) * 255.0f);
         return u | v << 8;
     }
 

@@ -15,7 +15,9 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -119,7 +121,10 @@ final class DetailCache {
                     Files.deleteIfExists(path);
                 }
             }
-            files.sort(Comparator.comparingLong((Path path) -> path.toFile().lastModified()).reversed());
+            // Read once: reading an entry touches its file, and a date that changes mid-sort makes the sort throw.
+            Map<Path, Long> used = new HashMap<>();
+            files.forEach(path -> used.put(path, path.toFile().lastModified()));
+            files.sort(Comparator.comparing((Path path) -> used.get(path)).reversed());
             long total = 0;
             for (Path path : files) {
                 total += path.toFile().length();

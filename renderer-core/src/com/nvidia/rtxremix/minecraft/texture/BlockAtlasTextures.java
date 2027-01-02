@@ -61,6 +61,8 @@ final class BlockAtlasTextures {
     private byte[] detailMetallic;
     private int detailScale = 1;
     private int albedoScale = 1;
+    /** The GUI's reduced copy, or null when block icons stay as Minecraft draws them. */
+    private final BlockIconTiles icons;
 
     private BlockAtlasTextures(PersistentTextures textures, AtlasSource source, byte[] albedoRgba,
                                int atlasW, int atlasH, List<SpriteEntry> sprites) {
@@ -71,6 +73,7 @@ final class BlockAtlasTextures {
         this.atlasH = atlasH;
         this.pixels = atlasW * atlasH;
         this.sprites = sprites;
+        this.icons = source.usesIconTiles() && BlockIconTiles.isEnabled() ? new BlockIconTiles(sprites) : null;
     }
 
     /**
@@ -111,6 +114,7 @@ final class BlockAtlasTextures {
         built.buildSingleScatteringAlbedo();
         built.buildSssThickness(defaultSssThickness);
         textures.releaseUnclaimed();
+        BlockIconTiles.publish(built.icons);
         return built;
     }
 
@@ -274,10 +278,13 @@ final class BlockAtlasTextures {
     }
 
     private RemixTexture upload(String name, byte[] atlas, int format, int purpose) {
-        return textures.upload(name, atlas, atlasW, atlasH, format, purpose);
+        return upload(name, atlas, 1, format, purpose);
     }
 
     private RemixTexture upload(String name, byte[] atlas, int scale, int format, int purpose) {
+        if (icons != null) {
+            icons.read(name, atlas, atlasW * scale, scale);
+        }
         return textures.upload(name, atlas, atlasW * scale, atlasH * scale, format, purpose);
     }
 

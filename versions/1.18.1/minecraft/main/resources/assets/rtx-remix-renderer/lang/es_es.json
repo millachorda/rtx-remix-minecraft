@@ -197,6 +197,8 @@
   "rtxremix.setting.materials.textureDetail": "Detalle de texturas",
   "rtxremix.setting.materials.textureDetail.tip": "Añade relieve fino, brillo y detalle de pelo, escamas, madera o piedra a las criaturas, bloques y objetos sin materiales propios en ningún paquete de recursos. Alto da más nitidez a las criaturas de cerca. Usa hasta 250 MB más de memoria de vídeo.",
   "rtxremix.settings.value.detail.normal": "Normal",
+  "rtxremix.setting.materials.blockIcons": "Iconos de bloques con RTX",
+  "rtxremix.setting.materials.blockIcons.tip": "Muestra los bloques del inventario, la barra, los cofres y el menú creativo con la misma textura, relieve, brillo y luz que tienen en el mundo. Solo con RTX activado. Usa de 10 a 48 MB de memoria de vídeo, más cuanto más fino es el paquete de recursos.",
   "rtxremix.settings.value.detail.high": "Alto",
   "rtxremix.setting.post.exposure": "Exposición",
   "rtxremix.setting.post.exposure.tip": "Aclara u oscurece toda la escena. Cambiarlo manualmente anula los perfiles de juego para esta opción.",

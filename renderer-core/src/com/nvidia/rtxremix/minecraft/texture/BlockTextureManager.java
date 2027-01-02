@@ -1261,6 +1261,11 @@ public class BlockTextureManager implements TerrainTexturePolicy, TerrainMateria
 
         ImageResource loadVariant(Object spriteId, String suffix);
 
+        /** Whether this Minecraft version draws block icons from {@link BlockIconTiles}. */
+        default boolean usesIconTiles() {
+            return false;
+        }
+
         void initializeAnimation(
                 Map<String, AnimatedSpriteMaterialData> materialData,
                 Map<Object, String> spriteNames);

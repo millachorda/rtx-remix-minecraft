@@ -4,6 +4,11 @@
  */
 package com.nvidia.rtxremix.minecraft.terrain.capture;
 
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.core.Direction;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
@@ -49,5 +54,16 @@ class BlockQuadEmitterTest {
         assertEquals(
                 "translucent",
                 BlockQuadEmitter.resolveCustomLayer("translucent", null));
+    }
+
+    /** Only the sides the stair closes completely hide the water it holds. */
+    @Test
+    void aStairHidesItsOwnWater() {
+        VoxelShape stair = Shapes.or(Shapes.box(0, 0, 0, 1, 0.5, 1), Shapes.box(0, 0.5, 0, 0.5, 1, 1));
+        assertTrue(BlockQuadEmitter.coveredByOwnBlock(stair, Direction.WEST));
+        assertTrue(BlockQuadEmitter.coveredByOwnBlock(stair, Direction.DOWN));
+        assertFalse(BlockQuadEmitter.coveredByOwnBlock(stair, Direction.EAST));
+        assertFalse(BlockQuadEmitter.coveredByOwnBlock(stair, Direction.NORTH));
+        assertFalse(BlockQuadEmitter.coveredByOwnBlock(null, Direction.WEST));
     }
 }

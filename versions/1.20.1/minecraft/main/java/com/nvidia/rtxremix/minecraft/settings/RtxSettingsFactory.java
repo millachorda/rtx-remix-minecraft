@@ -6,9 +6,12 @@ package com.nvidia.rtxremix.minecraft.settings;
 
 import com.nvidia.rtxremix.RemixAPI;
 import com.nvidia.rtxremix.RemixException;
+import com.nvidia.rtxremix.core.ExperimentalGpuTuning;
+import com.nvidia.rtxremix.core.WineHost;
 import com.nvidia.rtxremix.minecraft.light.BlockLightIntensityControls;
 import com.nvidia.rtxremix.minecraft.light.HeldLightPolicy;
 import com.nvidia.rtxremix.minecraft.light.HeldLightState;
+import com.nvidia.rtxremix.minecraft.texture.BlockIconTiles;
 import com.nvidia.rtxremix.minecraft.texture.BlockTextureManager;
 import com.nvidia.rtxremix.minecraft.logic.SunGlare;
 import com.nvidia.rtxremix.minecraft.texture.detail.TextureDetail;
@@ -85,7 +88,11 @@ public final class RtxSettingsFactory {
                 "rtxremix.setting.quality.graphicsPreset",
                 "rtx.graphicsPreset", PerformanceProfile.REMIX_PRESET_ULTRA,
                 PerformanceProfile.REMIX_PRESET_LOW,
-                presetRemix::getConfigVariableResolved, presetRemix::setConfigVariable)
+                ExperimentalGpuTuning.reader(com.nvidia.rtxremix.minecraft.RemixSupport.isExperimentalTier(),
+                        presetRemix::getConfigVariableResolved),
+                ExperimentalGpuTuning.writer(
+                        com.nvidia.rtxremix.minecraft.RemixSupport.isExperimentalTier(), "rtx.graphicsPreset",
+                        presetRemix::getConfigVariableResolved, presetRemix::setConfigVariable))
                 .map(RtxSetting::deferSliderApply)
                 .ifPresent(list::add);
 
@@ -260,16 +267,18 @@ public final class RtxSettingsFactory {
                     upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
                     .map(RtxSetting::deferSliderApply)
                     .ifPresent(list::add);
-            remixBool("dlss.frameGeneration", SettingGroup.UPSCALING,
-                    "rtxremix.setting.dlss.frameGeneration",
-                    "rtx.dlfg.enable",
-                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
-                    .ifPresent(list::add);
-            remixInt("dlss.generatedFrames", SettingGroup.UPSCALING,
-                    "rtxremix.setting.dlss.generatedFrames",
-                    "rtx.dlfg.maxInterpolatedFrames", 1, 5,
-                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
-                    .ifPresent(list::add);
+            if (WineHost.frameGenerationAllowed()) {
+                remixBool("dlss.frameGeneration", SettingGroup.UPSCALING,
+                        "rtxremix.setting.dlss.frameGeneration",
+                        "rtx.dlfg.enable",
+                        upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                        .ifPresent(list::add);
+                remixInt("dlss.generatedFrames", SettingGroup.UPSCALING,
+                        "rtxremix.setting.dlss.generatedFrames",
+                        "rtx.dlfg.maxInterpolatedFrames", 1, 5,
+                        upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                        .ifPresent(list::add);
+            }
             remixInt("dlss.reflex", SettingGroup.UPSCALING,
                     "rtxremix.setting.dlss.reflex",
                     "rtx.reflexMode", 0, 2,
@@ -281,7 +290,9 @@ public final class RtxSettingsFactory {
                     "rtxremix.setting.xess.quality",
                     "rtx.xess.preset", PerformanceProfile.DLSS_ULTRA_PERFORMANCE,
                     PerformanceProfile.DLSS_QUALITY,
-                    upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable)
+                    upscalingRemix::getConfigVariableResolved, ExperimentalGpuTuning.writer(
+                            com.nvidia.rtxremix.minecraft.RemixSupport.isExperimentalTier(), "rtx.xess.preset",
+                            upscalingRemix::getConfigVariableResolved, upscalingRemix::setConfigVariable))
                     .map(RtxSetting::deferSliderApply)
                     .ifPresent(list::add);
         }
@@ -325,6 +336,14 @@ public final class RtxSettingsFactory {
                 .withValueNames("rtxremix.settings.value.off", "rtxremix.settings.value.detail.normal",
                         "rtxremix.settings.value.detail.high")
                 .deferSliderApply());
+        list.add(RtxSetting.ofBool(BlockIconTiles.SETTING_ID, SettingGroup.MATERIALS,
+                "rtxremix.setting.materials.blockIcons", "rtxremix.setting.materials.blockIcons.tip",
+                BlockIconTiles.DEFAULT_ENABLED, BlockIconTiles::isEnabled,
+                value -> {
+                    if (BlockIconTiles.setEnabled(value)) {
+                        renderer.requestMaterialSettingsReload();
+                    }
+                }));
 
         // --- Tonemapping ---
         list.add(floatSetting("post.exposure", SettingGroup.TONEMAPPING,

@@ -123,6 +123,8 @@
   "rtxremix.setting.materials.textureDetail": "Texture Detail",
   "rtxremix.setting.materials.textureDetail.tip": "Adds fine relief, sheen, and fur, scale, wood, or stone detail to creatures, blocks, and items that no resource pack gives materials. High makes creatures sharper up close. Uses up to 250 MB more video memory.",
   "rtxremix.settings.value.detail.normal": "Normal",
+  "rtxremix.setting.materials.blockIcons": "RTX Block Icons",
+  "rtxremix.setting.materials.blockIcons.tip": "Shows blocks in the inventory, hotbar, chests, and creative menu with the same texture, relief, shine, and glow they have in the world. Only while RTX is on. Uses 10 to 48 MB of video memory, the most with a finer resource pack.",
   "rtxremix.settings.value.detail.high": "High",
 
   "rtxremix.setting.post.exposure": "露出",

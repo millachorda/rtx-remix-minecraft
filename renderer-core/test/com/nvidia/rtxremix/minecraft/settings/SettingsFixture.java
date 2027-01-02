@@ -88,6 +88,7 @@ final class SettingsFixture implements SettingsHost {
         named(list, "terrain.wind", SettingGroup.TERRAIN_DETAIL, 2, "off", "preset.low", "preset.high");
         number(list, "sky.sunGlare", SettingGroup.SKY, 0, 100, 50);
         named(list, "materials.textureDetail", SettingGroup.MATERIALS, 1, "off", "detail.normal", "detail.high");
+        bool(list, "materials.blockIcons", SettingGroup.MATERIALS, true);
         named(list, "sound.realistic", SettingGroup.SOUND, 2, "off", "preset.low", "preset.high");
         number(list, "sound.echo", SettingGroup.SOUND, 0, 100, 50);
         addUnknown(list);

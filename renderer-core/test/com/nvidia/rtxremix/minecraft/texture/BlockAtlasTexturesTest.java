@@ -109,6 +109,20 @@ class BlockAtlasTexturesTest {
                         + " bytes per atlas texel, at " + uploader.peakAt);
     }
 
+    /** The tiles cost memory, so a Minecraft version that never draws from them must not get any. */
+    @Test
+    void iconTilesAreBuiltOnlyWhereTheVersionUsesThem() {
+        BlockAtlasTextures.build(new PersistentTextures(new RecordingUploader(albedo())), source(true), albedo(),
+                ATLAS_W, ATLAS_H, sprites, DEFAULT_THICKNESS);
+        BlockIconTiles tiles = BlockIconTiles.latest();
+        assertEquals(1, tiles.tile("test:tinted"));
+        assertTrue((tiles.colour()[3] & 0xFF) > 0, "the _s sidecar's glow must reach the tile");
+
+        BlockAtlasTextures.build(new PersistentTextures(new RecordingUploader(albedo())), source(), albedo(),
+                ATLAS_W, ATLAS_H, sprites, DEFAULT_THICKNESS);
+        assertEquals(null, BlockIconTiles.latest());
+    }
+
     /** Detail enlarges the albedo, normal, and roughness; a sidecar still wins inside its own sprite. */
     @Test
     void generatedDetailFillsWhatNoSidecarCovers() {
@@ -158,6 +172,10 @@ class BlockAtlasTexturesTest {
     }
 
     private AtlasSource source() {
+        return source(false);
+    }
+
+    private AtlasSource source(boolean usesIconTiles) {
         Map<String, ImageResource> variants = new HashMap<>();
         variants.put("test:full_n", image(128, 128, AO, 200));
         variants.put("test:full_s", surface());
@@ -165,6 +183,11 @@ class BlockAtlasTexturesTest {
         return new AtlasSource() {
             @Override
             public void scanVariants() {
+            }
+
+            @Override
+            public boolean usesIconTiles() {
+                return usesIconTiles;
             }
 
             @Override
