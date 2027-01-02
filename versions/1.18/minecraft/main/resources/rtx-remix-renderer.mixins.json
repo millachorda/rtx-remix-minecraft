@@ -35,6 +35,8 @@
         "CuboidMixin",
         "Deadmau5FeatureRendererMixin",
         "DownloadingTerrainScreenMixin",
+        "LevelLoadingBackgroundMixin",
+        "ReceivingLevelBackgroundMixin",
         "EntityRenderDispatcherAccessor",
         "EntityRenderDispatcherMixin",
         "FoliageColorsMixin",

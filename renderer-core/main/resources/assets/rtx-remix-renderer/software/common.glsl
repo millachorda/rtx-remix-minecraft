@@ -14,10 +14,48 @@ uniform vec3 uDepthMode;         // scale and bias from stored depth to clip z; 
 uniform ivec2 uSize;             // full resolution
 uniform vec3 uSunDirection, uSunColor, uZenith, uHorizon;
 uniform float uTime;
+uniform vec3 uSkyTop, uSkyLow;   // the picture's own sky, straight up and at the horizon
+uniform vec3 uGlow, uDisc;       // light around the drawn sun or moon, and where that is
+uniform float uSkyShare;         // 0 where Minecraft's sky or thick fog must stay: Nether, End, blindness
+uniform vec4 uFogColor, uFogRange;  // sphere start and end, cylinder start and end
 
 const int SIZE = 256;
 const int CUBE = 0, CUTOUT = 1, WATER = 2, BOX = 3, OCTANTS = 4, OPEN = 5;
 const vec3 WATER_ABSORPTION = vec3(.30, .09, .06);
+
+float luminance(vec3 c) { return dot(c, vec3(.3, .6, .1)); }
+
+// Scene light to display colour: a film curve, steep in the middle and gentle at both ends. Half of
+// it follows brightness alone, so strong colours keep their hue.
+vec3 film(vec3 x) { return x * (2.51 * x + 0.12) / (x * (2.43 * x + 0.59) + 0.14); }
+vec3 display(vec3 light) {
+    light = max(light, vec3(0.0)) * 0.66;
+    float l = luminance(light);
+    vec3 kept = light * (film(vec3(l)).r / max(l, 1e-5));
+    return pow(clamp(mix(film(light), kept, 0.4), 0.0, 1.0), vec3(1.0 / 2.2));
+}
+
+// The sky as the picture shows it: deep overhead, pale at the horizon, glowing around the sun.
+vec3 skyPicture(vec3 d) {
+    float toSun = max(dot(d, uDisc), 0.0), up = clamp(d.y, 0.0, 1.0);
+    vec3 sky = mix(uSkyLow, uSkyTop, 1.0 - exp(-3.2 * up));
+    // A low sun colours the whole side of the horizon it is on.
+    float band = exp(-5.0 * up) * (0.35 + 0.65 * toSun) * (1.0 - smoothstep(0.1, 0.5, abs(uDisc.y)));
+    float strength = clamp(0.45 * band + 0.35 * pow(toSun, 8.0), 0.0, 0.8);
+    return mix(sky, uGlow, strength) + uGlow * (0.15 * pow(toSun, 12.0) + 1.2 * pow(toSun, 250.0));
+}
+
+float fogAmount(vec3 p) {
+    float sphere = length(p), cylinder = max(length(p.xz), abs(p.y));
+    float a = clamp((sphere - uFogRange.x) / max(uFogRange.y - uFogRange.x, 1e-3), 0.0, 1.0);
+    float b = clamp((cylinder - uFogRange.z) / max(uFogRange.w - uFogRange.z, 1e-3), 0.0, 1.0);
+    return max(a, b) * uFogColor.a;
+}
+
+// What fog fades to in a direction, as displayed.
+vec3 fogPicture(vec3 d) {
+    return mix(uFogColor.rgb, display(skyPicture(normalize(vec3(d.x, max(d.y, 0.0), d.z)))), uSkyShare);
+}
 
 struct Hit { int id; int kind; float t; vec3 p; vec3 n; ivec3 cell; };
 
@@ -94,6 +132,7 @@ bool hitBox(vec3 ro, vec3 inv, vec3 lo, vec3 hi, inout float t, inout vec3 n) {
 }
 
 float gWater;                    // blocks of water the last ray crossed
+vec3 gTint;                      // what coloured glass left of its light
 ivec3 gIgnore = ivec3(-9);       // a cell the next ray passes through
 
 // Walks the window. Open space is crossed in the largest empty aligned cube around each cell.
@@ -104,6 +143,7 @@ bool trace(vec3 ro, vec3 rd, float tmax, out Hit h) {
     float t = max(max(lo.x, lo.y), max(lo.z, 0.0)), end = min(min(hi.x, min(hi.y, hi.z)), tmax);
     h = Hit(0, OPEN, tmax, vec3(0), vec3(0), ivec3(0));
     gWater = 0.0;
+    gTint = vec3(1.0);
     if (t >= end) return false;
     vec3 n = t > 0.0 ? -sign(rd) * vec3(equal(lo, vec3(t))) : vec3(0.0, 1.0, 0.0);
     ivec3 c = clamp(ivec3(floor(ro + rd * t)), ivec3(0), ivec3(SIZE - 1)), first = c;
@@ -136,6 +176,10 @@ bool trace(vec3 ro, vec3 rd, float tmax, out Hit h) {
                     return true;
                 }
             }
+        }
+        if (id != 0 && kind == OPEN && c != first && (int(material(id, 6).a) & 256) != 0) {
+            vec4 glass = faceColor(id, clamp(ro + rd * t - vec3(c), 0.0, 1.0), n);
+            gTint *= mix(vec3(1.0), glass.rgb / max(max(glass.r, max(glass.g, glass.b)), 0.05), sqrt(glass.a)) * (1.0 - 0.25 * glass.a);
         }
         // The empty cube is aligned to its section, and the window's corner is a section corner.
         ivec3 cMin = c & ~(size - 1), cMax = cMin + size - 1;

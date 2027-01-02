@@ -151,7 +151,8 @@ public final class SoftwareMode {
         }
         enabled = !enabled;
         if (!enabled) {
-            closeRenderer();
+            // Kept, so that turning it on again shows the full quality at once and not a cold start.
+            guard.settled();
         }
         LOGGER.info("Software ray tracing {}", enabled ? "on" : "off");
         return enabled ? Outcome.ON : Outcome.OFF;

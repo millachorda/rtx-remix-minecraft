@@ -2,17 +2,11 @@
 
 uniform sampler2D uColor, uLight, uSurface;
 uniform ivec2 uLowSize;
-uniform vec4 uFogColor, uFogRange;  // sphere start and end, cylinder start and end
+uniform sampler2D uBloom, uWideBloom;
+uniform vec3 uVanillaSky;           // Minecraft's sky colour, as displayed
 uniform vec4 uFaceShade;            // Minecraft's own darkening of down, up, z and x faces
 
 out vec4 oColor;
-
-float fogAmount(vec3 p) {
-    float sphere = length(p), cylinder = max(length(p.xz), abs(p.y));
-    float a = clamp((sphere - uFogRange.x) / max(uFogRange.y - uFogRange.x, 1e-3), 0.0, 1.0);
-    float b = clamp((cylinder - uFogRange.z) / max(uFogRange.w - uFogRange.z, 1e-3), 0.0, 1.0);
-    return max(a, b) * uFogColor.a;
-}
 
 vec3 lightAt(ivec2 px, vec3 p, vec3 n) {
     vec2 at = (vec2(px) + 0.5) / vec2(uSize) * vec2(uLowSize) - 0.5;
@@ -35,8 +29,20 @@ vec3 lightAt(ivec2 px, vec3 p, vec3 n) {
 
 void main() {
     ivec2 px = ivec2(gl_FragCoord.xy);
-    if (isSky(px)) discard;
+    vec2 at = gl_FragCoord.xy / vec2(uSize);
+    vec3 bloom = texture(uBloom, at).rgb * 0.8 + texture(uWideBloom, at).rgb * 1.1;
+    float grain = (fract(52.9829189 * fract(dot(vec2(px), vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
     vec4 color = texelFetch(uColor, px, 0);
+    if (isSky(px)) {
+        vec3 d = normalize(unproject(at, 0.5));
+        // Sun, moon and stars are what stands out of Minecraft's sky; only near the sun in colour.
+        float bySun = smoothstep(0.93, 0.97, abs(dot(d, uDisc)));
+        vec3 extra = max(color.rgb - max(uVanillaSky, uFogColor.rgb), vec3(0.0));
+        extra = mix(vec3(min(extra.r, min(extra.g, extra.b))), extra, bySun);
+        vec3 sky = skyPicture(d) + pow(extra, vec3(1.6)) * mix(2.0, 14.0, bySun) + bloom;
+        oColor = vec4(mix(color.rgb, display(sky), uSkyShare) + grain, color.a);
+        return;
+    }
     vec3 p = positionAt(px), n = normalAt(px, p);
     float fog = fogAmount(p);
     // Fog was mixed in while drawing; take it out, light the surface and put it back.
@@ -50,12 +56,13 @@ void main() {
             surface = min(surface / (a.y > 0.5 ? (n.y > 0.0 ? uFaceShade.y : uFaceShade.x) : a.z > 0.5 ? uFaceShade.z : uFaceShade.w), 1.0);
         float glow = material(id, 7).x;
         // Only the bright part of a lamp's or torch's texture shines.
-        if (glow > 0.0) light = max(light, vec3(1.25 * glow * smoothstep(0.2, 0.6, max(surface.r, max(surface.g, surface.b)))));
+        if (glow > 0.0) light = max(light, vec3(3.5 * glow * smoothstep(0.2, 0.6, max(surface.r, max(surface.g, surface.b)))));
     }
-    vec3 lit = pow(surface, vec3(2.2)) * light;
-    float peak = max(lit.r, max(lit.g, lit.b));
-    if (peak > 0.7) lit *= (0.7 + 0.3 * (1.0 - exp((0.7 - peak) / 0.6))) / peak; // soft shoulder, same hue
-    lit = pow(lit, vec3(1.0 / 2.2));
-    float grain = fract(52.9829189 * fract(dot(vec2(px), vec2(0.06711056, 0.00583715)))) - 0.5;
-    oColor = vec4(mix(lit, uFogColor.rgb, fog) + grain / 255.0, color.a);
+    vec3 albedo = pow(surface, vec3(2.2));
+    vec3 lit = mix(vec3(luminance(albedo)), albedo, 0.86) * light; // textures are painted brighter than things are
+    // Air between here and there, under the open sky only: caves stay clear.
+    float distance = length(p), outside = gameLight(p + uCamera + n * 0.5).g;
+    float haze = (1.0 - exp(-max(distance - 12.0, 0.0) * 0.0007)) * uSkyShare * outside * outside;
+    lit = mix(lit, skyPicture(p / distance), haze) + bloom;
+    oColor = vec4(mix(display(lit), fogPicture(p / distance), fog) + grain, color.a);
 }

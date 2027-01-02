@@ -55,6 +55,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * neither gets a shallow lip, and the column is meshed again once the
  * neighbour's heights arrive or change. A column with no data is asked for
  * again with a growing delay, so a chunk saved later still fills its hole.
+ * Until then a hole with known ground on two opposite sides shows the nearer
+ * side continued across it ({@link #fillHoles}) rather than the sky.
  *
  * <p>Render thread only, except the mesh tasks, which see only what they are
  * handed.
@@ -78,6 +80,9 @@ final class HorizonTerrain {
     static final int MISSING_RETRY_FRAMES = 120;
     static final int MISSING_RETRY_MAX_FRAMES = 3600;
     private static final int MAX_RETRY_CHECKS_PER_FRAME = 16;
+    /** Widest hole, in chunks, that is bridged; wider ones are where the known world ends. */
+    static final int MAX_HOLE_CHUNKS = 12;
+    private static final long HOLE_BUDGET_NANOS = 150_000L;
     /** Frames a column's mesh waits for neighbours whose data is on its way. */
     private static final int NEIGHBOUR_WAIT_FRAMES = 30;
     /** Least frames between recounts of the columns with no data, by ring. */
@@ -125,6 +130,8 @@ final class HorizonTerrain {
         int retryDelay;
         boolean requested;
         boolean missing;
+        /** A neighbour's surface shown in place of the column's own while that is missing; or null. */
+        HorizonColumn borrowed;
         boolean meshQueued;
         boolean meshInFlight;
         int generation;
@@ -169,6 +176,10 @@ final class HorizonTerrain {
     private final ArrayDeque<Column> meshQueue = new ArrayDeque<>();
     private final ArrayDeque<Long> loadSamples = new ArrayDeque<>();
     private final ArrayDeque<Column> missingQueue = new ArrayDeque<>();
+    /** Missing columns to look at for {@link #fillHoles}. */
+    private final ArrayDeque<Column> holes = new ArrayDeque<>();
+    /** Holes waiting for the data of the column they continue, by its key. */
+    private final Map<Long, List<Column>> borrowers = new HashMap<>();
     private long frame;
     private final ConcurrentLinkedQueue<MeshTask> ready = new ConcurrentLinkedQueue<>();
     private final AtomicInteger meshesInFlight = new AtomicInteger();
@@ -273,6 +284,7 @@ final class HorizonTerrain {
             drainResults();
             drainLoadSamples();
             retryMissing();
+            fillHoles();
             if (radius > 0) walk();
             submitMeshes(materials);
             installReady();
@@ -351,6 +363,11 @@ final class HorizonTerrain {
         return column != null && column.missing;
     }
 
+    boolean isBridged(int cx, int cz) {
+        Column column = columns.get(key(cx, cz));
+        return column != null && column.borrowed != null;
+    }
+
     boolean isLoadedShowing(int cx, int cz) {
         Column column = columns.get(key(cx, cz));
         return column != null && column.loadedShowing;
@@ -397,6 +414,8 @@ final class HorizonTerrain {
         meshQueue.clear();
         loadSamples.clear();
         missingQueue.clear();
+        holes.clear();
+        borrowers.clear();
         MeshTask task;
         while ((task = ready.poll()) != null) disposeResult(task.result);
         lookEpoch++;
@@ -447,6 +466,10 @@ final class HorizonTerrain {
                             || column.wantedDetail != column.meshedDetail)) {
                 // Data was dropped after meshing; fetch it again for the new resolution.
                 request(column);
+            } else if (column.borrowed != null && (downsample != column.meshedDownsample
+                    || column.wantedDetail != column.meshedDetail)) {
+                column.data = column.borrowed;
+                queueMesh(column);
             }
         }
         coverageDirty = true;
@@ -502,12 +525,15 @@ final class HorizonTerrain {
         for (int i = 0; i < MAX_RESULTS_PER_FRAME; i++) {
             HorizonStore.Result result = store.poll();
             if (result == null) return;
+            lend(result);
             Column column = columns.get(key(result.cx, result.cz));
             if (column == null) continue;
+            boolean asked = column.requested;
             column.requested = false;
             if (result.column == null || result.column.isEmpty()) {
-                if (column.pages.isEmpty() && column.heights == null && column.data == null
-                        && !column.meshInFlight) {
+                if (!asked) continue; // it answered a hole beside it
+                if (column.missing || column.pages.isEmpty() && column.heights == null
+                        && column.data == null && !column.meshInFlight) {
                     markMissing(column);
                 }
                 continue;
@@ -519,7 +545,13 @@ final class HorizonTerrain {
     private void accept(Column column, HorizonColumn data) {
         if (column.missing) coverageDirty = true;
         column.missing = false;
+        column.borrowed = null;
         column.retryDelay = 0;
+        show(column, data);
+    }
+
+    /** Takes a surface for the column: its own, or while that is missing a borrowed one. */
+    private void show(Column column, HorizonColumn data) {
         column.data = data;
         int[] heights = data.topHeightsAsInts(FarSurfaceInput.NO_SURFACE);
         int[] solid = solidHeights(data);
@@ -566,9 +598,13 @@ final class HorizonTerrain {
     private void refreshNeighbours(int cx, int cz) {
         for (int side = 0; side < 4; side++) {
             Column neighbour = columns.get(key(cx - SIDE_DX[side], cz - SIDE_DZ[side]));
-            if (neighbour == null || neighbour.meshedEdges == null || neighbour.missing) continue;
+            if (neighbour == null || neighbour.meshedEdges == null
+                    || neighbour.missing && neighbour.borrowed == null) {
+                continue;
+            }
             if (Arrays.deepEquals(neighbourEdges(neighbour), neighbour.meshedEdges)) continue;
             neighbour.meshedEdges = null; // one re-mesh, whatever else changes before it runs
+            if (neighbour.borrowed != null) neighbour.data = neighbour.borrowed;
             if (neighbour.data != null) {
                 queueMesh(neighbour);
             } else if (!neighbour.requested && store != null) {
@@ -585,6 +621,73 @@ final class HorizonTerrain {
                 : Math.min(MISSING_RETRY_MAX_FRAMES, column.retryDelay * 2);
         column.retryFrame = frame + column.retryDelay;
         missingQueue.add(column);
+        if (column.retryDelay == MISSING_RETRY_FRAMES && column.borrowed == null) holes.add(column);
+    }
+
+    /**
+     * Looks at missing columns for a moment each frame. One with known ground on both sides along an axis, at most
+     * {@link #MAX_HOLE_CHUNKS} apart, asks for the nearer side's surface to continue it. Past the edge of the known
+     * world there is ground on one side only, so nothing is made up there.
+     */
+    private void fillHoles() {
+        long deadline = System.nanoTime() + HOLE_BUDGET_NANOS;
+        for (int i = 0, n = holes.size(); i < n; i++) {
+            if ((i & 15) == 15 && System.nanoTime() >= deadline) return;
+            if (store.outstanding() >= MAX_OUTSTANDING_REQUESTS) return;
+            Column hole = holes.poll();
+            if (columns.get(hole.key) != hole || !hole.missing || hole.borrowed != null) continue;
+            int nearest = MAX_HOLE_CHUNKS;
+            int dx = 0;
+            int dz = 0;
+            for (int axis = 0; axis < 4; axis += 2) {
+                int before = knownGround(hole, axis);
+                int after = before == 0 ? 0 : knownGround(hole, axis + 1);
+                if (after == 0 || before + after - 1 > MAX_HOLE_CHUNKS) continue;
+                int near = Math.min(before, after);
+                if (near < nearest) {
+                    nearest = near;
+                    int side = before <= after ? axis : axis + 1;
+                    dx = SIDE_DX[side] * near;
+                    dz = SIDE_DZ[side] * near;
+                }
+            }
+            if (dx == 0 && dz == 0) {
+                holes.add(hole); // ground may still turn up beside it
+                continue;
+            }
+            int fromCx = hole.cx + dx;
+            int fromCz = hole.cz + dz;
+            borrowers.computeIfAbsent(key(fromCx, fromCz), k -> new ArrayList<>()).add(hole);
+            store.request(fromCx, fromCz);
+        }
+    }
+
+    /** Chunks from a hole to the first column with ground of its own on {@code side}; 0 when none is near. */
+    private int knownGround(Column hole, int side) {
+        for (int distance = 1; distance <= MAX_HOLE_CHUNKS; distance++) {
+            int cx = hole.cx + SIDE_DX[side] * distance;
+            int cz = hole.cz + SIDE_DZ[side] * distance;
+            Column column = columns.get(key(cx, cz));
+            if (column != null && !column.missing && column.heights != null || loaded.isColumnShowing(cx, cz)) {
+                return distance;
+            }
+        }
+        return 0;
+    }
+
+    /** Gives an arrived surface to the holes that asked to continue it. */
+    private void lend(HorizonStore.Result result) {
+        List<Column> waiting = borrowers.isEmpty() ? null : borrowers.remove(key(result.cx, result.cz));
+        if (waiting == null) return;
+        for (Column hole : waiting) {
+            if (columns.get(hole.key) != hole || !hole.missing || hole.borrowed != null) continue;
+            if (result.column == null || result.column.isEmpty()) {
+                holes.add(hole);
+                continue;
+            }
+            hole.borrowed = result.column.continuedAt(hole.cx, hole.cz);
+            show(hole, hole.borrowed);
+        }
     }
 
     private void retryMissing() {
@@ -727,7 +830,12 @@ final class HorizonTerrain {
         if (column.wantedDetail != task.detail && !column.requested && column.data == null
                 && store != null) {
             // The camera or the fade moved while it was meshed; mesh it again.
-            request(column);
+            if (column.borrowed != null) {
+                column.data = column.borrowed;
+                queueMesh(column);
+            } else {
+                request(column);
+            }
         }
     }
 

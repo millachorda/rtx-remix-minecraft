@@ -36,6 +36,8 @@
         "Deadmau5FeatureRendererMixin",
         "DirectoryListerAccessor",
         "DownloadingTerrainScreenMixin",
+        "LevelLoadingBackgroundMixin",
+        "ReceivingLevelBackgroundMixin",
         "EntityRenderDispatcherAccessor",
         "EntityRenderDispatcherMixin",
         "FoliageColorsMixin",

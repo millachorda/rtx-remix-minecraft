@@ -22,6 +22,7 @@ public final class MaterialTable {
 
     static final int FLAG_WATERLOGGED = 1 << 6;
     static final int FLAG_AREA_LIGHT = 1 << 7;
+    static final int FLAG_GLASS = 1 << 8;
 
     /**
      * One material.
@@ -29,7 +30,8 @@ public final class MaterialTable {
      * <p>Faces are ordered -x, +x, -y, +y, -z, +z. {@code box} is min xyz and max xyz in blocks,
      * and is only read for {@link Voxels#BOX}; bit {@code x + 2y + 4z} of {@code octants} marks a
      * filled half-block. {@code areaLight} marks a source that comes in large sheets, lava, which
-     * lights the scene when a bounced ray finds it instead of through the light list.
+     * lights the scene when a bounced ray finds it instead of through the light list. {@code glass}
+     * marks a block that colours the light passing through it.
      */
     public static final class Description {
         public int kind = Voxels.CUBE;
@@ -40,6 +42,7 @@ public final class MaterialTable {
         public int lightColor = 0xFFFFFF;
         public boolean areaLight;
         public boolean waterlogged;
+        public boolean glass;
         public final float[] box = {0, 0, 0, 1, 1, 1};
         public int octants;
 
@@ -151,7 +154,8 @@ public final class MaterialTable {
         out[24] = (d.tint >> 16 & 255) / 255f;
         out[25] = (d.tint >> 8 & 255) / 255f;
         out[26] = (d.tint & 255) / 255f;
-        out[27] = d.tintedFaces & 63 | (d.waterlogged ? FLAG_WATERLOGGED : 0) | (d.areaLight ? FLAG_AREA_LIGHT : 0);
+        out[27] = d.tintedFaces & 63 | (d.waterlogged ? FLAG_WATERLOGGED : 0) | (d.areaLight ? FLAG_AREA_LIGHT : 0)
+                | (d.glass ? FLAG_GLASS : 0);
         out[28] = Math.max(0, Math.min(15, d.emission)) / 15f;
         out[29] = d.lightColor & 0xFFFFFF;
         out[30] = d.kind == Voxels.OCTANTS ? d.octants & 255 : corner(d.box, 0);
@@ -189,6 +193,7 @@ public final class MaterialTable {
             d.areaLight = true;
             return;
         }
+        d.glass = drawn && !water && layer == Layer.TRANSLUCENT;
         shape(d, drawn && !pane && layer != Layer.TRANSLUCENT ? boxes : new double[0]);
         if (d.kind == Voxels.OCTANTS && d.octants == 255) {
             d.kind = layer == Layer.CUTOUT ? Voxels.CUTOUT : Voxels.CUBE;
@@ -269,6 +274,6 @@ public final class MaterialTable {
         if (path.contains("verdant") || path.contains("glow_lichen")) {
             return 0xC8FFB0;
         }
-        return 0xFFCFA0;
+        return 0xFFC894;
     }
 }

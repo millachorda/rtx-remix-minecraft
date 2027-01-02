@@ -315,4 +315,43 @@ class SoftwareVoxelTest {
         assertEquals(0, sky.sun[1]);
         assertTrue(sky.zenith[0] > 0);
     }
+
+    @Test
+    void thePicturesSkyFollowsTheDay() {
+        SoftwareFrame frame = new SoftwareFrame();
+        System.arraycopy(new float[] {0.47f, 0.65f, 1}, 0, frame.skyColor, 0, 3);
+        SkyLight sky = new SkyLight();
+        sky.update(frame);
+        assertEquals(1, sky.share);
+        assertTrue(sky.top[2] > sky.top[0] && sky.low[1] > sky.top[1], "blue overhead, pale at the horizon");
+        float noon = sky.low[1];
+        frame.sunAngle = (float) Math.PI * 0.47f;
+        sky.update(frame);
+        assertTrue(sky.glow[0] > 2 * sky.glow[2], "a low sun glows warm");
+        frame.sunAngle = (float) Math.PI;
+        Arrays.fill(frame.skyColor, 0);
+        sky.update(frame);
+        assertTrue(sky.low[1] > 0 && sky.low[1] < noon / 10, "night is dark, not black");
+        frame.fogRange[1] = 5;
+        sky.update(frame);
+        assertEquals(0, sky.share, "blindness keeps its own fog");
+        frame.fogRange[1] = 2e9f;
+        frame.cameraInWater = true;
+        sky.update(frame);
+        assertEquals(0, sky.share);
+    }
+
+    @Test
+    void onlyGlassColoursLight() {
+        MaterialTable table = new MaterialTable();
+        Description glass = new Description();
+        MaterialTable.classify(glass, FULL, true, Layer.TRANSLUCENT, false, false, false);
+        Description water = new Description();
+        MaterialTable.classify(water, new double[0], true, Layer.TRANSLUCENT, false, true, false);
+        assertTrue(glass.glass);
+        assertFalse(water.glass);
+        water.kind = glass.kind;
+        water.waterlogged = false;
+        assertNotEquals(table.add(glass), table.add(water), "the flag reaches the packed material");
+    }
 }

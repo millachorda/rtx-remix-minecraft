@@ -30,6 +30,7 @@
     "CommandEncoderGlyphUploadMixin",
     "CuboidMixin",
     "DownloadingTerrainScreenMixin",
+    "LevelLoadingBackgroundMixin",
     "EntityRenderDispatcherMixin",
     "FoliageColorsMixin",
     "FrustumAccessor",

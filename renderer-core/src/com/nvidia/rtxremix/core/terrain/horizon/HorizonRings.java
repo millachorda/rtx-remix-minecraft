@@ -54,16 +54,17 @@ public final class HorizonRings {
 
     /**
      * Whether the column at offset {@code (dx, dz)} from the camera's chunk is
-     * one the horizon wants: within the radius, clear of full detail and its
-     * hysteresis, and either in the prepared band just inside the render
-     * distance or outside the circle Minecraft surely loads. Minecraft loads a
-     * round area, so the corners of the render distance's square are never
-     * loaded; without this they showed the sky.
+     * one the horizon wants: within the radius, and either in the prepared band
+     * just inside the render distance, clear of full detail and its hysteresis,
+     * or outside the circle Minecraft surely loads. Minecraft loads a round
+     * area, so the corners of the render distance's square are never loaded;
+     * without this they showed the sky. Full detail does not reach them either,
+     * however far it is set: it is drawn from loaded chunks.
      */
     public static boolean wantedAt(int dx, int dz, int viewDistanceChunks, int fullDetailChunks,
                                    int radius) {
         int distance = Math.max(Math.abs(dx), Math.abs(dz));
-        if (radius <= 0 || distance > radius || distance < fullDetailChunks + 2) return false;
+        if (radius <= 0 || distance > radius) return false;
         return distance >= innerDistance(viewDistanceChunks, fullDetailChunks)
                 || !surelyLoaded(dx, dz, viewDistanceChunks - PREPARE_INSIDE_CHUNKS);
     }
@@ -72,10 +73,7 @@ public final class HorizonRings {
     public static boolean releasedAt(int dx, int dz, int viewDistanceChunks, int fullDetailChunks,
                                      int radius) {
         int distance = Math.max(Math.abs(dx), Math.abs(dz));
-        if (radius <= 0 || distance > radius + RELEASE_HYSTERESIS_CHUNKS
-                || distance < fullDetailChunks + 2 - RELEASE_HYSTERESIS_CHUNKS) {
-            return true;
-        }
+        if (radius <= 0 || distance > radius + RELEASE_HYSTERESIS_CHUNKS) return true;
         return distance < innerDistance(viewDistanceChunks, fullDetailChunks) - RELEASE_HYSTERESIS_CHUNKS
                 && surelyLoaded(dx, dz,
                         viewDistanceChunks - PREPARE_INSIDE_CHUNKS - RELEASE_HYSTERESIS_CHUNKS);
@@ -86,8 +84,7 @@ public final class HorizonRings {
         int circle = Math.max(0, viewDistanceChunks - PREPARE_INSIDE_CHUNKS);
         // The circle's nearest unloaded corner column sits at about r / sqrt(2) on both axes.
         int corner = (int) Math.floor(circle / Math.sqrt(2.0));
-        return Math.max(fullDetailChunks + 2,
-                Math.min(innerDistance(viewDistanceChunks, fullDetailChunks), corner));
+        return Math.min(innerDistance(viewDistanceChunks, fullDetailChunks), corner);
     }
 
     /**

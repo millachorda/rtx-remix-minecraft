@@ -33,6 +33,8 @@
     "CommandEncoderGlyphUploadMixin",
     "CuboidMixin",
     "DownloadingTerrainScreenMixin",
+    "LevelLoadingBackgroundMixin",
+    "ReceivingLevelBackgroundMixin",
     "EntityRenderDispatcherAccessor",
     "EntityRenderDispatcherMixin",
     "FoliageColorsMixin",

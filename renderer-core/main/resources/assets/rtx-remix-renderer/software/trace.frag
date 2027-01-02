@@ -19,7 +19,7 @@ out vec4 oLight;    // light, number of frames gathered
 out vec4 oSurface;  // normal, distance; distance 0 is sky
 
 const float MAX_HISTORY = 40.0;
-const float SHADE = 0.72;        // how much of Minecraft's brightness the deepest shade keeps
+const float SHADE = 0.62;        // how much of Minecraft's brightness the deepest shade keeps
 
 uint gSeed;
 float random() { // PCG
@@ -81,7 +81,7 @@ vec3 blockLight(vec3 p, vec3 n) {
     gIgnore = ivec3(floor(target));
     bool blocked = trace(p, d / len, len, h);
     gIgnore = ivec3(-9);
-    return blocked ? vec3(0) : color * sum * exp(-WATER_ABSORPTION * gWater);
+    return blocked ? vec3(0) : color * sum * gTint * exp(-WATER_ABSORPTION * gWater);
 }
 
 vec3 directLight(vec3 p, vec3 n, bool entities) {
@@ -89,23 +89,34 @@ vec3 directLight(vec3 p, vec3 n, bool entities) {
     float facing = dot(n, uSunDirection);
     if (facing > 0.0 && uSunColor.g > 0.0) {
         Hit h;
-        vec3 d = normalize(uSunDirection + random3() * 0.035);
+        vec3 d = normalize(uSunDirection + random3() * 0.045);
         if (!(entities && entityShadow(p, d)) && !trace(p, d, 1e4, h))
-            light += uSunColor * facing * exp(-WATER_ABSORPTION * gWater);
+            light += uSunColor * facing * gTint * exp(-WATER_ABSORPTION * gWater);
     }
     return light;
 }
 
+float gOpen = 1.0;               // how far the way out was clear, for the corners of things
+
 vec3 bounceLight(vec3 p, vec3 n) {
     vec3 d = cosineDirection(n);
     Hit h;
-    if (!trace(p, d, 1e4, h)) return skyLight(d) * exp(-WATER_ABSORPTION * gWater);
-    vec3 through = exp(-WATER_ABSORPTION * gWater);
+    // The cheapest level looks only as far as corners and nearby walls matter.
+    bool hit = trace(p, d, uBounce ? 1e4 : 6.0, h);
+    gOpen = hit ? smoothstep(0.0, 5.0, h.t) : 1.0;
+    vec3 through = gTint * exp(-WATER_ABSORPTION * gWater);
+    if (!hit) return uBounce ? skyLight(d) * through : skyFill(p, n) * (0.38 + 0.12 * n.y);
     vec3 albedo = faceColor(h.id, h.p - vec3(h.cell), h.n).rgb;
     albedo = mix(vec3(dot(albedo, vec3(.3, .6, .1))), albedo, 0.5); // full colour bleeding looks like paint
     vec4 light = material(h.id, 7);
     // Sources in the light list were already sampled directly; lava is only ever found here.
     if ((int(material(h.id, 6).a) & 128) != 0) return albedo * light.x * 5.0 * through;
+    if (!uBounce) {
+        // No second ray: what Minecraft knows of the light there stands in for it.
+        vec2 level = gameLight(h.p + h.n * 0.5);
+        float sun = max(dot(h.n, uSunDirection), 0.0) * smoothstep(0.9, 1.0, level.g);
+        return albedo * (uSunColor * sun * 0.7 + skyFill(h.p, h.n) * 0.4 + vec3(1.0, .55, .25) * level.r * level.r + uAmbient);
+    }
     return albedo * (directLight(h.p + h.n * 2e-3, h.n, false) + uAmbient + skyFill(h.p, h.n) * 0.25) * through;
 }
 
@@ -119,11 +130,13 @@ void main() {
     float distance = length(view);
     vec3 p = view + uCamera + n * (2e-3 + 3e-4 * distance);
     vec3 light = directLight(p, n, true) + uAmbient;
-    if (uBounce) light += bounceLight(p, n) + skyFill(p, n) * 0.12;
-    else light += skyFill(p, n) * (0.38 + 0.12 * n.y);
+    light += bounceLight(p, n);
+    if (uBounce) light += skyFill(p, n) * 0.12;
     // Shade stays readable: at least a set share of Minecraft's own light, blended in smoothly.
     vec2 level = gameLight(p + n * 0.5);
-    vec3 least = pow(texture(uLightMap, (level * 15.0 + 0.5) / 16.0).rgb * SHADE, vec3(2.2));
+    // Less of its lamp light, which knows no shadows; and shade under the sky is cool.
+    vec3 least = pow(texture(uLightMap, (level * vec2(13.0, 15.0) + 0.5) / 16.0).rgb * SHADE, vec3(2.2));
+    least *= mix(vec3(1.0), vec3(0.82, 0.98, 1.28), level.g) * (0.55 + 0.45 * gOpen);
     light = sqrt(light * light + least * least);
     if (any(isnan(light)) || any(isinf(light))) light = vec3(0);
     light = min(light, vec3(6.0)); // one lucky ray must not leave a firefly

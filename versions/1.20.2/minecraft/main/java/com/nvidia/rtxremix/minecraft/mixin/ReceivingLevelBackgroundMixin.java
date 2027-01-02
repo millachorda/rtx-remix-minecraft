@@ -1,0 +1,28 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.nvidia.rtxremix.minecraft.mixin;
+
+import com.nvidia.rtxremix.minecraft.screen.LoadingScreenBackground;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.gui.screens.Screen;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** A path-traced picture over vanilla's background; the progress is drawn on top of it. */
+@Mixin(ReceivingLevelScreen.class)
+public abstract class ReceivingLevelBackgroundMixin {
+    @Inject(
+            method = "renderBackground",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/ReceivingLevelScreen;renderDirtBackground(Lnet/minecraft/client/gui/GuiGraphics;)V", shift = At.Shift.AFTER),
+            require = 0)
+    private void rtxremix$drawPicture(
+            GuiGraphics context, int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
+        Screen screen = (Screen) (Object) this;
+        LoadingScreenBackground.draw(context, screen.width, screen.height);
+    }
+}

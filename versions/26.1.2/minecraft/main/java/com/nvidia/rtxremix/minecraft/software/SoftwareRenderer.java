@@ -31,7 +31,8 @@ import org.lwjgl.system.MemoryUtil;
  * <ol>
  *   <li>{@link #begin}: the light map turns white, so Minecraft draws surfaces unlit.</li>
  *   <li>{@link #light}: once everything solid is drawn, rays through a voxel copy of the
- *       surroundings find the light on each pixel, which multiplies the picture. The light map
+ *       surroundings find the light on each pixel, which multiplies the picture. The sky is painted
+ *       to match, and lamps and the sun get a glow. The light map
  *       comes back for what is drawn later: water, particles, clouds and the hand.</li>
  *   <li>{@link #reflect}: once water is drawn, it mirrors the voxel world.</li>
  * </ol>
@@ -53,6 +54,8 @@ public final class SoftwareRenderer implements AutoCloseable {
     private static final int LIGHTS_PER_ROW = 64;
     private static final int MATERIALS_PER_ROW = 64;
     private static final int TIMERS = 4;
+    /** Height of the picture the glow is blurred in, whatever the window's. */
+    private static final int GLOW_HEIGHT = 180;
 
     private record Encoded(int generation, int slot, int x, int y, int z, Voxels.Section section) {
     }
@@ -87,6 +90,7 @@ public final class SoftwareRenderer implements AutoCloseable {
 
     private final Program trace;
     private final Program filter;
+    private final Program bloom;
     private final Program composite;
     private final Program water;
     private final int vertexArray;
@@ -94,6 +98,7 @@ public final class SoftwareRenderer implements AutoCloseable {
     private final int voxelTexture;
     private final int gameLightTexture;
     private final int smoothSampler;
+    private final int edgeSampler;
     private final int materialTexture;
     private final int lightTexture;
     private final int cellTexture;
@@ -110,9 +115,14 @@ public final class SoftwareRenderer implements AutoCloseable {
     private final int[] lightImages = new int[4];
     private final int[] surfaceImages = new int[2];
     private final int[] lowFramebuffers = new int[4];
+    private int glowWidth;
+    private final int[] glowImages = new int[3];
+    private final int[] glowFramebuffers = new int[3];
 
-    private final int[] timers = new int[TIMERS * 2];
+    /** Start and end of the lighting, then of the water. */
+    private final int[] timers = new int[TIMERS * 4];
     private final boolean[] timerPending = new boolean[TIMERS];
+    private final boolean[] waterTimed = new boolean[TIMERS];
     private final boolean canTime;
     private double gpuMilliseconds;
 
@@ -138,6 +148,7 @@ public final class SoftwareRenderer implements AutoCloseable {
             String common = resource("common.glsl");
             trace = new Program("trace.frag", common);
             filter = new Program("filter.frag", common);
+            bloom = new Program("bloom.frag", common);
             composite = new Program("composite.frag", common);
             water = new Program("water.frag", common);
             vertexArray = glGenVertexArrays();
@@ -158,6 +169,11 @@ public final class SoftwareRenderer implements AutoCloseable {
             smoothSampler = glGenSamplers();
             glSamplerParameteri(smoothSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glSamplerParameteri(smoothSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            edgeSampler = glGenSamplers();
+            glSamplerParameteri(edgeSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glSamplerParameteri(edgeSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glSamplerParameteri(edgeSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glSamplerParameteri(edgeSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             cellTexture = glGenTextures();
             glBindTexture(GL_TEXTURE_3D, cellTexture);
             glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAX_LEVEL, 0);
@@ -250,6 +266,7 @@ public final class SoftwareRenderer implements AutoCloseable {
         long now = System.nanoTime();
         double milliseconds = (now - lastFrameNanos) / 1e6;
         boolean counts = lastFrameNanos != 0 && focused && milliseconds < 1000;
+        historyValid &= milliseconds < 1000; // it was off meanwhile
         lastFrameNanos = now;
         if (counts) {
             unusable |= governor.becameUnusable(milliseconds);
@@ -277,12 +294,13 @@ public final class SoftwareRenderer implements AutoCloseable {
             resize(frame);
             int timer = frameNumber % TIMERS;
             readTimer(timer);
-            stamp(timer * 2);
+            stamp(timer * 4);
             glBindVertexArray(vertexArray);
             copyColor(frame);
             int now = frameNumber & 1;
             traceLight(frame, now);
             int filtered = filterLight(frame, now);
+            gatherGlow(frame);
             glBindFramebuffer(GL_FRAMEBUFFER, hostFramebuffer);
             glViewport(0, 0, width, height);
             use(composite, frame);
@@ -290,12 +308,16 @@ public final class SoftwareRenderer implements AutoCloseable {
             composite.sampler("uLight", 5, GL_TEXTURE_2D, filtered);
             composite.sampler("uSurface", 6, GL_TEXTURE_2D, surfaceImages[now]);
             glUniform2i(composite.at("uLowSize"), lowWidth, lowHeight);
-            glUniform4fv(composite.at("uFogColor"), frame.fogColor);
-            glUniform4fv(composite.at("uFogRange"), frame.fogRange);
+            composite.sampler("uBloom", 7, GL_TEXTURE_2D, glowImages[0]);
+            glBindSampler(7, edgeSampler);
+            composite.sampler("uWideBloom", 9, GL_TEXTURE_2D, glowImages[2]);
+            glBindSampler(9, edgeSampler);
+            glUniform3fv(composite.at("uVanillaSky"), frame.skyColor);
             glUniform4fv(composite.at("uFaceShade"), frame.faceShade);
             glDrawArrays(GL_TRIANGLES, 0, 3);
-            stamp(timer * 2 + 1);
+            stamp(timer * 4 + 1);
             timerPending[timer] = canTime;
+            waterTimed[timer] = false;
             if (frameNumber < 3) {
                 checkErrors("lighting");
             }
@@ -308,7 +330,7 @@ public final class SoftwareRenderer implements AutoCloseable {
         }
     }
 
-    /** After water is drawn into the same target. Outside the measured time: water pixels only. */
+    /** After water is drawn into the same target. */
     public void reflect(SoftwareFrame frame) {
         if (frame.cameraInWater || !historyValid) {
             return;
@@ -317,6 +339,8 @@ public final class SoftwareRenderer implements AutoCloseable {
             if (frameNumber < 3) {
                 drainErrors();
             }
+            int timer = frameNumber - 1 & TIMERS - 1;
+            stamp(timer * 4 + 2);
             glBindVertexArray(vertexArray);
             copyColor(frame);
             glBindFramebuffer(GL_FRAMEBUFFER, hostFramebuffer);
@@ -324,7 +348,10 @@ public final class SoftwareRenderer implements AutoCloseable {
             use(water, frame);
             water.sampler("uColor", 4, GL_TEXTURE_2D, colorCopy);
             glUniform3fv(water.at("uAmbient"), sky.ambient);
+            glUniform1i(water.at("uBounce"), governor.bounce() ? 1 : 0);
             glDrawArrays(GL_TRIANGLES, 0, 3);
+            stamp(timer * 4 + 3);
+            waterTimed[timer] = canTime;
             if (frameNumber < 3) {
                 checkErrors("reflections");
             }
@@ -396,6 +423,27 @@ public final class SoftwareRenderer implements AutoCloseable {
         return from;
     }
 
+    /** Collects what shines and blurs it: narrow into the first glow image, wide into the last. */
+    private void gatherGlow(SoftwareFrame frame) {
+        use(bloom, frame);
+        glViewport(0, 0, glowWidth, GLOW_HEIGHT);
+        glUniform2i(bloom.at("uGlowSize"), glowWidth, GLOW_HEIGHT);
+        bloom.sampler("uColor", 4, GL_TEXTURE_2D, colorCopy);
+        glowPass(1, 0, 0, 0);
+        glowPass(0, 1, 1, 0);
+        glowPass(1, 0, 0, 1);
+        glowPass(0, 1, 4, 0);
+        glowPass(1, 2, 0, 4);
+    }
+
+    private void glowPass(int from, int to, float x, float y) {
+        glBindFramebuffer(GL_FRAMEBUFFER, glowFramebuffers[to]);
+        bloom.sampler("uSource", 5, GL_TEXTURE_2D, glowImages[from]);
+        glBindSampler(5, edgeSampler);
+        glUniform2f(bloom.at("uAxis"), x, y);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+    }
+
     private void use(Program program, SoftwareFrame frame) {
         glUseProgram(program.id);
         program.sampler("uVoxels", 0, GL_TEXTURE_3D, voxelTexture);
@@ -417,6 +465,13 @@ public final class SoftwareRenderer implements AutoCloseable {
         glUniform3fv(program.at("uZenith"), sky.zenith);
         glUniform3fv(program.at("uHorizon"), sky.horizon);
         glUniform1f(program.at("uTime"), frame.timeSeconds);
+        glUniform3fv(program.at("uSkyTop"), sky.top);
+        glUniform3fv(program.at("uSkyLow"), sky.low);
+        glUniform3fv(program.at("uGlow"), sky.glow);
+        glUniform3fv(program.at("uDisc"), sky.disc);
+        glUniform1f(program.at("uSkyShare"), sky.share);
+        glUniform4fv(program.at("uFogColor"), frame.fogColor);
+        glUniform4fv(program.at("uFogRange"), frame.fogRange);
     }
 
     // ---- the voxel copy of the world ----
@@ -636,7 +691,7 @@ public final class SoftwareRenderer implements AutoCloseable {
                 for (int i = 0; i < 3; i++) {
                     lights[at + 4 + i] = (float) Math.pow((color >> 16 - 8 * i & 255) / 255f, 2.2);
                 }
-                lights[at + 7] = 4.5f * emission * emission;
+                lights[at + 7] = 7 * emission * emission;
                 at += LightGrid.LIGHT_STRIDE;
             }
         }
@@ -727,6 +782,15 @@ public final class SoftwareRenderer implements AutoCloseable {
             height = frame.height;
             glDeleteTextures(colorCopy);
             colorCopy = image(GL_RGBA8, width, height);
+            glowWidth = Math.max(1, Math.round((float) GLOW_HEIGHT * width / height));
+            glDeleteTextures(glowImages);
+            glDeleteFramebuffers(glowFramebuffers);
+            for (int i = 0; i < glowImages.length; i++) {
+                glowImages[i] = image(GL_RGBA16F, glowWidth, GLOW_HEIGHT);
+                glowFramebuffers[i] = glGenFramebuffers();
+                attach(glowFramebuffers[i], glowImages[i]);
+                requireComplete();
+            }
         }
         drainErrors();
         sizedLevel = governor.level();
@@ -745,13 +809,17 @@ public final class SoftwareRenderer implements AutoCloseable {
             } else {
                 attach(lowFramebuffers[i], lightImages[i]);
             }
-            int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-            if (status != GL_FRAMEBUFFER_COMPLETE) {
-                throw new IllegalStateException("Lighting framebuffer refused: 0x" + Integer.toHexString(status));
-            }
+            requireComplete();
         }
         historyValid = false;
         checkErrors("resizing"); // out of video memory shows up here
+    }
+
+    private static void requireComplete() {
+        int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+        if (status != GL_FRAMEBUFFER_COMPLETE) {
+            throw new IllegalStateException("Lighting framebuffer refused: 0x" + Integer.toHexString(status));
+        }
     }
 
     private static int image(int format, int width, int height) {
@@ -777,14 +845,19 @@ public final class SoftwareRenderer implements AutoCloseable {
             return;
         }
         timerPending[timer] = false;
-        if (glGetQueryObjecti(timers[timer * 2 + 1], GL_QUERY_RESULT_AVAILABLE) == 0) {
+        int last = timer * 4 + (waterTimed[timer] ? 3 : 1);
+        if (glGetQueryObjecti(timers[last], GL_QUERY_RESULT_AVAILABLE) == 0) {
             return;
         }
-        gpuMilliseconds = (glGetQueryObjectui64(timers[timer * 2 + 1], GL_QUERY_RESULT)
-                - glGetQueryObjectui64(timers[timer * 2], GL_QUERY_RESULT)) / 1e6;
+        gpuMilliseconds = elapsed(timer * 4) + (waterTimed[timer] ? elapsed(timer * 4 + 2) : 0);
         if (gpuMilliseconds > 0) {
             governor.sample(gpuMilliseconds);
         }
+    }
+
+    private double elapsed(int start) {
+        return (glGetQueryObjectui64(timers[start + 1], GL_QUERY_RESULT)
+                - glGetQueryObjectui64(timers[start], GL_QUERY_RESULT)) / 1e6;
     }
 
     // ---- plumbing ----
@@ -825,7 +898,7 @@ public final class SoftwareRenderer implements AutoCloseable {
             glAttachShader(id, vertexShader);
             glAttachShader(id, fragmentShader);
             // GLSL 1.50 cannot number its outputs itself.
-            glBindFragDataLocation(id, 0, fragment.equals("trace.frag") || fragment.equals("filter.frag") ? "oLight" : "oColor");
+            glBindFragDataLocation(id, 0, fragment.equals("composite.frag") || fragment.equals("water.frag") ? "oColor" : "oLight");
             glBindFragDataLocation(id, 1, "oSurface");
             glLinkProgram(id);
             glDeleteShader(vertexShader);
@@ -906,17 +979,20 @@ public final class SoftwareRenderer implements AutoCloseable {
     public void close() {
         generation++;
         worker.shutdownNow();
-        for (Program program : new Program[] {trace, filter, composite, water}) {
+        for (Program program : new Program[] {trace, filter, bloom, composite, water}) {
             glDeleteProgram(program.id);
         }
         glDeleteTextures(new int[] {voxelTexture, gameLightTexture, materialTexture, lightTexture, cellTexture, savedLightMap, colorCopy});
         glDeleteTextures(lightImages);
         glDeleteTextures(surfaceImages);
         glDeleteFramebuffers(lowFramebuffers);
+        glDeleteTextures(glowImages);
+        glDeleteFramebuffers(glowFramebuffers);
         glDeleteFramebuffers(new int[] {hostFramebuffer, copyFramebuffer});
         glDeleteVertexArrays(vertexArray);
         glDeleteSamplers(sampler);
         glDeleteSamplers(smoothSampler);
+        glDeleteSamplers(edgeSampler);
         glDeleteQueries(timers);
     }
 }

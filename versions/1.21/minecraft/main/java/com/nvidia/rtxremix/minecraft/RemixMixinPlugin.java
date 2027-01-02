@@ -30,6 +30,7 @@ public final class RemixMixinPlugin implements IMixinConfigPlugin {
             "ChannelAccessor",
             "LibraryMixin",
             "SoundEngineMixin",
+            "DirectoryListerAccessor",
             "SpriteSourceListMixin");
 
     private boolean remixDisabled;

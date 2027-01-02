@@ -81,6 +81,26 @@ class HorizonPresenceTest {
         assertTrue(HorizonRings.wantedAt(24, 24, view, full, radius));
     }
 
+    @Test
+    void cornersAreCoveredHoweverFarFullDetailIsSet() {
+        for (int view : new int[] {8, 12, 16, 32}) {
+            int radius = HorizonRings.effectiveRadius(64, view);
+            for (int full = 2; full <= 32; full++) {
+                int first = HorizonRings.firstWantedRing(view, full);
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        boolean wanted = HorizonRings.wantedAt(dx, dz, view, full, radius);
+                        assertTrue(wanted || vanillaLoads(dx, dz, view),
+                                "view " + view + ", detail " + full + ": " + dx + "," + dz + " shows the sky");
+                        if (!wanted) continue;
+                        assertFalse(HorizonRings.releasedAt(dx, dz, view, full, radius));
+                        assertTrue(Math.max(Math.abs(dx), Math.abs(dz)) >= first);
+                    }
+                }
+            }
+        }
+    }
+
     // --- state machine ---
 
     private static final class Loaded implements HorizonTerrain.Loaded {
@@ -164,9 +184,43 @@ class HorizonPresenceTest {
         run(source, 8, 4, 2, () -> horizon.isMissing(6, 0));
         // The chunk gets saved later, as the server's autosave does.
         source.absent.clear();
-        run(source, 8, 4, 2, () -> horizon.heightsOf(6, 0) != null);
+        run(source, 8, 4, 2, () -> !horizon.isMissing(6, 0));
 
-        assertFalse(horizon.isMissing(6, 0), "the hole filled");
+        assertTrue(horizon.heightsOf(6, 0) != null, "the hole filled");
+    }
+
+    @Test
+    void aHoleBetweenKnownGroundIsBridgedAndTheWorldsEdgeIsNot() throws Exception {
+        Loaded loaded = new Loaded();
+        horizon = new HorizonTerrain(loaded, ORIGIN, (message, failure) -> { throw new AssertionError(message, failure); });
+        Source source = new Source(dir);
+        source.absent.add(key(6, 0));
+        source.absent.add(key(7, 0));
+        for (int cz = -8; cz <= 8; cz++) source.absent.add(key(-8, cz)); // nothing known past it
+
+        run(source, 8, 4, 2, () -> horizon.isBridged(6, 0) && horizon.isBridged(7, 0));
+
+        assertTrue(horizon.isMissing(6, 0), "it still waits for its own data");
+        assertTrue(horizon.heightsOf(6, 0)[0] == 63, "and shows its neighbour's ground");
+        int[] frames = {0};
+        run(source, 8, 4, 2, () -> frames[0]++ > 300);
+        assertFalse(horizon.isBridged(-8, 0), "the edge of the known world stays open");
+
+        source.absent.clear();
+        run(source, 8, 4, 2, () -> !horizon.isMissing(6, 0));
+        assertFalse(horizon.isBridged(6, 0), "its own data takes over");
+    }
+
+    @Test
+    void aContinuedColumnMeetsTheOneItCopiesAtEqualHeights() {
+        HorizonColumn from = new HorizonColumn(3, 5);
+        for (int i = 0; i < HorizonColumn.CELLS; i++) from.topHeight[i] = (short) (i % 16 * 3 + i / 16);
+        HorizonColumn next = from.continuedAt(4, 5);
+        HorizonColumn after = from.continuedAt(5, 5);
+        for (int z = 0; z < 16; z++) {
+            assertTrue(from.topHeight[HorizonColumn.index(15, z)] == next.topHeight[HorizonColumn.index(0, z)]);
+            assertTrue(next.topHeight[HorizonColumn.index(15, z)] == after.topHeight[HorizonColumn.index(0, z)]);
+        }
     }
 
     @Test
