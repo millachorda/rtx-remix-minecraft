@@ -4,7 +4,7 @@
 
 Trazado de rayos en tiempo real para Minecraft Java, con Fabric, Forge y NeoForge. El código cubre 34 versiones, de la 1.18 a la 26.4.1. El instalador las ofrece todas. Las que todavía no se han abierto en el juego llevan "sin probar" y pueden fallar. Funciona con NVIDIA RTX Remix.
 
-![Una aldea del desierto de noche, iluminada solo por sus antorchas](docs/images/village-night-rtx.jpg)
+![Un castillo junto a un lago al amanecer](docs/images/castle-sunrise.jpg)
 
 Es una adaptación hecha por la comunidad del proyecto [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft) de NVIDIA. No la hacen ni la respaldan NVIDIA, Mojang ni Microsoft. Es gratis y siempre lo será.
 
@@ -18,13 +18,14 @@ El vídeo está grabado con una versión anticipada: parte de lo que enseña aú
 
 <table>
 <tr><th>Minecraft</th><th>Con RTX Remix</th></tr>
-<tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="La aldea sin RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="La aldea con RTX" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/images/lake-day-vanilla.jpg" alt="El lago sin RTX" width="100%"></td><td width="50%"><img src="docs/images/lake-day-rtx.jpg" alt="El lago con RTX" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/castle-day-vanilla.jpg" alt="El castillo sin RTX" width="100%"></td><td width="50%"><img src="docs/images/castle-day-rtx.jpg" alt="El castillo con RTX" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="Una aldea del desierto de noche sin RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="La aldea con RTX, iluminada solo por sus antorchas" width="100%"></td></tr>
 </table>
 
 <table>
-<tr><td width="50%"><img src="docs/images/stained-glass.jpg" alt="Vidrieras reflejadas en un canal de agua, en una sala construida para la foto" width="100%"></td><td width="50%"><img src="docs/images/village-night-2.jpg" alt="Una aldea del desierto a la luz de las antorchas" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/images/reflections.jpg" alt="Montes rojos reflejados en un lago" width="100%"></td><td width="50%"><img src="docs/images/village-day-rtx.jpg" alt="La aldea de día" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/castle-sunset.jpg" alt="El castillo al atardecer" width="100%"></td><td width="50%"><img src="docs/images/cherry-trees.jpg" alt="Cerezos junto al castillo" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/cathedral.jpg" alt="El sol a través de las vidrieras de una catedral" width="100%"></td><td width="50%"><img src="docs/images/castle-gate-night.jpg" alt="La puerta del castillo a la luz de los faroles" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/castle-lake-night.jpg" alt="El castillo de noche, reflejado en el lago" width="100%"></td><td width="50%"><img src="docs/images/lake-sunset.jpg" alt="Atardecer en el lago" width="100%"></td></tr>
 </table>
 
 Todas las capturas son del juego, en una RTX 5070.

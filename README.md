@@ -4,7 +4,7 @@
 
 Real-time path tracing for Minecraft Java Edition, with Fabric, Forge and NeoForge. The code covers 34 versions from 1.18 to 26.4.1. The installer offers every build. The ones nobody has opened in game yet are marked "untested" there and "Built" under [Versions](#versions), and they may fail. Powered by NVIDIA RTX Remix.
 
-![A desert village at night, lit only by its torches](docs/images/village-night-rtx.jpg)
+![A castle by a lake at sunrise](docs/images/castle-sunrise.jpg)
 
 This is a community port of NVIDIA's [rtx-remix-minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft). It is not made or endorsed by NVIDIA, Mojang or Microsoft. It is free, and always will be.
 
@@ -18,13 +18,14 @@ The video was recorded with an early build: some of what it shows is still on it
 
 <table>
 <tr><th>Minecraft</th><th>With RTX Remix</th></tr>
-<tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="The village without RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="The village with RTX" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/images/lake-day-vanilla.jpg" alt="The lake without RTX" width="100%"></td><td width="50%"><img src="docs/images/lake-day-rtx.jpg" alt="The lake with RTX" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/castle-day-vanilla.jpg" alt="The castle without RTX" width="100%"></td><td width="50%"><img src="docs/images/castle-day-rtx.jpg" alt="The castle with RTX" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/village-night-vanilla.jpg" alt="A desert village at night without RTX" width="100%"></td><td width="50%"><img src="docs/images/village-night-rtx.jpg" alt="The village with RTX, lit only by its torches" width="100%"></td></tr>
 </table>
 
 <table>
-<tr><td width="50%"><img src="docs/images/stained-glass.jpg" alt="Stained glass reflected in a water channel, in a room built for the photo" width="100%"></td><td width="50%"><img src="docs/images/village-night-2.jpg" alt="A desert village by torchlight" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/images/reflections.jpg" alt="Red hills reflected in a lake" width="100%"></td><td width="50%"><img src="docs/images/village-day-rtx.jpg" alt="The village by day" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/castle-sunset.jpg" alt="The castle at sunset" width="100%"></td><td width="50%"><img src="docs/images/cherry-trees.jpg" alt="Cherry trees by the castle" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/cathedral.jpg" alt="Sunlight through stained glass inside a cathedral" width="100%"></td><td width="50%"><img src="docs/images/castle-gate-night.jpg" alt="The castle gate by lamplight" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/images/castle-lake-night.jpg" alt="The castle at night, reflected in the lake" width="100%"></td><td width="50%"><img src="docs/images/lake-sunset.jpg" alt="Sunset over the lake" width="100%"></td></tr>
 </table>
 
 All screenshots are from the game, on an RTX 5070.
